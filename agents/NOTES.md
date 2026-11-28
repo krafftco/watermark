@@ -461,3 +461,8 @@ The CTO session keeps it honest.
   table missing. Boot the house against it once first, or leave the check to CI's `postgres` job.
 - On an emulated phone Wander's top bar has no Find (`.st-top [data-find-open]` is display:none); Find is on the tab
   bar, which is pressable only on the first screen's five seconds or after a tap on the picture (#235).
+- (#249) Discover's grid: Playwright's Chromium does not keep pages in the back/forward cache, so `page.goBack()` is a
+  fresh load with `navigation.type === 'back_forward'`; that is the path public/grid.js restores on. An
+  IntersectionObserver whose target sits above a tall footer is skipped by a jump to the foot of the page: give its
+  rootMargin room above as well as below. Under test `shared.get` builds afresh each call, so anything laid at random
+  needs a name (`v`) and a memory of its own if two requests must agree.

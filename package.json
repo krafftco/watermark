@@ -1,6 +1,6 @@
 {
   "name": "watermark",
-  "version": "1.95.4",
+  "version": "1.97.1",
   "description": "Watermark: hold, show and license photographs at the source.",
   "main": "server.js",
   "scripts": {
