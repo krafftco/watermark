@@ -292,3 +292,4 @@ At a million works (ten times): the pages stay a page; the grouped counts walk o
 - 28 Nov 2026 (#245, 1.95.2): a script error in Wander on a phone (`sx0 is not defined`) when a touch ended on the room before one had begun there. The swipe's variables were never declared. Seen only in a test walk; no visitor report. Declared; test/wanderbar.js holds it.
 
 - 28 Nov 2026 (1.97.2): installed on the iPhone Duo, Wander, Study and the bar ended above the screen's foot (seen by Will since 28 Nov morning). The app is told a shorter window than the screen; the rooms now reach down over the difference. Proven in emulation only.
+- 28 Nov 2026 (1.97.1): `next` red on 1.97.0 (test/discovergrid.js, one run in three: a grid page one square short). The open pools carried works their makers keep back; the page dropped them. The pools leave them out.
