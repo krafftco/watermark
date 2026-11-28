@@ -92,7 +92,8 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
   }
   async function next(req, { seen = [], q = '', maker = '', n = PAGE } = {}) {
     const not = seen.slice(-300); const params = [];
-    let where = "w.status='held'" + (app.locals.zone ? app.locals.zone.sql(req) : '') + (!q && !maker && app.locals.editSql ? app.locals.editSql('w') : '');
+    // (28 Nov) Read with the open pools' own words: the open Wander is recognised by its question being theirs exactly.
+    let where = "w.status='held' AND COALESCE(w.keep_back,0)=0" + (app.locals.zone ? app.locals.zone.sql(req) : '') + (!q && !maker && app.locals.editSql ? app.locals.editSql('w') : '');
     // A word (5 Nov: a place, a title, a maker, an artist, a movement or a year). (9 Nov) Asked of the work's own words
     // under the search index, and of the makers and artists by their ids: seven LIKEs across every row took 1.7 s at
     // 500,000 works.
