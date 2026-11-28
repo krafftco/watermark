@@ -6100,3 +6100,13 @@ main.st{overflow:clip}
 .wka-no{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em}
 .wka-rd .wka-u{display:flex;justify-content:space-between;gap:12px;padding:3px 0;text-decoration:none}
 .wka-u b{font-weight:400}.wka-u i{font-style:normal;color:rgba(239,234,224,.6)}
+/* Where it stands (#254): the studio's plain statement of where a maker's work is; a tool, in the tools' register. */
+.wis{margin:22px 0 6px;padding:14px 0 12px;border-bottom:1px solid var(--ln)}
+.wis-k{margin:0 0 10px;font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.wis-f{display:flex;flex-wrap:wrap;gap:10px 34px;margin:0 0 10px}.wis-f span,.wis-f a{display:grid;gap:2px;color:inherit;text-decoration:none}.wis-f b{font-family:var(--read);font-weight:300;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.wis-f i{font-style:normal;font-size:12px;color:var(--mu)}.wis-f a i{text-decoration:underline;text-underline-offset:3px}
+.wis-l{margin:0;max-width:64ch;font-size:14px;line-height:1.5}.wis-l a{white-space:nowrap}
+.wis-new{margin:0 0 8px;padding:8px 12px;border-left:2px solid var(--ink);font-size:14px}
+.wis-one{margin:18px 0;border-bottom:0;padding:0}.wis-one h2{margin:0 0 6px}
+.wis-w{display:block;margin-top:3px;font-size:11px;line-height:1.3;color:var(--mu);text-decoration:none}.wis-w:hover{text-decoration:underline}
+.lib-lw{flex-basis:100%;font-size:13px;line-height:1.4;opacity:.85}.lib-pubdot.lib-inw{box-shadow:0 0 0 2px rgba(127,191,138,.45)}
+@media (max-width:760px){.wis-f{gap:10px 22px}.wis-f b{font-size:22px}}

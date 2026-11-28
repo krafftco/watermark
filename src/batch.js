@@ -60,8 +60,8 @@ function mountBatch(app, { db, ledger, studioOnly, isStudio, makerOf, mayHang, K
     const msg = run(works, req.body, m.handle, m);
     if (req.body.do === 'publish' && app.locals.legal && works.length) { try { app.locals.legal.accept('maker', m.id, 'makers', req.ip, 'batch'); } catch (e) { /* quiet */ } }
     if (req.body.json) { // the Library (25 Oct): the answer and each work's state, so the tiles repaint without a reload
-      const now = db.prepare(`SELECT slug, status, stars, curated, flag, place, kind FROM works WHERE maker_id=? AND slug IN (${slugs.map(() => '?').join(',')})`).all(m.id, ...slugs);
-      return res.json({ ok: true, msg, works: now.map(w => ({ slug: w.slug, status: w.status === 'held' ? 'public' : w.status === 'hidden' ? 'private' : w.status, stars: w.stars || 0, curated: !!w.curated, flag: w.flag || null, place: w.place || '', kind: w.kind || 'photograph' })) });
+      const now = db.prepare(`SELECT slug, status, stars, curated, flag, place, kind, width, height, ${require('./stands').COLS('works')} FROM works WHERE maker_id=? AND slug IN (${slugs.map(() => '?').join(',')})`).all(m.id, ...slugs);
+      return res.json({ ok: true, msg, works: now.map(w => ({ slug: w.slug, status: w.status === 'held' ? 'public' : w.status === 'hidden' ? 'private' : w.status, stars: w.stars || 0, curated: !!w.curated, flag: w.flag || null, place: w.place || '', kind: w.kind || 'photograph', stand: app.locals.stands ? app.locals.stands.brief(w, m) : null })) });
     }
     res.redirect('/account?ok=' + encodeURIComponent(msg) + '#works');
   });
