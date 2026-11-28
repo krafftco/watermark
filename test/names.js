@@ -109,13 +109,15 @@ let dir;
   await p.goto(`${base}/wander?maker=mira-kell&at=${mine[3]}`, { waitUntil: 'load' }); await p.waitForTimeout(900);
   const applause = () => Number(db.prepare('SELECT COUNT(*) n FROM applause').get().n);
   const imgBox = () => p.evaluate(() => { const im = document.querySelector('.st-i .st-im'); const r = im.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), getComputedStyle(im).transform].join(' '); });
-  const box0 = await imgBox(), a0 = applause(); const tx = Math.round(vw * 0.4), ty = Math.round(vh * 0.42);
+  // The picture is measured once it has settled: loaded, and its arrival over (on a slow machine 900 ms is not enough).
+  const settled = async () => { await p.waitForFunction(() => { const im = document.querySelector('.st-i .st-im'); return im && (im.tagName !== 'IMG' || (im.complete && im.naturalWidth > 0)) && im.getAnimations().length === 0; }, null, { timeout: 15000 }); let a = await imgBox(); for (let i = 0; i < 20; i++) { await p.waitForTimeout(300); const b = await imgBox(); if (b === a) return b; a = b; } return a; };
+  const box0 = await settled(), a0 = applause(); const tx = Math.round(vw * 0.4), ty = Math.round(vh * 0.42);
   const dtap = async () => { await p.touchscreen.tap(tx, ty); await p.waitForTimeout(90); await p.touchscreen.tap(tx, ty); await p.waitForTimeout(900); };
   await dtap(); pl = await plate();
   assert.strictEqual(pl.hat, 'true', 'a double-tap gives the Hat: the rail\'s Hat is pressed'); assert.strictEqual(applause(), a0 + 1, 'and it is the same act as the rail\'s: one hat kept');
   const fly = await p.evaluate(() => { const f = document.querySelector('.st-i .st-hat-fly'); const r = f.getBoundingClientRect(); return { go: f.classList.contains('go'), x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
   assert.ok(fly.go && Math.abs(fly.x - tx) < 30 && fly.y <= ty + 30 && fly.y > ty - 160, `its flourish rises from the place tapped (${JSON.stringify(fly)} for ${tx},${ty})`);
-  assert.strictEqual(await imgBox(), box0, 'a double-tap does not zoom: the picture\'s box is what it was');
+  assert.strictEqual(await settled(), box0, 'a double-tap does not zoom: the picture\'s box is what it was');
   assert.ok(pl.hatWord === 'Hat' && !/\d/.test(pl.rail.replace(/\$[\d.,]+/g, '')) && !/\d+\s*(hat|like|follow)/i.test(pl.plate), `the Hat reads Hat; no count on the rail or the plate (${pl.rail} | ${pl.plate})`);
   await shot('wander-double-tap');
   await dtap(); pl = await plate(); assert.ok(pl.hat === 'true' && applause() === a0 + 1, 'a second double-tap never takes the hat back');
