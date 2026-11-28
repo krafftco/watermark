@@ -6101,12 +6101,10 @@ main.st{overflow:clip}
 .wka-rd .wka-u{display:flex;justify-content:space-between;gap:12px;padding:3px 0;text-decoration:none}
 .wka-u b{font-weight:400}.wka-u i{font-style:normal;color:rgba(239,234,224,.6)}
 /* (#248) A page is a header and a grid, on a phone: a maker's, a museum's, an artist's (src/grid.js, public/pagegrid.js).
-   A desk keeps its page as it was. `.sqg` / `.sqg-t` are the square grid named by #249 (Discover uses the same two). */
+   A desk keeps its page as it was. `.sqg` / `.sqg-t` are the square grid of #249, defined once with Discover's below. */
 .sqh{display:none}
-.sqg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
-.sqg-t{display:block;aspect-ratio:1;overflow:hidden;background:rgba(127,127,127,.16)}
-.sqg-t img{width:100%;height:100%;object-fit:cover;display:block}
-.sqg-t:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.sqh .sqg-t{background:rgba(127,127,127,.16)}
+.sqh .sqg-t:focus-visible{box-shadow:none;outline:2px solid currentColor;outline-offset:-2px}.sqh .sqg-t:focus-visible img{opacity:1}
 @media(max-width:700px){
 main .sqh{display:block;color:inherit}
 .sqh-h{display:flex;align-items:center;gap:16px;padding:18px 16px 0}
