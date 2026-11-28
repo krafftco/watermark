@@ -435,7 +435,9 @@ async function walk(dir) {
     `/find?q=${encodeURIComponent('the harbour by maker 12 xyzzyq')}`, '/find?q=zzzzqq+blorp', `/api/stroll?n=8&q=${encodeURIComponent('the harbour by maker 12')}`, `/api/stroll?n=8&q=${encodeURIComponent('paris 1960s')}`, `/wander?q=${encodeURIComponent('street evening in rome')}`,
     // (#238) A museum's own Wander, at the museum's size: the room by name, a page of its feed, and the door that
     // arrives at one of its works with no room named; and Find's opening state, which lists the museums first.
-    `/wander?maker=${V.makerSlug ? V.makerSlug(museum) : museum.handle}`, `/api/stroll?n=8&maker=${museum.handle}`, `/wander?at=${w("SELECT slug FROM works WHERE maker_id=" + museum.id + " AND status='held' AND vol_page IS NULL ORDER BY id LIMIT 1")}`, '/api/find',
+    `/wander?maker=${V.makerSlug ? V.makerSlug(museum) : museum.handle}`, `/api/stroll?n=8&maker=${museum.handle}`, `/wander?at=${w("SELECT slug FROM works WHERE maker_id=" + museum.id + " AND status='held' AND vol_page IS NULL ORDER BY id LIMIT 1")}`, '/api/find',    // (#249) Discover's grid: a page well down the list (the list itself is built ahead by the worker's round, from
+    // Wander's pools), and a page of a list this process never had. /look, which carries the first page, is in DOORS.
+    '/look/grid?p=40', '/look/grid?v=gone&p=3',
   ];
   const people = [
     ['visitor', '', [...rooms(V.DOORS), ...extra]],

@@ -6102,3 +6102,15 @@ main.st{overflow:clip}
 .wka-no{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em}
 .wka-rd .wka-u{display:flex;justify-content:space-between;gap:12px;padding:3px 0;text-decoration:none}
 .wka-u b{font-weight:400}.wka-u i{font-style:normal;color:rgba(239,234,224,.6)}
+/* The square grid (#249): Discover's endless grid under the rows; three across on a phone, more on a desk. `.sqg` and `.sqg-t` are free to any room that needs squares. */
+.sqg-w{padding:14px 0 0}
+.sqg-h{font-family:var(--disp);font-weight:400;font-size:clamp(20px,2.2vw,28px);margin:0 0 12px;padding:0 clamp(16px,4vw,56px);letter-spacing:0;text-transform:none;color:#e9e2d6}
+.sqg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.sqg-t{position:relative;display:block;aspect-ratio:1;overflow:hidden;background:#1a1816;outline:none}
+.sqg-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.sqg-t:focus-visible{box-shadow:inset 0 0 0 3px #e9e2d6;z-index:1}.sqg-t:focus-visible img{opacity:.82}
+.sqg-more{min-height:48px;margin:0;padding:22px clamp(16px,4vw,56px) 0;text-align:center}
+.sqg-more a,.sqg-more button{display:inline-block;min-height:44px;padding:12px 22px;border:1px solid rgba(233,226,214,.3);border-radius:999px;background:none;color:#e9e2d6;font:500 13px/1.4 var(--sans);letter-spacing:.04em;text-decoration:none;cursor:pointer}
+.sqg-more [hidden]{display:none}
+@media (min-width:700px){.sqg-w .sqg{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0 clamp(16px,4vw,56px)}}
+@media (min-width:1100px){.sqg-w .sqg{grid-template-columns:repeat(6,minmax(0,1fr))}}

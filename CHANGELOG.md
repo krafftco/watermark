@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.97.0 · Discover carries a grid to thumb through · 28 November 2026
+
+- Under its rows, Discover now carries a grid of pictures, three across on a phone and wider on a desk, that goes on as you scroll. It mixes the living makers' work with works held by the museums and in the public domain, about one square in three, the same share the open Wander uses.
+- A square opens Wander at that picture, and swiping on from there is the open Wander. Back returns to the grid where you left it, at that square.
+- The search box and the rows above are as they were, in the same order.
+- Only what is on the open walls is in the grid: nothing from the adult rooms, nothing put away, nothing a maker keeps back. Nothing is counted on a square.
+- The grid's heading and its few words are drafts until Will confirms them.
 ## 1.95.3 · The Wander pill is filled edge to edge · 28 November 2026
 
 - In Wander, the light half of the Wander · Watermark pill stopped short of the pill's top and bottom. It now fills its half, as the record's does.
