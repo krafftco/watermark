@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.98.1 · The iPhone Duo, again · 28 November 2026
+
+- 1.97.2 did not reach the Duo: Wander still stopped short of the foot of the screen. The house now measures the screen a second way, and each picture is as tall as the room.
+- A page that shows what a device tells the house about its screen: /static/screen.html.
+
 ## 1.98.0 · Save into a folder of your own · 28 November 2026
 
 - Save works as it did: one press and the work is saved. The confirmation that follows can now be pressed, and Save can be held, to put the work in a folder you name. (The words are drafts.)
