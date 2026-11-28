@@ -111,25 +111,63 @@ async function walk(name, opts, phone) {
       fire('touchstart', [T(200, 600, 1)]); for (let k = 1; k <= 12; k++) { fire('touchmove', [T(200, 600 - k * 30, 1)]); await new Promise(r => setTimeout(r, 8)); }
       fire('touchend', [], [T(200, 240, 1)]); await new Promise(r => setTimeout(r, 800));
       const moved = sc.scrollTop - top0;
-      // two fingers: a pinch on the second screen's picture
-      const el2 = sc.querElementsByClass; const img2 = sc.querySelectorAll('.st-im')[1] || img;
+      // a double-tap on the second screen's picture is the Hat: the rail's Hat is pressed, the flourish is where the
+      // finger fell, and the picture's box is what it was (zoom is checked by the box, never the style)
+      const it2 = sc.querySelectorAll('.st-i')[1]; const img2 = (it2 && it2.querySelector('.st-im')) || img; const hatB = it2 && it2.querySelector('[data-st-hat]');
+      const box = () => { const r = img2.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(','); };
+      const box0 = box(), r0 = img2.getBoundingClientRect(), tx = Math.round(r0.left + r0.width * 0.4), ty = Math.round(r0.top + r0.height * 0.4);
+      const tap = () => img2.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', clientX: tx, clientY: ty }));
+      const was = hatB ? hatB.getAttribute('aria-pressed') : null;
+      tap(); await new Promise(r => setTimeout(r, 90)); tap(); await new Promise(r => setTimeout(r, 900));
+      const fly = it2 && it2.querySelector('.st-hat-fly'); const fr = fly ? fly.getBoundingClientRect() : null;
+      const hatted = hatB ? hatB.getAttribute('aria-pressed') : null, flew = !!(fly && fly.classList.contains('go')), flyAt = fr ? [Math.round(fr.left + fr.width / 2), Math.round(fr.top + fr.height / 2)] : null;
+      const counted = hatB ? /\d/.test(hatB.textContent) : false;
+      const sameBox = box() === box0 && getComputedStyle(img2).transform === 'none';
+      // a second double-tap never takes the hat back; the walk then takes its own hat back on the rail, so nothing is left behind
+      tap(); await new Promise(r => setTimeout(r, 90)); tap(); await new Promise(r => setTimeout(r, 700));
+      const kept = hatB ? hatB.getAttribute('aria-pressed') : null;
+      if (hatB && was !== 'true' && kept === 'true') { hatB.click(); await new Promise(r => setTimeout(r, 700)); }
+      // one finger still moves on
       const T2 = (x, y, id) => new Touch({ identifier: id, target: img2, clientX: x, clientY: y });
-      fire('touchstart', [T2(150, 400, 3), T2(250, 400, 4)]);
-      for (let k = 1; k <= 8; k++) { fire('touchmove', [T2(150 - k * 10, 400, 3), T2(250 + k * 10, 400, 4)]); await new Promise(r => setTimeout(r, 16)); }
-      fire('touchend', [], [T2(70, 400, 3), T2(330, 400, 4)]); await new Promise(r => setTimeout(r, 300));
-      const zoomed = document.querySelector('.st').classList.contains('st-zoom');
-      const tr = getComputedStyle(img2).transform;
-      // a flick lets go
-      fire('touchstart', [T2(200, 500, 5)]); for (let k = 1; k <= 4; k++) { fire('touchmove', [T2(200, 500 - k * 40, 5)]); await new Promise(r => setTimeout(r, 12)); }
-      fire('touchend', [], [T2(200, 340, 5)]); await new Promise(r => setTimeout(r, 900));
-      const letGo = !document.querySelector('.st').classList.contains('st-zoom');
+      fire('touchstart', [T2(200, 600, 5)]); for (let k = 1; k <= 12; k++) { fire('touchmove', [T2(200, 600 - k * 30, 5)]); await new Promise(r => setTimeout(r, 8)); }
+      fire('touchend', [], [T2(200, 240, 5)]); await new Promise(r => setTimeout(r, 900));
       const moved2 = sc.scrollTop - top0;
-      return { moved, h, zoomed, tr, letGo, moved2, at: location.search };
+      return { moved, h, was, hatted, kept, flew, flyAt, tx, ty, counted, sameBox, moved2, at: location.search, here: location.pathname };
     });
     ok(3, Math.abs(sw.moved - sw.h) < 4, name, `one finger moved ${sw.moved}px, not one screen (${sw.h})`);
-    ok(3, sw.zoomed && sw.tr !== 'none', name, 'two fingers did not zoom');
-    ok(3, sw.letGo, name, 'a flick did not let the zoom go');
-    ok(3, Math.abs(sw.moved2 - 2 * sw.h) < 4, name, `after the flick the wall stood at ${sw.moved2}, not two screens (${2 * sw.h})`);
+    ok(3, sw.hatted === 'true' && sw.flew, name, `a double-tap did not give the Hat (${JSON.stringify(sw)})`);
+    ok(3, sw.flyAt && Math.abs(sw.flyAt[0] - sw.tx) < 30 && sw.flyAt[1] <= sw.ty + 30 && sw.flyAt[1] > sw.ty - 160, name, `the flourish was not where the finger fell (${JSON.stringify(sw.flyAt)} for ${sw.tx},${sw.ty})`);
+    ok(3, sw.sameBox && sw.here === '/wander', name, 'a double-tap moved or zoomed the picture');
+    ok(3, sw.kept === 'true', name, 'a second double-tap took the hat back');
+    ok(4, !sw.counted, name, 'the Hat shows a number after a double-tap');
+    ok(3, Math.abs(sw.moved2 - 2 * sw.h) < 4, name, `after the double-tap the wall stood at ${sw.moved2}, not two screens (${2 * sw.h})`);
+    // two fingers look: a pinch (two fingers spreading) on the picture opens Study at that picture, and Back returns here
+    {
+      const before = await p.evaluate(() => { const sc = document.querySelector('.st-scroll'); const i = Math.round(sc.scrollTop / sc.clientHeight); const it = sc.querySelectorAll('.st-i')[i]; const img = it && it.querySelector('.st-im'); const r = img ? img.getBoundingClientRect() : null; return { slug: it ? it.getAttribute('data-slug') : '', study: !!(it && it.querySelector('[data-st-easel]')), box: r ? [Math.round(r.width), Math.round(r.height)].join('x') : '' }; });
+      if (before.study) {
+        const pinched = await Promise.all([
+          p.waitForURL(u => u.pathname.startsWith('/easel/'), { timeout: 8000 }).then(() => true).catch(() => false),
+          p.evaluate(async () => {
+            const sc = document.querySelector('.st-scroll'); const i = Math.round(sc.scrollTop / sc.clientHeight); const img = sc.querySelectorAll('.st-i')[i].querySelector('.st-im');
+            const T = (x, y, id) => new Touch({ identifier: id, target: img, clientX: x, clientY: y });
+            const fire = (type, ts, ct) => sc.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: ts, changedTouches: ct || ts, targetTouches: ts }));
+            fire('touchstart', [T(150, 400, 7), T(250, 400, 8)]);
+            for (let k = 1; k <= 3; k++) { fire('touchmove', [T(150 - k * 10, 400, 7), T(250 + k * 10, 400, 8)]); await new Promise(r => setTimeout(r, 16)); }
+            const r = img.getBoundingClientRect(); return { box: [Math.round(r.width), Math.round(r.height)].join('x'), tr: getComputedStyle(img).transform };
+          }).catch(() => null),
+        ]);
+        ok(3, pinched[0], name, 'two fingers did not open Study');
+        if (pinched[1]) ok(3, pinched[1].box === before.box && pinched[1].tr === 'none', name, `a pinch zoomed the picture in place (${before.box} → ${pinched[1].box})`);
+        if (pinched[0]) {
+          await p.waitForLoadState('load'); await p.waitForTimeout(500);
+          const ez = await p.evaluate(() => ({ at: location.pathname, im: !!document.querySelector('[data-ez-im]'), back: (document.querySelector('.ez-back') || {}).getAttribute ? document.querySelector('.ez-back').getAttribute('href') : '' }));
+          ok(3, ez.at === '/easel/' + before.slug && ez.im, name, `Study did not open at the picture (${JSON.stringify(ez)}; ${before.slug})`);
+          ok(3, /^\/wander\?/.test(ez.back) && ez.back.includes('at=' + before.slug), name, `Study's Back does not return to the picture (${ez.back})`);
+          await p.goto(BASE + ez.back, { waitUntil: 'load' }); await p.waitForTimeout(900);
+        }
+      }
+    }
+    const sw10 = await p.evaluate(() => location.search); sw.at = sw10;
     ok(10, /at=/.test(sw.at), name, `the address did not follow the picture (${sw.at})`);
     // 8. the two sides by swipe: a finger moving left opens About, a finger moving right opens Where next
     const swipe = dx => p.evaluate(async dx => {

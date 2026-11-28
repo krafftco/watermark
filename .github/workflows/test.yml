@@ -157,6 +157,8 @@ jobs:
       - run: NODE_ENV=test node test/albumwander.js
       # The tab bar in Wander on a phone (#235): away on arrival and when still, back on a tap.
       - run: NODE_ENV=test node test/wanderbar.js
+      # A name goes to a page, a page is a header and a grid, a double-tap is the Hat, a pinch opens Study (#248).
+      - run: NODE_ENV=test node test/names.js
       # Wander's two sides on a phone (#241): where next, and about said once; the shield opens About at the record.
       - run: NODE_ENV=test node test/wanderdoors.js
       # A museum's Wander (#238): every door stays in the museum, its name shows, one press leaves; the open Wander's mix; Find's museums.
