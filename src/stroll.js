@@ -46,6 +46,7 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
   // when there are enough of them (a visitor's memory of 300, or a pool if smaller).
   const PAST = (() => { const v = String(process.env.WANDER_PAST_SHARE == null ? '1/3' : process.env.WANDER_PAST_SHARE).trim(); const m = /^(\d+)\s*\/\s*(\d+)$/.exec(v); const x = m ? (+m[2] ? +m[1] / +m[2] : 0) : Number(v); return Number.isFinite(x) ? Math.max(0, Math.min(0.9, x)) : 1 / 3; })();
   const PAST_RUNS = 32, PAST_FAR = 20, PAST_ENOUGH = Math.min(300, POOL_MAX);
+  app.locals.wanderPastShare = PAST; // (#249) Discover's grid sets the past among the living by the same share
   const LIVING = PAST ? " AND COALESCE(m.kind,'')<>'institution'" : '';
   function pastRows(zoneOpen) {
     if (!PAST) return [];
