@@ -9,7 +9,7 @@ const fault = (n, where, what) => { faults.push(`${n}. ${where}: ${what}`); };
 const ok = (n, cond, where, what) => { if (!cond) fault(n, where, what); return !!cond; };
 
 async function walk(name, opts, phone) {
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const ctx = await b.newContext(opts);
   const p = await ctx.newPage();
   const errs = [], bad = [];

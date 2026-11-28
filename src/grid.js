@@ -16,14 +16,19 @@ function mountGrid(app, { db, V }) {
   const I = require('./icons');
   // One row more than a page says whether another page follows. The statements are plain, so scripts/sql-check.js reads
   // them; prepared when asked, as the house's other rooms do (works.keep_back is added after this room is mounted).
+  // After a cursor the page is asked in two plain steps, each a range of the index read in its order: the rest of the
+  // cursor's own grade (curated=? AND stars=? AND id<?), then, if that did not fill the page, the grades below it
+  // ((curated, stars) < (?, ?)). One statement with ORs made SQLite gather every row below the cursor and sort it.
   const Q = {
     maker: {
       first: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.maker_id=? AND w.status='held' AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
-      after: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.maker_id=? AND w.status='held' AND (w.curated < ? OR (w.curated = ? AND (w.stars < ? OR (w.stars = ? AND w.id < ?)))) AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
+      same: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.maker_id=? AND w.status='held' AND w.curated=? AND w.stars=? AND w.id<? AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.id DESC LIMIT 31"),
+      below: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.maker_id=? AND w.status='held' AND (w.curated, w.stars) < (?, ?) AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
     },
     artist: {
       first: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.artist_id=? AND w.status='held' AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
-      after: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.artist_id=? AND w.status='held' AND (w.curated < ? OR (w.curated = ? AND (w.stars < ? OR (w.stars = ? AND w.id < ?)))) AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
+      same: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.artist_id=? AND w.status='held' AND w.curated=? AND w.stars=? AND w.id<? AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.id DESC LIMIT 31"),
+      below: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.artist_id=? AND w.status='held' AND (w.curated, w.stars) < (?, ?) AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
     },
   };
   const cursorOf = s => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,15})$/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null; };
@@ -31,7 +36,8 @@ function mountGrid(app, { db, V }) {
   function page(kind, id, slug, after) {
     const q = Q[kind]; if (!q) return { rows: [], next: null };
     const c = cursorOf(after);
-    const got = c ? q.after().all(id, c[0], c[0], c[1], c[1], c[2]) : q.first().all(id);
+    let got = c ? q.same().all(id, c[0], c[1], c[2]) : q.first().all(id);
+    if (c && got.length <= PAGE) got = got.concat(q.below().all(id, c[0], c[1]).slice(0, PAGE + 1 - got.length));
     const rows = got.slice(0, PAGE); const last = rows[rows.length - 1];
     return { rows, next: got.length > PAGE && last ? `/grid/${kind}/${encodeURIComponent(slug)}?after=${Number(last.curated)}.${Number(last.stars)}.${Number(last.id)}` : null };
   }

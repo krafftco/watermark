@@ -465,7 +465,9 @@ The CTO session keeps it honest.
   own sections follow `.sqh` as siblings and are hidden by `.sqh-js[data-view="works"] ~ *`: anything added to those
   pages after the header is behind About on a phone without further work; anything that must show above the squares
   goes inside `head()`. A link to a part of the page (`#writings`) switches to About by itself (public/pagegrid.js).
-- The keyset is (curated, stars, id) descending, written out with OR (not a row value), LIMIT 31 for a page of 30.
+- The keyset is (curated, stars, id) descending, asked in two range steps after a cursor (the cursor's own grade by
+  `id<?`, then `(curated, stars) < (?, ?)`), LIMIT 31 for a page of 30. Measured on 200,000 rows in SQLite: one statement
+  with ORs gathers and sorts everything below the cursor; one three-column row value scans from the top (26 ms).
   A new order needs its own index and its own cursor; never OFFSET (a museum holds tens of thousands).
 - A browser keeps the foot in view when squares are added above it (scroll anchoring), so one scroll to the very end
   can ask for two pages: assert "more loaded", not an exact count, and prove the page size at the door (`/grid/…`).
