@@ -6146,4 +6146,5 @@ main.st{overflow:clip}
    on iOS only) and sets --vh-gap. The full-screen rooms and the bar reach down over it. Nowhere else does anything change. */
 html.vh-gap main.st,html.vh-gap .ez{bottom:calc(0px - var(--vh-gap))}
 html.vh-gap .tb{bottom:calc(0px - var(--vh-gap))}
+html.vh-gap main.st .st-i{height:calc(100dvh + var(--vh-gap))}
 html.vh-gap:has(main.st),html.vh-gap:has(main.st) body,html.vh-gap:has(.ez),html.vh-gap:has(.ez) body{background:#0b0a09}

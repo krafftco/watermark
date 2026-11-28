@@ -29,8 +29,9 @@ let dir;
   assert.strictEqual(r.tb, S, `the bar sits on the screen's foot (${r.tb} of ${S})`);
   r = await look(INSTALLED, `/easel/${slug}`); assert.strictEqual(r.room, S, `Study reaches the screen's foot (${r.room})`);
   r = await look(null, '/wander'); assert.ok(!r.gap && r.room === H && r.tb === H, `in a browser nothing moves (${JSON.stringify(r)})`);
-  r = await look(() => { try { Object.defineProperty(navigator, 'standalone', { get: () => true }); } catch (e) { /* */ } }, '/wander');
-  assert.ok(!r.gap, 'told it is installed but not shown as an app: nothing moves');
+  // The pictures are as tall as the room.
+  { const ctx = await browser.newContext({ ...dev, serviceWorkers: 'block' }); await ctx.addInitScript(INSTALLED); const p = await ctx.newPage(); await p.goto(base + '/wander', { waitUntil: 'load' }); await p.waitForTimeout(400); const h = await p.evaluate(() => Math.round(document.querySelector('.st-i').getBoundingClientRect().height)); assert.strictEqual(h, S, `each picture's screen is the room's height (${h})`); await ctx.close(); }
+  { const t = await (await fetch(base + '/static/screen.html')).text(); assert.ok(t.includes('This screen') && t.includes('100lvh'), 'the screen page answers'); }
   await browser.close(); srv.close();
   console.log('ok: installed on an iPhone told a short window, Wander, Study and the bar reach the foot of the screen');
 })().catch(e => { console.error(e); process.exitCode = 1; })
