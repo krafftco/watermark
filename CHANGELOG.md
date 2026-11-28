@@ -11,6 +11,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - On a phone those three pages open with a short header (a portrait or a cover, the name, one line, how many works, Follow where the page has it, and Wander as one button) and under it squares three across, which load on as you scroll. A square opens Wander at that picture; Back, or Wander's ×, returns to the square. Everything the page held before is behind About. A desk keeps the page as it was.
 - In Wander a double-tap on the picture gives the Hat, the same as the Hat on the rail. It never takes a hat back, and no count is shown.
 - The picture in Wander no longer zooms in place. Two fingers spreading on it open Study at that picture, where zoom lives; Study is also on the rail, and its Back returns to the same picture.
+
 ## 1.95.3 · The Wander pill is filled edge to edge · 28 November 2026
 
 - In Wander, the light half of the Wander · Watermark pill stopped short of the pill's top and bottom. It now fills its half, as the record's does.
