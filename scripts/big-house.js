@@ -416,6 +416,9 @@ async function walk(dir) {
   const one = sql => db.prepare(sql).get();
   const mk = one("SELECT * FROM makers WHERE handle='mk'"), museum = one("SELECT * FROM makers WHERE handle='museum-a'");
   const mkb = one(`SELECT * FROM buyers WHERE id=${mk.buyer_id}`);
+  // (#250) A folder at its fullest for the maker's own row: 1,200 works on view, its page, Wander in it, You's cover and the sheet's list.
+  const fld = Number(db.prepare("INSERT INTO save_folders (buyer_id, name) VALUES (?, 'A full folder')").run(mkb.id).lastInsertRowid);
+  db.prepare("INSERT INTO save_folder_works (folder_id, work_id) SELECT ?, id FROM works WHERE status='held' ORDER BY id DESC LIMIT 1200").run(fld);
   // the Studio's cookie, by its own door
   const r0 = await fetch(base + '/studio/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: base }, body: 'password=pw' });
   const studio = (r0.headers.getSetCookie() || []).map(c => c.split(';')[0]).filter(c => /^wm_s=/.test(c)).join('; ');
@@ -441,7 +444,7 @@ async function walk(dir) {
   ];
   const people = [
     ['visitor', '', [...rooms(V.DOORS), ...extra]],
-    ['maker', `${makerCookie(mk)}; ${buyerCookie(mkb)}`, [...rooms(V.ROOMS.maker), ...rooms(V.ROOMS.yours), '/account/table?all=1']],
+    ['maker', `${makerCookie(mk)}; ${buyerCookie(mkb)}`, [...rooms(V.ROOMS.maker), ...rooms(V.ROOMS.yours), '/account/table?all=1', `/yours/folder/${fld}`, '/yours?k=folders', `/wander?in=folder:${fld}`, `/api/stroll?n=8&in=folder:${fld}`, '/api/folders?work=' + w('SELECT slug FROM works WHERE status=\'held\' ORDER BY id DESC LIMIT 1')]],
     ['museum', makerCookie(museum), [...rooms(V.ROOMS.institution), ...rooms(V.ROOMS.maker)]],
     // (#116) the numbers desk at every span, its json door and the digest, and the full /healthz
     ['studio', studio, [...rooms(V.ROOMS.house), ...rooms(V.ROOMS.maker), '/studio/trove?sort=unfinished', `/studio/volumes?show=open&pages=${one("SELECT id FROM volumes WHERE slug='codex-big'").id}`, '/volume/codex-big',
