@@ -67,8 +67,9 @@ let dir;
   // The next work: a held press opens the folders without a press on anything else; the hold alone saves nothing.
   await p.evaluate(() => { const s = document.querySelector('[data-st-scroll]'); s.scrollBy({ top: s.clientHeight, behavior: 'instant' }); }); await p.waitForTimeout(1200);
   const second = await cur(); assert.ok(second && second !== first, 'on to the next work');
-  // If the room has gone still (or is arriving), one tap calls the rail back; a tap on a room not yet still would send it away.
-  for (let k = 0; k < 2; k++) { const c = await p.evaluate(() => document.querySelector('[data-stroll]').className); if (!/st-still|st-arr/.test(c)) break; await p.touchscreen.tap(195, 300); await p.waitForTimeout(700); }
+  // Wait for the room to go still, then one tap calls the rail back with its full four seconds: a press begun on a rail
+  // about to leave lands on the picture (next's run went red on that race, 28 Nov).
+  await p.waitForFunction(() => /st-still|st-arr/.test(document.querySelector('[data-stroll]').className), null, { timeout: 9000 }); await p.touchscreen.tap(195, 300); await p.waitForTimeout(600);
   b = await box(SAVE(second));
   const cdp = await ctx.newCDPSession(p); const pt = [{ x: Math.round(b.x), y: Math.round(b.y) }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt }); await p.waitForTimeout(750); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
