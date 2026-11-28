@@ -5,11 +5,29 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
-## 1.97.3 · Less on the picture in Wander · 28 November 2026
+## 1.98.3 · Less on the picture in Wander · 28 November 2026
 
 - The shield is off the picture. About is a swipe or the edge tab, with the record as its third part; the pill still goes to the full record.
 - The artist's dates are off the wall and in About. The name, the title and the year stay.
 
+## 1.98.2 · A photographer's first ten minutes, walked again · 28 November 2026
+
+- On You, the way to keeping your work here is now named "Open your studio". It was "Make things?".
+- When your first pictures are in, the page says three things, a sentence each: what happened to them, what a visitor to your page can see now, and the next thing to do. One button leads to it: choosing what to show.
+- Choosing what to show: the first picture you put on view is answered in words, with a link to your page. The counts at the top now follow each answer; they used to stay as they were when the room opened.
+- An upright picture in that room no longer lies over its own title.
+## 1.98.1 · The iPhone Duo, again · 28 November 2026
+
+- 1.97.2 did not reach the Duo: Wander still stopped short of the foot of the screen. The house now measures the screen a second way, and each picture is as tall as the room.
+- A page that shows what a device tells the house about its screen: /static/screen.html.
+
+## 1.98.0 · Save into a folder of your own · 28 November 2026
+
+- Save works as it did: one press and the work is saved. The confirmation that follows can now be pressed, and Save can be held, to put the work in a folder you name. (The words are drafts.)
+- Your folders are in You, each with its cover, its name and how many works it holds. A folder opens as a grid; a square opens Wander in that folder. A folder can be renamed, a work taken out, a folder deleted; the works stay saved.
+- Folders are private to the person who made them. Nothing about them is public, shared or counted.
+- What you saved before signing in comes with you when you sign in, into an account you already had as well as a new one.
+- Repair: what a person saved (a wall not opened to the street) could be walked in Wander by anyone who had its address. It now answers only to its owner.
 ## 1.97.2 · On the iPhone Duo, Wander reaches the foot of the screen · 28 November 2026
 
 - Installed on the iPhone Duo, Wander, Study and the bar at the foot stopped short of the bottom of the screen, with a band of black under them. Where an iPhone tells the installed app its window is shorter than the screen, they now reach the foot.
@@ -24,6 +42,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - The search box and the rows above are as they were, in the same order.
 - Only what is on the open walls is in the grid: nothing from the adult rooms, nothing put away, nothing a maker keeps back. Nothing is counted on a square.
 - The grid's heading and its few words are drafts until Will confirms them.
+
 ## 1.95.3 · The Wander pill is filled edge to edge · 28 November 2026
 
 - In Wander, the light half of the Wander · Watermark pill stopped short of the pill's top and bottom. It now fills its half, as the record's does.

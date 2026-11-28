@@ -414,6 +414,8 @@ The CTO session keeps it honest.
 - The vault's page takes JPEG, TIFF and PNG; the server's raw door (src/raw.js) is for the arrivals a DNG reaches by other roads. The page names a raw file by its extension and leaves it out (`RAW` in account-views.js upload).
 - A walk in a browser: `.lib-tk` (a tile's tick) is under the picture for Playwright's pointer; `dispatchEvent('click')` on it selects. An album's `share_token` is made when its desk page is first opened.
 - A test house has no Stripe: `/w/:slug` offers no print there (editions.js `canSell`), so prove an offer with test/firstsale.js's stub.
+- (#253) `scripts/first-ten.js` starts at `/` and presses its way to her page; run it with `CHROME=/opt/pw-browsers/chromium-1243/real/chrome-linux64/chrome PW=<clone>/node_modules/playwright SHOTS=<dir>` (about a minute). A locator for a link that is in the page twice, once hidden, needs `:visible`: `.first()` waits on the hidden one until it times out. In its emulated phone the bar was showing on Wander's arrival; the walk touches the picture only if it is away.
+- (#253) The vault page's closing words are written by its inline script (`told(...)`), not by the server: read the three `[data-told]` spans in a browser. An image with `max-height:100%` in a `display:grid` box needs the track made definite (`grid-template:minmax(0,1fr)/minmax(0,1fr)`), or an upright picture overflows.
 
 ## The shelf's passages (#126)
 - Wander's shelf reads `passages` (kept paragraphs, 48 a book at most) and `passage_marks` (one line a book: how many,
@@ -459,6 +461,18 @@ The CTO session keeps it honest.
   table missing. Boot the house against it once first, or leave the check to CI's `postgres` job.
 - On an emulated phone Wander's top bar has no Find (`.st-top [data-find-open]` is display:none); Find is on the tab
   bar, which is pressable only on the first screen's five seconds or after a tap on the picture (#235).
+
+## Folders and Save (#250)
+- Save in Wander is `/hang/add` with `hang=wander`: the person's wall "From my wandering" (`hangs`), not a table of its
+  own. A stranger gets a `buyers` row by cookie on the first Save (`hangs.ensure`); nobody is asked to sign in.
+- A folder (`save_folders`, `save_folder_works`, src/folders.js) is private: every route begins with `own(req, id)`.
+  A private set in Wander is asked through `walk.list(key, req)`; `list(key)` without a request answers null for
+  `folder:` and for a wall with `public=0`. Do not cache a private set by its key.
+- Node's `fetch` writes its own `sec-fetch-mode`; a test that wants the house's page for a 404 sends
+  `sec-fetch-dest: document` as test/breaks.js does.
+- On a phone the sheet's × lies under Save: after a held press the lifting finger's click lands on the sheet. Presses
+  in the first 700 ms after a hold are ignored (public/stroll.js `fldAt`). In a browser test measure a control after
+  the page settles or use `page.tap(selector)`; a box measured right after a form's redirect was stale.
 - (#249) Discover's grid: Playwright's Chromium does not keep pages in the back/forward cache, so `page.goBack()` is a
   fresh load with `navigation.type === 'back_forward'`; that is the path public/grid.js restores on. An
   IntersectionObserver whose target sits above a tall footer is skipped by a jump to the foot of the page: give its
