@@ -6121,3 +6121,10 @@ main.st{overflow:clip}
 html.vh-gap main.st,html.vh-gap .ez{bottom:calc(0px - var(--vh-gap))}
 html.vh-gap .tb{bottom:calc(0px - var(--vh-gap))}
 html.vh-gap:has(main.st),html.vh-gap:has(main.st) body,html.vh-gap:has(.ez),html.vh-gap:has(.ez) body{background:#0b0a09}
+
+/* (28 Nov, Will: "we should take things off Wander; there is too much that takes up the image field") Off the picture:
+   the shield (About is the swipe and the edge tab; the pill goes to the record) and the life dates under the name
+   (they are in About). 'At work' and the verified mark stay. */
+.st .st-i .st-eye{display:none}
+.st-plate .st-life i{display:none}
+.st-plate .st-life:not(:has(b)){display:none}

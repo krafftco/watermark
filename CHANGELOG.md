@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.97.3 · Less on the picture in Wander · 28 November 2026
+
+- The shield is off the picture. About is a swipe or the edge tab, with the record as its third part; the pill still goes to the full record.
+- The artist's dates are off the wall and in About. The name, the title and the year stay.
+
 ## 1.97.2 · On the iPhone Duo, Wander reaches the foot of the screen · 28 November 2026
 
 - Installed on the iPhone Duo, Wander, Study and the bar at the foot stopped short of the bottom of the screen, with a band of black under them. Where an iPhone tells the installed app its window is shorter than the screen, they now reach the foot.
