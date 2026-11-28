@@ -6140,3 +6140,10 @@ main.st{overflow:clip}
 .sqg-more [hidden]{display:none}
 @media (min-width:700px){.sqg-w .sqg{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0 clamp(16px,4vw,56px)}}
 @media (min-width:1100px){.sqg-w .sqg{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* (28 Nov, Will on the iPhone Duo, installed: the bar and Wander stopped short of the screen's foot.) On some iPhones an installed
+   app is told its window is shorter than the screen; the head's script measures the gap (screen against window, installed
+   on iOS only) and sets --vh-gap. The full-screen rooms and the bar reach down over it. Nowhere else does anything change. */
+html.vh-gap main.st,html.vh-gap .ez{bottom:calc(0px - var(--vh-gap))}
+html.vh-gap .tb{bottom:calc(0px - var(--vh-gap))}
+html.vh-gap:has(main.st),html.vh-gap:has(main.st) body,html.vh-gap:has(.ez),html.vh-gap:has(.ez) body{background:#0b0a09}

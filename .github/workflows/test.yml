@@ -159,6 +159,8 @@ jobs:
       - run: NODE_ENV=test node test/folderswander.js
       # The tab bar in Wander on a phone (#235): away on arrival and when still, back on a tap.
       - run: NODE_ENV=test node test/wanderbar.js
+      # Installed on an iPhone told a short window (the Duo, 28 Nov): Wander, Study and the bar reach the foot.
+      - run: NODE_ENV=test node test/vhgap.js
       # Discover's grid on a phone (#249): three across, pages on scroll, no square twice, a square opens the open Wander, Back returns to it.
       - run: NODE_ENV=test node test/discovergrid.js
       # Wander's two sides on a phone (#241): where next, and about said once; the shield opens About at the record.
