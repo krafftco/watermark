@@ -296,3 +296,4 @@ At a million works (ten times): the pages stay a page; the grouped counts walk o
 - 28 Nov 2026 (1.97.1): `next` red on 1.97.0 (test/discovergrid.js, one run in three: a grid page one square short). The open pools carried works their makers keep back; the page dropped them. The pools leave them out.
 
 - 28 Nov 2026: `next` red on 1.98.0 at test/folderswander.js (a held press on Save). The walk pressed a rail that was about to leave, so the press landed on the picture; the feature itself held. The walk now waits for the room to go still and calls the rail back first.
+- 28 Nov 2026, the same fault, found properly: the browser's own long press (about half a second) could cancel the pointer before the house's half-second timer, so a held Save sometimes opened nothing. public/stroll.js: the timer is 450 ms, a cancelled pointer no longer stops it, a real move does, and the browser's long press (contextmenu) opens the folders itself. Proven in emulation; not on a phone.

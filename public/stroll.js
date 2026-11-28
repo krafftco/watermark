@@ -384,12 +384,20 @@
     var it = fldW && root.querySelector('.st-i[data-slug="' + (window.CSS && CSS.escape ? CSS.escape(fldW.slug) : fldW.slug) + '"] [data-st-hang]'); if (it) try { it.focus({ preventScroll: true }); } catch (e) { /* */ }
   }
   // Held: half a second on Save opens the folders, and the press that ends the hold saves nothing by itself.
+  // (28 Nov) The browser has a long press of its own at about the same half second: it can cancel the pointer before
+  // this timer, and the folders never opened (next's walk, one run in two). So: the timer is a little shorter; a cancelled
+  // pointer does not stop it (only a lift or a real move does); and the browser's own long press (contextmenu) opens the
+  // folders itself.
+  var fldX = 0, fldY = 0, fldFor = null;
+  function fldHold(w) { if (fldHeld) return; fldHeld = true; clearTimeout(fldT); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* */ } fldOpen(w); fldAt = Date.now(); }
   root.addEventListener('pointerdown', function (e) {
     var b = e.target.closest && e.target.closest('[data-st-hang]'); if (!b) return; var it = b.closest('.st-i'), w = it && items[it.getAttribute('data-slug')]; if (!w) return;
-    fldHeld = false; clearTimeout(fldT); fldT = setTimeout(function () { fldHeld = true; try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* */ } fldOpen(w); fldAt = Date.now(); }, 500);
+    fldHeld = false; fldFor = w; fldX = e.clientX; fldY = e.clientY; clearTimeout(fldT); fldT = setTimeout(function () { fldHold(w); }, 450);
   });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { root.addEventListener(t, function () { clearTimeout(fldT); if (fldHeld) { fldHeld = false; fldLift = Date.now(); } }, true); });
-  root.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('[data-st-hang]')) e.preventDefault(); });
+  root.addEventListener('pointermove', function (e) { if (fldFor && !fldHeld && (Math.abs(e.clientX - fldX) > 12 || Math.abs(e.clientY - fldY) > 12)) { clearTimeout(fldT); fldFor = null; } }, true);
+  ['pointerup', 'pointerleave'].forEach(function (t) { root.addEventListener(t, function () { clearTimeout(fldT); fldFor = null; if (fldHeld) { fldHeld = false; fldLift = Date.now(); } }, true); });
+  root.addEventListener('pointercancel', function () { if (fldHeld) { fldHeld = false; fldLift = Date.now(); } }, true);
+  root.addEventListener('contextmenu', function (e) { var b = e.target.closest && e.target.closest('[data-st-hang]'); if (!b) return; e.preventDefault(); var it = b.closest('.st-i'), w = it && items[it.getAttribute('data-slug')]; if (w && !fldHeld && !(Date.now() - fldAt < 800)) fldHold(w); });
   function checkout(w) { var f = document.createElement('form'); f.method = 'post'; f.action = w.collect.url + '?back=' + encodeURIComponent('/wander?at=' + w.slug); f.innerHTML = '<input type="hidden" name="use" value="social">'; document.body.appendChild(f); f.submit(); }
   function buy(w, b) {
     if (!w.collect) return;
