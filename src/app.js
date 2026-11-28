@@ -2412,6 +2412,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./walk').mountWalk(app, { db, V, SERIES: require('./series') });
   require('./frame').mountFrame(app, { db, C, V, stripe, buyerOf, ledger, pocket: app.locals.pocket, nextRef, grant, SERIES: require('./series'), collectUse: w => { if (!w) return null; const m = mk(w); const u = q.uses.all(m.id).find(x => x.key === 'social'); return u && u.price_cents > 0 && offered(R.parse(w.rules), 'social', w) ? u : null; } });
   require('./hangs').mountHangs(app, { db, C, V, stripe, buyerOf, setBuyer, ledger, pocket: app.locals.pocket, mk, isStudio, houseMaker: () => db.prepare('SELECT * FROM makers WHERE id=?').get(maker.id) });
+  require('./folders').mountFolders(app, { db, V, buyerOf }); // (#250) folders: a name for some of what a person saved, theirs alone
   require('./tours').mountTours(app, { db, C, V, store, buyerOf, ledger, isStudio });
   require('./notebook').mountNotebook(app, { db, C, V, store, buyerOf, makerOf: req => app.locals.accounts.makerOf(req), isStudio, ledger }); // notes, voice, and Kept: /yours/kept, /account/held // a guide's voice on a wall: /tour/:slug, /guides
   require('./shows').mountShows(app, { db, V, isStudio, ledger }); // the show: a curator's choice from an artist's whole catalogue (5 Nov)

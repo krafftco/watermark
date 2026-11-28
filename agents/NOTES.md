@@ -459,3 +459,15 @@ The CTO session keeps it honest.
   table missing. Boot the house against it once first, or leave the check to CI's `postgres` job.
 - On an emulated phone Wander's top bar has no Find (`.st-top [data-find-open]` is display:none); Find is on the tab
   bar, which is pressable only on the first screen's five seconds or after a tap on the picture (#235).
+
+## Folders and Save (#250)
+- Save in Wander is `/hang/add` with `hang=wander`: the person's wall "From my wandering" (`hangs`), not a table of its
+  own. A stranger gets a `buyers` row by cookie on the first Save (`hangs.ensure`); nobody is asked to sign in.
+- A folder (`save_folders`, `save_folder_works`, src/folders.js) is private: every route begins with `own(req, id)`.
+  A private set in Wander is asked through `walk.list(key, req)`; `list(key)` without a request answers null for
+  `folder:` and for a wall with `public=0`. Do not cache a private set by its key.
+- Node's `fetch` writes its own `sec-fetch-mode`; a test that wants the house's page for a 404 sends
+  `sec-fetch-dest: document` as test/breaks.js does.
+- On a phone the sheet's × lies under Save: after a held press the lifting finger's click lands on the sheet. Presses
+  in the first 700 ms after a hold are ignored (public/stroll.js `fldAt`). In a browser test measure a control after
+  the page settles or use `page.tap(selector)`; a box measured right after a form's redirect was stale.

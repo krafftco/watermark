@@ -155,6 +155,8 @@ jobs:
       - run: NODE_ENV=test node test/wayback.js
       # An album in Wander (PR #200): the order, the acts as the rules allow, the way back, the card, a stranger refused.
       - run: NODE_ENV=test node test/albumwander.js
+      # Folders on a phone (#250): Save, the confirmation, a held press, a new folder, the cover on You, the grid, remove, rename, delete.
+      - run: NODE_ENV=test node test/folderswander.js
       # The tab bar in Wander on a phone (#235): away on arrival and when still, back on a tap.
       - run: NODE_ENV=test node test/wanderbar.js
       # Wander's two sides on a phone (#241): where next, and about said once; the shield opens About at the record.
@@ -271,4 +273,4 @@ jobs:
           run node test/smoke.js test/fixture.jpg
           run node scripts/sql-check.js
           psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/instances.js # (#123) two website copies (ROLE=web), one database; after sql-check, which reads the smoke's whole house (a web-only house lacks what the chores add, e.g. works.title_given)
-          for t in vault drop beta fee boot moma pricebook privatedesk pdday diskless commission nga statements numbers-shut pglimit manyhands ledgerwalk prepared onview market-rules finddb findask keptcopies albumguests backup; do psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/$t.js || exit 1; done
+          for t in vault drop beta fee boot moma pricebook privatedesk pdday diskless commission nga statements numbers-shut pglimit manyhands ledgerwalk prepared onview market-rules finddb findask keptcopies albumguests folders backup; do psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/$t.js || exit 1; done
