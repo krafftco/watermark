@@ -5,6 +5,17 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.99.0 · A maker is told where her work stands · 28 November 2026
+
+- In her studio a maker now sees where her work is: how much is in the vault, how much is on her page, and how much is in the house's Wander, with the one reason for what is not there yet and what would bring it in. Each picture says the same of itself, on its row, in the Library and on its record.
+- A picture she keeps back is said to be kept back by her. Nothing is scored, ranked or compared with another maker's work.
+- The first time a picture of hers enters the house's Wander she is told, once: in the bell, and in her studio the next time she opens it.
+- The standard for the house's Wander is as it was. This release says it; it does not change it.
+
+## 1.95.3 · The Wander pill is filled edge to edge · 28 November 2026
+
+- In Wander, the light half of the Wander · Watermark pill stopped short of the pill's top and bottom. It now fills its half, as the record's does.
+
 ## 1.95.2 · A script error in Wander on a phone · 28 November 2026
 
 - In Wander on a phone, a press that carried over from the page before could raise a script error. Nothing was seen to break. It no longer does.

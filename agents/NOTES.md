@@ -459,3 +459,10 @@ The CTO session keeps it honest.
   table missing. Boot the house against it once first, or leave the check to CI's `postgres` job.
 - On an emulated phone Wander's top bar has no Find (`.st-top [data-find-open]` is display:none); Find is on the tab
   bar, which is pressable only on the first screen's five seconds or after a tap on the picture (#235).
+
+## Where it stands (#254)
+- `src/stands.js` says the standard back to a maker and decides nothing. If you change what the open Wander draws (`editSql`, `hallSql`, `wall.sql`, the zone), change `of()` and `whole()` there in the same pull request, or the studio tells her something untrue; `test/stands.js` ends by asking the open Wander's own fragment whether it agrees.
+- A list that shows where a picture stands selects `require('./stands').COLS(alias)` beside status, stars, curated, width and height; `frick` is asked as a flag (`frick_down`), never whole.
+- A work's record (`/account/works/:slug`) hides every `<h2>` section under `data-desk-tabs` but the open tab: what must always be seen goes above the tabs.
+- The local Postgres's log path in the notes is a file, not a folder: start it with `-l /var/lib/wmpg/data/start.log`.
+
