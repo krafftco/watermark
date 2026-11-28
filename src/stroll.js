@@ -34,7 +34,8 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
     if (sliced) { let total = 0; try { total = Number(db.prepare(`SELECT COUNT(*) n FROM works w JOIN makers m ON m.id=w.maker_id WHERE ${where}`).get(...params).n); } catch (e) { total = 0; } const K = Math.ceil(total / POOL_MAX); if (K > 1) slice = ` AND (w.id % ${K}) = ${Math.floor(Math.random() * K)}`; }
     return db.prepare(`SELECT w.id, w.slug, w.curated, w.stars FROM works w JOIN makers m ON m.id=w.maker_id WHERE ${where}${slice}${sliced ? '' : ' ORDER BY w.curated DESC, w.stars DESC, w.id DESC'} LIMIT ${POOL_MAX}`).all(...params);
   }
-  const openWhere = zoneOpen => "w.status='held'" + (zoneOpen ? '' : " AND COALESCE(w.zone,'all')='all'") + (app.locals.editSql ? app.locals.editSql('w') : '');
+  // (28 Nov) A work its maker keeps back is never in the open pools (the grid built from them showed a page one short).
+  const openWhere = zoneOpen => "w.status='held' AND COALESCE(w.keep_back,0)=0" + (zoneOpen ? '' : " AND COALESCE(w.zone,'all')='all'") + (app.locals.editSql ? app.locals.editSql('w') : '');
   // (28 Nov, #238; Will: the open Wander honours the makers of the past as well as the living, "get people interested
   // in Monet and Leonardo and Vincent van Gogh") The past among the living: WANDER_PAST_SHARE of the open Wander's
   // pictures (a draft, one in three; '1/3' or 0.33; 0 is the open Wander as it was) are works held by the museums
@@ -56,7 +57,7 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
       if (lo && hi) walls.push({ id: Number(m.id), lo: Number(lo.id), n: Number(hi.id) - Number(lo.id) + 1 });
     }
     const all = walls.reduce((a, x) => a + x.n, 0); if (!all) return [];
-    const run = db.prepare(`SELECT w.id, w.slug, w.curated, w.stars, w.artist_id FROM works w WHERE w.maker_id=? AND w.id >= ? AND w.id < ? AND w.status='held'${zoneOpen ? '' : " AND COALESCE(w.zone,'all')='all'"}${app.locals.museums ? app.locals.museums.hallSql('w') : require('./wall').sql('w')} ORDER BY w.id LIMIT ${each}`);
+    const run = db.prepare(`SELECT w.id, w.slug, w.curated, w.stars, w.artist_id FROM works w WHERE w.maker_id=? AND w.id >= ? AND w.id < ? AND w.status='held' AND COALESCE(w.keep_back,0)=0${zoneOpen ? '' : " AND COALESCE(w.zone,'all')='all'"}${app.locals.museums ? app.locals.museums.hallSql('w') : require('./wall').sql('w')} ORDER BY w.id LIMIT ${each}`);
     const got = new Map();
     for (let i = 0; i < PAST_RUNS; i++) { let r = Math.random() * all, m = walls[0]; for (const x of walls) { if (r < x.n) { m = x; break; } r -= x.n; } const from = m.lo + Math.floor(Math.random() * m.n); for (const w of run.all(m.id, from, from + each * PAST_FAR)) got.set(Number(w.id), w); }
     const rows = [...got.values()], named = rows.filter(w => w.artist_id != null);

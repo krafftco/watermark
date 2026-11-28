@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.97.1 · A picture its maker keeps back stays out of Wander's lists · 28 November 2026
+
+- A picture its maker has kept back is no longer drawn into the lists that feed the open Wander and Discover's grid. It was never shown; it could leave a page of the grid one square short.
+
 ## 1.97.0 · Discover carries a grid to thumb through · 28 November 2026
 
 - Under its rows, Discover now carries a grid of pictures, three across on a phone and wider on a desk, that goes on as you scroll. It mixes the living makers' work with works held by the museums and in the public domain, about one square in three, the same share the open Wander uses.
