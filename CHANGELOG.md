@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.95.4 · A photographer's first ten minutes, walked again · 28 November 2026
+
+- On You, the way to keeping your work here is now named "Open your studio". It was "Make things?".
+- When your first pictures are in, the page says three things, a sentence each: what happened to them, what a visitor to your page can see now, and the next thing to do. One button leads to it: choosing what to show.
+- Choosing what to show: the first picture you put on view is answered in words, with a link to your page. The counts at the top now follow each answer; they used to stay as they were when the room opened.
+- An upright picture in that room no longer lies over its own title.
+
 ## 1.95.3 · The Wander pill is filled edge to edge · 28 November 2026
 
 - In Wander, the light half of the Wander · Watermark pill stopped short of the pill's top and bottom. It now fills its half, as the record's does.
