@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.98.3 · Less on the picture in Wander · 28 November 2026
+
+- The shield is off the picture. About is a swipe or the edge tab, with the record as its third part; the pill still goes to the full record.
+- The artist's dates are off the wall and in About. The name, the title and the year stay.
+
 ## 1.98.2 · A photographer's first ten minutes, walked again · 28 November 2026
 
 - On You, the way to keeping your work here is now named "Open your studio". It was "Make things?".
