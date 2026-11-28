@@ -414,6 +414,8 @@ The CTO session keeps it honest.
 - The vault's page takes JPEG, TIFF and PNG; the server's raw door (src/raw.js) is for the arrivals a DNG reaches by other roads. The page names a raw file by its extension and leaves it out (`RAW` in account-views.js upload).
 - A walk in a browser: `.lib-tk` (a tile's tick) is under the picture for Playwright's pointer; `dispatchEvent('click')` on it selects. An album's `share_token` is made when its desk page is first opened.
 - A test house has no Stripe: `/w/:slug` offers no print there (editions.js `canSell`), so prove an offer with test/firstsale.js's stub.
+- (#253) `scripts/first-ten.js` starts at `/` and presses its way to her page; run it with `CHROME=/opt/pw-browsers/chromium-1243/real/chrome-linux64/chrome PW=<clone>/node_modules/playwright SHOTS=<dir>` (about a minute). A locator for a link that is in the page twice, once hidden, needs `:visible`: `.first()` waits on the hidden one until it times out. In its emulated phone the bar was showing on Wander's arrival; the walk touches the picture only if it is away.
+- (#253) The vault page's closing words are written by its inline script (`told(...)`), not by the server: read the three `[data-told]` spans in a browser. An image with `max-height:100%` in a `display:grid` box needs the track made definite (`grid-template:minmax(0,1fr)/minmax(0,1fr)`), or an upright picture overflows.
 
 ## The shelf's passages (#126)
 - Wander's shelf reads `passages` (kept paragraphs, 48 a book at most) and `passage_marks` (one line a book: how many,

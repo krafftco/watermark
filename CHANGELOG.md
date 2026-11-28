@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.98.2 · A photographer's first ten minutes, walked again · 28 November 2026
+
+- On You, the way to keeping your work here is now named "Open your studio". It was "Make things?".
+- When your first pictures are in, the page says three things, a sentence each: what happened to them, what a visitor to your page can see now, and the next thing to do. One button leads to it: choosing what to show.
+- Choosing what to show: the first picture you put on view is answered in words, with a link to your page. The counts at the top now follow each answer; they used to stay as they were when the room opened.
+- An upright picture in that room no longer lies over its own title.
 ## 1.98.1 · The iPhone Duo, again · 28 November 2026
 
 - 1.97.2 did not reach the Duo: Wander still stopped short of the foot of the screen. The house now measures the screen a second way, and each picture is as tall as the room.
@@ -31,6 +37,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - The search box and the rows above are as they were, in the same order.
 - Only what is on the open walls is in the grid: nothing from the adult rooms, nothing put away, nothing a maker keeps back. Nothing is counted on a square.
 - The grid's heading and its few words are drafts until Will confirms them.
+
 ## 1.95.3 · The Wander pill is filled edge to edge · 28 November 2026
 
 - In Wander, the light half of the Wander · Watermark pill stopped short of the pill's top and bottom. It now fills its half, as the record's does.

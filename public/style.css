@@ -1757,7 +1757,7 @@ table.cat,.cat thead,.cat tbody{display:block;min-width:1180px}.cat tr{display:g
 .vt-m{display:block;margin-top:6px;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}.vt-m code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--ink)}
 .vt-i.held .vt-pl{box-shadow:0 10px 30px rgba(0,0,0,.25)}.vt-i.skip{opacity:.55}.vt-i.skip .vt-m{color:#8a3a30}
 .vt-done{margin:40px 0 0;padding:32px 0 0;border-top:1px solid var(--ink)}.vt-done h2{font-family:var(--disp);font-weight:400;font-size:clamp(28px,3.6vw,44px);margin:4px 0 10px;text-transform:none;letter-spacing:-.01em}
-.vt-acts{display:flex;gap:22px;align-items:center}.vt-more{font-size:13px;color:var(--mu)}
+.vt-acts{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}.vt-told span{display:block;margin:0 0 8px}.vt-more{font-size:13px;color:var(--mu)}
 @media (max-width:860px){.vt-i{grid-template-columns:84px 1fr;gap:12px}.vt-pl{width:84px;height:58px}.vt-t{min-width:0}.vt-s{flex-wrap:wrap;gap:6px 12px}.vt-m{overflow-wrap:anywhere}.vt{grid-template-columns:1fr}.vt>*{grid-column:1}.vt-head{grid-row:auto}.vt-rules{grid-column:1;grid-row:auto;order:9;margin-top:28px}}
 .dk-form{display:inline}.dk-form button{font:inherit;font-size:12px;color:var(--mu);background:none;border:0;padding:0;cursor:pointer}.dk-form button:hover{color:var(--ink)}
 body.studio .vt-done h2{font-size:clamp(28px,3.6vw,44px)}
@@ -5783,7 +5783,7 @@ html.wm-ld img.ld{transition:opacity .3s ease}
 .cll-count{font-size:12px;opacity:.6;white-space:nowrap;flex:none}
 .cll-stage{position:relative;min-height:0;display:grid;place-items:center;padding:4px 10px}
 .cll-wait{opacity:.5;font-style:italic}
-.cll-card{position:absolute;inset:4px 10px;display:grid;place-items:center;will-change:transform;cursor:grab;opacity:0;transition:opacity .25s}.cll-card.cll-in{opacity:1}.cll-card:active{cursor:grabbing}
+.cll-card{position:absolute;inset:4px 10px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;will-change:transform;cursor:grab;opacity:0;transition:opacity .25s}.cll-card.cll-in{opacity:1}.cll-card:active{cursor:grabbing}
 .cll-card img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;pointer-events:none;box-shadow:0 24px 70px rgba(0,0,0,.6)}
 .cll-tag{position:absolute;top:16%;z-index:3;font:600 15px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:10px 14px;border:2px solid currentColor;border-radius:6px;opacity:0;pointer-events:none;background:rgba(11,10,9,.55);backdrop-filter:blur(6px)}
 .cll-tag-y{left:7%;color:#d9bc7c;transform:rotate(-8deg)}.cll-tag-n{right:7%;color:#e9e4da;transform:rotate(8deg)}.cll-tag-l{left:50%;top:auto;bottom:10%;transform:translateX(-50%);color:#b9b3a8}
@@ -5797,6 +5797,7 @@ html.wm-ld img.ld{transition:opacity .3s ease}
 .cll-attest{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:5;background:#f2efe9;color:#0b0a09;padding:16px 18px;border-radius:10px;width:min(560px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.6);display:grid;gap:12px;font-size:14px;line-height:1.45;user-select:text}.cll-attest a{color:inherit}
 .cll-end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;gap:6px}.cll-end h1{font:400 32px/1.15 Georgia,'Times New Roman',serif;margin:4px 0}.cll-end p{margin:4px 0;opacity:.8}.cll .k{color:#a39e94}.cll-end-a{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;margin-top:14px!important;opacity:1!important}.cll-end .link{color:inherit}
 .cll-say{position:absolute;left:50%;top:64px;transform:translateX(-50%);margin:0;background:rgba(233,228,218,.95);color:#0b0a09;padding:9px 14px;border-radius:999px;font-size:13px;max-width:90vw;z-index:6;text-align:center}
+.cll-say a{color:inherit;text-decoration:underline;white-space:nowrap;padding-block:8px;margin-block:-8px;display:inline-block}.cll-say:has(a){border-radius:14px;width:max-content}
 @media (max-width:760px){.cll-b span{font-size:13px;white-space:nowrap}.cll-b{padding:0 12px;gap:6px}.cll-deck{gap:7px}.cll-un,.cll-la{padding:0 11px}.cll-hint{display:none}.cll-count{display:none}.cll-top{gap:8px}}
 
 /* Accessibility (11 Nov): a way past the header, a focus ring a keyboard can always see, targets a finger can hit. */
