@@ -12,6 +12,9 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - The search box and the rows above are as they were, in the same order.
 - Only what is on the open walls is in the grid: nothing from the adult rooms, nothing put away, nothing a maker keeps back. Nothing is counted on a square.
 - The grid's heading and its few words are drafts until Will confirms them.
+## 1.95.3 · The Wander pill is filled edge to edge · 28 November 2026
+
+- In Wander, the light half of the Wander · Watermark pill stopped short of the pill's top and bottom. It now fills its half, as the record's does.
 
 ## 1.95.2 · A script error in Wander on a phone · 28 November 2026
 
