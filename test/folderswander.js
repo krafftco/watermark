@@ -67,7 +67,8 @@ let dir;
   // The next work: a held press opens the folders without a press on anything else; the hold alone saves nothing.
   await p.evaluate(() => { const s = document.querySelector('[data-st-scroll]'); s.scrollBy({ top: s.clientHeight, behavior: 'instant' }); }); await p.waitForTimeout(1200);
   const second = await cur(); assert.ok(second && second !== first, 'on to the next work');
-  await p.touchscreen.tap(195, 300); await p.waitForTimeout(700); // the room had gone still: one tap calls the rail back
+  // If the room has gone still (or is arriving), one tap calls the rail back; a tap on a room not yet still would send it away.
+  for (let k = 0; k < 2; k++) { const c = await p.evaluate(() => document.querySelector('[data-stroll]').className); if (!/st-still|st-arr/.test(c)) break; await p.touchscreen.tap(195, 300); await p.waitForTimeout(700); }
   b = await box(SAVE(second));
   const cdp = await ctx.newCDPSession(p); const pt = [{ x: Math.round(b.x), y: Math.round(b.y) }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt }); await p.waitForTimeout(750); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
