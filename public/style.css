@@ -6111,7 +6111,7 @@ main .sqh{display:block;color:inherit}
 .sqh-h{display:flex;align-items:center;gap:16px;padding:18px 16px 0}
 .sqh-p{width:76px;height:76px;flex:none;object-fit:cover;display:block;background:rgba(127,127,127,.16)}
 .sqh-r{border-radius:50%}
-.apl>.sqh .sqh-h{padding-top:68px}
+.apl>.sqh .sqh-h{padding-top:68px}.apl>.apw+.sqh .sqh-h{padding-top:18px}
 .sqh-w{min-width:0}
 .sqh-n{margin:0;font:400 26px/1.1 var(--disp);letter-spacing:0;overflow-wrap:anywhere}
 .sqh-l,.sqh-c{margin:4px 0 0;font:400 13px/1.35 var(--sans);opacity:.78}

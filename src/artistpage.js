@@ -64,7 +64,7 @@ function render({ grid = '', a, ws, find = '', ghosts = [], show = null, whole =
   const bio = String(a.bio || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
   const facts = [known ? `${known} known work${known === 1 ? '' : 's'}, ${ws.length} in the house` : null, !known && ws.length ? `${ws.length} work${ws.length === 1 ? '' : 's'}${kinds.length ? ` · ${kinds.join(', ')}` : ''}` : null, span ? `made ${span}` : null, writings.length ? `${writings.length} in their own words` : null, museums.length ? `kept in ${museums.length} collection${museums.length === 1 ? '' : 's'}` : null].filter(Boolean);
   const walk = steps(a, near, V);
-  return `<main class="apl">${grid}${walk}
+  return `<main class="apl">${walk}${grid}
 <header class="apl-h">${hero ? `<figure class="apl-hero"><a href="${esc(wanderHref)}${wanderHref.includes('?') ? '&' : '?'}at=${esc(hero.slug)}" title="Open it in Wander"><img src="/img/${esc(hero.slug)}/large" alt="${esc(tidy(hero.title))}"></a><figcaption>${esc(tidy(hero.title))}${hero.y ? `, ${hero.y}` : ''}</figcaption></figure>` : ''}
 <div class="apl-ht"><p class="k"><a href="/art">The hall</a>${a.movement ? ` · <a href="/art?movement=${encodeURIComponent(a.movement)}">${esc(a.movement)}</a>` : ''}</p><h1>${esc(a.name)}</h1>
 <p class="apl-dates">${esc([a.born || a.died ? `${a.born || '?'} – ${a.died || (a.born ? 'living' : '')}` : '', a.nationality].filter(Boolean).join(' · '))}${a.claim_status === 'claimed' ? ' · <span class="apl-kept">Kept by the artist’s side</span>' : ''}</p>
