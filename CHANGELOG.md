@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.98.0 · Save into a folder of your own · 28 November 2026
+
+- Save works as it did: one press and the work is saved. The confirmation that follows can now be pressed, and Save can be held, to put the work in a folder you name. (The words are drafts.)
+- Your folders are in You, each with its cover, its name and how many works it holds. A folder opens as a grid; a square opens Wander in that folder. A folder can be renamed, a work taken out, a folder deleted; the works stay saved.
+- Folders are private to the person who made them. Nothing about them is public, shared or counted.
+- What you saved before signing in comes with you when you sign in, into an account you already had as well as a new one.
+- Repair: what a person saved (a wall not opened to the street) could be walked in Wander by anyone who had its address. It now answers only to its owner.
 ## 1.97.2 · On the iPhone Duo, Wander reaches the foot of the screen · 28 November 2026
 
 - Installed on the iPhone Duo, Wander, Study and the bar at the foot stopped short of the bottom of the screen, with a band of black under them. Where an iPhone tells the installed app its window is shorter than the screen, they now reach the foot.
