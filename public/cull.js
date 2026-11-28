@@ -10,6 +10,10 @@
   var attested = false; try { attested = sessionStorage.getItem('wm_cull_attest') === '1'; } catch (e) {}
   var sayT = null;
   function say(t) { sayEl.textContent = t; sayEl.hidden = false; clearTimeout(sayT); sayT = setTimeout(function () { sayEl.hidden = true; }, 4200); }
+  // (#253) The first picture put on view in a visit is answered in words, with the way to her page; it stays until the next answer.
+  var page = root.getAttribute('data-page') || '', toldShown = false;
+  function sayShown() { toldShown = true; clearTimeout(sayT); sayEl.textContent = 'On view: a visitor to your page can see it now. '; if (page) { var a = document.createElement('a'); a.href = page; a.textContent = 'See your page'; sayEl.appendChild(a); } sayEl.hidden = false; }
+  function counts(n) { if (!n) return; [].forEach.call(root.querySelectorAll('[data-cll-n]'), function (e) { var v = n[e.getAttribute('data-cll-n')]; if (v != null) e.textContent = v; }); }
   function post(body) {
     var p = new URLSearchParams(); for (var k in body) p.append(k, body[k]);
     return fetch('/account/cull/say', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: p.toString() })
@@ -65,9 +69,10 @@
     var done = function (r) {
       busy = false;
       if (!r.ok) { say(r.msg === 'attest' ? 'Tick the line first.' : (r.msg || 'That did not take.')); show(); return; }
-      w.status = r.status; w.kept = r.kept;
+      w.status = r.status; w.kept = r.kept; counts(r.counts);
       hist.push({ i: at, to: to, was: was }); if (hist.length > 60) hist.shift();
       tally[to]++; at++; show();
+      if (to === 'show' && was.status !== 'public' && r.status === 'public' && !toldShown) sayShown(); else if (!sayEl.hidden && sayEl.querySelector('a')) sayEl.hidden = true;
     };
     if (to === 'later') return setTimeout(function () { done({ ok: true, status: w.status, kept: w.kept }); }, 120);
     post({ slug: w.slug, to: to, attest: attested ? '1' : '0' }).then(done);
@@ -77,7 +82,7 @@
     var fin = function () { tally[h.to] = Math.max(0, tally[h.to] - 1); at = h.i; show(); };
     if (h.to === 'later') return fin();
     busy = true;
-    post({ slug: w.slug, to: 'undo', was: h.was.status, kept: h.was.kept }).then(function (r) { busy = false; if (!r.ok) { hist.push(h); return say(r.msg || 'That did not take.'); } w.status = r.status; w.kept = r.kept; fin(); });
+    post({ slug: w.slug, to: 'undo', was: h.was.status, kept: h.was.kept }).then(function (r) { busy = false; if (!r.ok) { hist.push(h); return say(r.msg || 'That did not take.'); } w.status = r.status; w.kept = r.kept; counts(r.counts); fin(); });
   }
   function grade(n) {
     if (at >= works.length) return; var w = works[at];

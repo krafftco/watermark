@@ -40,7 +40,7 @@ function mountCull(app, { db, V, ledger, makerOf, mayHang }) {
     if (!w) return res.status(404).json({ ok: false, msg: 'That work is not yours.' });
     if (!['held', 'hidden'].includes(w.status)) return res.json({ ok: false, msg: `It is off view (${w.status}); the house has it.` });
     const to = String(req.body.to || '');
-    const say = (ok, msg) => { const x = db.prepare('SELECT status, keep_back FROM works WHERE id=?').get(w.id); return res.json({ ok, msg: msg || '', status: x.status === 'held' ? 'public' : 'private', kept: x.keep_back ? 1 : 0 }); };
+    const say = (ok, msg) => { const x = db.prepare('SELECT status, keep_back FROM works WHERE id=?').get(w.id); return res.json({ ok, msg: msg || '', status: x.status === 'held' ? 'public' : 'private', kept: x.keep_back ? 1 : 0, counts: counts(m) /* (#253) the sets at the top follow each answer */ }); };
     if (to === 'show') {
       if (w.status !== 'held') {
         if (String(req.body.attest) !== '1') return say(false, 'attest');
@@ -79,9 +79,9 @@ function mountCull(app, { db, V, ledger, makerOf, mayHang }) {
     const VER = (V.VER || process.env.RENDER_GIT_COMMIT || '').slice(0, 8);
     const link = (k, p) => `/account/cull?deck=${k}${p ? '&place=' + encodeURIComponent(p) : ''}`;
     res.set('Cache-Control', 'private, no-store');
-    res.send(V.layout({ title: 'The cull · Your studio', bare: true, path: '/account/cull', body: `<main class="cll" data-cll data-deck="${esc(key)}" data-place="${esc(place)}" data-at="${esc(String(req.query.at || ''))}">
+    res.send(V.layout({ title: 'The cull · Your studio', bare: true, path: '/account/cull', body: `<main class="cll" data-cll data-deck="${esc(key)}" data-place="${esc(place)}" data-at="${esc(String(req.query.at || ''))}" data-page="/m/${esc(m.handle)}">
 <header class="cll-top"><a class="cll-x" href="/account/table" aria-label="Back to the Library">${I.close}</a>
-<nav class="cll-decks" aria-label="Which works">${Object.keys(DECKS).map(k => `<a href="${link(k, place)}"${k === key ? ' aria-current="true"' : ''}>${DECKS[k][0]} <small>${n[k]}</small></a>`).join('')}</nav>
+<nav class="cll-decks" aria-label="Which works">${Object.keys(DECKS).map(k => `<a href="${link(k, place)}"${k === key ? ' aria-current="true"' : ''}>${DECKS[k][0]} <small data-cll-n="${k}">${n[k]}</small></a>`).join('')}</nav>
 ${places.length > 1 ? `<label class="cll-place"><select data-cll-place aria-label="A place"><option value="">Every place</option>${places.map(p => `<option value="${esc(p.place)}"${p.place.toLowerCase() === place.toLowerCase() ? ' selected' : ''}>${esc(p.place)} · ${p.n}</option>`).join('')}</select></label>` : ''}
 <span class="cll-count" data-cll-count></span></header>
 <div class="cll-stage" data-cll-stage><p class="cll-wait" data-cll-wait>One moment.</p></div>
@@ -94,7 +94,7 @@ ${places.length > 1 ? `<label class="cll-place"><select data-cll-place aria-labe
 <button type="button" class="cll-b cll-yes" data-cll-do="show" title="Put it on view (→)"><span>On view</span>${I.next}</button></div>
 <p class="cll-hint" data-cll-hint>Swipe right to put it on view, left to keep it back, up to leave it for later. Keys: ← → ↑, Z to undo, 1–5 to grade.</p>
 <div class="cll-attest" data-cll-attest hidden><label><input type="checkbox" data-cll-attest-cb> These are mine and I hold the rights (showing them needs no release; a company’s or a campaign’s use waits for one), and I accept <a href="/legal/makers" target="_blank">the Maker Agreement</a>.</label><span><button type="button" class="buy-btn" data-cll-attest-go>Put it on view</button> <button type="button" class="link" data-cll-attest-no>Not now</button></span></div>
-<div class="cll-end" data-cll-end hidden><p class="k">The cull</p><h1 data-cll-end-h>That is all of them.</h1><p data-cll-end-l></p><p class="cll-end-a"><a class="buy-btn" href="/wander?in=studio">Wander what is on view</a> <a class="link" href="/account/table">The Library</a> <a class="link" href="${link('private', place)}">Go through what is not on view</a></p></div>
+<div class="cll-end" data-cll-end hidden><p class="k">The cull</p><h1 data-cll-end-h>That is all of them.</h1><p data-cll-end-l></p><p class="cll-end-a"><a class="buy-btn" href="/wander?in=studio">Wander what is on view</a> <a class="link" href="/m/${esc(m.handle)}" data-cll-page>See your page</a> <a class="link" href="/account/table">The Library</a> <a class="link" href="${link('private', place)}">Go through what is not on view</a></p></div>
 <p class="cll-say" data-cll-say hidden></p>
 </main><script src="/static/cull.js?v=${esc(VER)}" defer></script>` }));
   });

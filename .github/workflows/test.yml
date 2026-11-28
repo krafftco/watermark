@@ -155,10 +155,16 @@ jobs:
       - run: NODE_ENV=test node test/wayback.js
       # An album in Wander (PR #200): the order, the acts as the rules allow, the way back, the card, a stranger refused.
       - run: NODE_ENV=test node test/albumwander.js
+      # Folders on a phone (#250): Save, the confirmation, a held press, a new folder, the cover on You, the grid, remove, rename, delete.
+      - run: NODE_ENV=test node test/folderswander.js
       # The tab bar in Wander on a phone (#235): away on arrival and when still, back on a tap.
       - run: NODE_ENV=test node test/wanderbar.js
       # A name goes to a page, a page is a header and a grid, a double-tap is the Hat, a pinch opens Study (#248).
       - run: NODE_ENV=test node test/names.js
+      # Installed on an iPhone told a short window (the Duo, 28 Nov): Wander, Study and the bar reach the foot.
+      - run: NODE_ENV=test node test/vhgap.js
+      # Discover's grid on a phone (#249): three across, pages on scroll, no square twice, a square opens the open Wander, Back returns to it.
+      - run: NODE_ENV=test node test/discovergrid.js
       # Wander's two sides on a phone (#241): where next, and about said once; the shield opens About at the record.
       - run: NODE_ENV=test node test/wanderdoors.js
       # A museum's Wander (#238): every door stays in the museum, its name shows, one press leaves; the open Wander's mix; Find's museums.
@@ -273,4 +279,4 @@ jobs:
           run node test/smoke.js test/fixture.jpg
           run node scripts/sql-check.js
           psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/instances.js # (#123) two website copies (ROLE=web), one database; after sql-check, which reads the smoke's whole house (a web-only house lacks what the chores add, e.g. works.title_given)
-          for t in vault drop beta fee boot moma pricebook privatedesk pdday diskless commission nga statements numbers-shut pglimit manyhands ledgerwalk prepared onview market-rules finddb findask keptcopies albumguests backup; do psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/$t.js || exit 1; done
+          for t in vault drop beta fee boot moma pricebook privatedesk pdday diskless commission nga statements numbers-shut pglimit manyhands ledgerwalk prepared onview market-rules finddb findask keptcopies albumguests folders backup; do psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/$t.js || exit 1; done

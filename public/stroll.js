@@ -175,7 +175,7 @@
       + '<nav class="st-rail" aria-label="Acts">'
       + '<button type="button" class="st-b" data-st-hat aria-pressed="' + (w.hat && w.hat.mine ? 'true' : 'false') + '" title="Hat: a nod, I saw it. Free, as many as you like.">' + ic.hat + '<span data-st-hat-n>Hat</span></button>'
       + '<button type="button" class="st-b st-bv" data-st-bravo aria-pressed="' + (w.bravo && w.bravo.mine ? 'true' : 'false') + '" title="Bravo: it floored me. Three a month.">' + (ic.bravo || '') + '<span>Bravo</span></button>'
-      + '<button type="button" class="st-b" data-st-hang title="Save it to a wall of yours, like a pin. Find it again in Yours.">' + ic.hang + '<span>Save</span></button>'
+      + '<button type="button" class="st-b" data-st-hang title="Save it to a wall of yours, like a pin. Find it again in Yours. Hold to choose a folder.">' + ic.hang + '<span>Save</span></button>'
       + '<button type="button" class="st-b" data-st-share title="Send it to someone. It opens for them on its own, with your name and a line from you.">' + ic.share + '<span>Send</span></button>'
       + '<a class="st-b st-study" data-st-easel href="/easel/' + esc(w.slug) + '?back=' + encodeURIComponent('/wander?' + (set && /^(delivery|album):/.test(set.key || '') ? 'in=' + encodeURIComponent(set.key) + '&' : '') + 'at=' + w.slug) + (set && /^(delivery|album):/.test(set.key || '') && set.via ? '&token=' + encodeURIComponent(set.via) : '') + '" title="Study it: the work large on the easel, with values, notan, squint, a grid and a timer.">' + (ic.easel || '') + '<span>Study</span></a>'
       + '<button type="button" class="st-b st-moreb" data-st-more aria-expanded="false" aria-label="More">' + (ic.more || '') + '<span>More</span></button>'
@@ -315,10 +315,90 @@
       if (j.on) say(j.left ? 'Bravo. The maker is told. ' + j.left + ' left this month.' : 'Bravo. The maker is told. Your last this month.');
     }).catch(function () { b.setAttribute('aria-pressed', was ? 'true' : 'false'); });
   }
+  // Save (#250): one press saves, as it did (the work goes on the wall "From my wandering"). The confirmation that
+  // follows can be pressed, and so can Save again while it shows, and Save can be held: each opens the person's
+  // folders for this work, with a place to name a new one. The sheet hangs on `body`, above the house's tab bar.
+  var fldSheet = null, fldW = null, fldHeld = false, fldT = null, fldUp = '', fldAt = 0, fldLift = 0;
+  function fldOffer(w) {
+    var first = false; try { first = !localStorage.getItem('wm_save_told'); localStorage.setItem('wm_save_told', '1'); } catch (x) { /* private mode */ }
+    say(first ? 'Saved. Find it again in Yours, any time.' : 'Saved.', 6000);
+    if (toast.textContent.indexOf('Saved.') !== 0) return; // another word is holding the line
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'st-fldgo'; b.textContent = 'Add to a folder';
+    b.addEventListener('click', function (e) { e.stopPropagation(); fldOpen(w); });
+    toast.appendChild(document.createTextNode(' ')); toast.appendChild(b); fldUp = w.slug;
+    setTimeout(function () { if (fldUp === w.slug) fldUp = ''; }, 6000);
+  }
   function hang(w) {
     fetch('/hang/add', { method: 'post', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: 'work=' + encodeURIComponent(w.slug) + '&hang=wander&title=From+my+wandering&json=1' })
-      .then(function (r) { return r.json(); }).then(function (j) { say(j && j.ok ? 'Hung on your wall.' : 'Sign in to hang it.'); }).catch(function () { say('Could not hang it just now.'); });
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) fldOffer(w); else say('Could not save it just now.'); }).catch(function () { say('Could not save it just now.'); });
   }
+  function fldSay(m) { var p = fldSheet && fldSheet.querySelector('[data-st-fldmsg]'); if (p) p.textContent = m || ''; }
+  function fldDraw(list, focusId) {
+    var box = fldSheet.querySelector('[data-st-fldl]'); if (!box) return; var h = '';
+    for (var k = 0; k < list.length; k++) { var f = list[k]; h += '<button type="button" class="st-alo2 st-fldo" data-st-fld="' + f.id + '" aria-pressed="' + (f.has ? 'true' : 'false') + '"><b>' + esc(f.name) + '</b><i>' + f.n + (f.n === 1 ? ' work' : ' works') + (f.has ? ' · this one is in it' : '') + '</i></button>'; }
+    box.innerHTML = h || '<p class="st-fldnone">No folders yet. Name one below.</p>';
+    var to = focusId ? box.querySelector('[data-st-fld="' + focusId + '"]') : null; if (to) try { to.focus({ preventScroll: true }); } catch (e) { /* */ }
+  }
+  function fldPost(url, body, then) {
+    fetch(url, { method: 'post', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: body + '&json=1' })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) then(j); else fldSay(j && j.why === 'many' ? 'That is as many folders as one person can keep here.' : j && j.why === 'full' ? 'That folder is full.' : j && j.why === 'name' ? 'Give it a name.' : 'Could not do that just now.'); })
+      .catch(function () { fldSay('Could not do that just now.'); });
+  }
+  function fldOpen(w) {
+    var x = (root.querySelector('template[data-ic="close"]') || {}).innerHTML || '×';
+    if (!fldSheet) {
+      fldSheet = document.createElement('div'); fldSheet.className = 'st-sheet st-als st-flds'; fldSheet.hidden = true; document.body.appendChild(fldSheet);
+      fldSheet.addEventListener('click', function (e) {
+        if (Date.now() - fldAt < 700) return; // the finger that held Save open lifts over the sheet (its × sits under Save on a phone): not a press on it
+        if (e.target === fldSheet) return fldClose();
+        if (e.target.closest && e.target.closest('[data-st-fldx]')) return fldClose();
+        var o = e.target.closest && e.target.closest('[data-st-fld]'); if (!o || !fldW) return;
+        var id = o.getAttribute('data-st-fld'), was = o.getAttribute('aria-pressed') === 'true', name = (o.querySelector('b') || {}).textContent || 'the folder';
+        if (was) fldPost('/yours/folder/' + id + '/take', 'work=' + encodeURIComponent(fldW.slug), function (j) { fldDraw(j.folders || [], id); fldSay('Taken out of ' + name + '. It stays saved.'); });
+        else fldPost('/yours/folders/add', 'work=' + encodeURIComponent(fldW.slug) + '&folder=' + id, function (j) { fldDraw(j.folders || [], id); fldSay('Added to ' + name + '.'); });
+      });
+      fldSheet.addEventListener('submit', function (e) {
+        e.preventDefault(); if (!fldW) return; var inp = fldSheet.querySelector('[data-st-fldname]'), name = (inp.value || '').replace(/\s+/g, ' ').trim(); if (!name) { fldSay('Give it a name.'); inp.focus(); return; }
+        fldPost('/yours/folders/add', 'work=' + encodeURIComponent(fldW.slug) + '&name=' + encodeURIComponent(name), function (j) { inp.value = ''; fldDraw(j.folders || [], j.folder && j.folder.id); fldSay('Added to ' + ((j.folder && j.folder.name) || name) + '.'); });
+      });
+      // The sheet is a dialog: Escape closes it, Tab stays inside it, and the wall's keys do not move under it.
+      document.addEventListener('keydown', function (e) {
+        if (!fldSheet || fldSheet.hidden) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); fldClose(); return; }
+        if (e.key === 'Tab') { var f = fldSheet.querySelectorAll('button, input, a[href]'); if (f.length) { var a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } else if (!fldSheet.contains(document.activeElement)) { e.preventDefault(); a.focus(); } } return; }
+        e.stopImmediatePropagation();
+      }, true);
+    }
+    fldW = w; fldUp = ''; fldAt = 0;
+    fldSheet.innerHTML = '<div class="st-scard st-alc st-fldc" role="dialog" aria-modal="true" aria-label="Add to a folder"><button type="button" class="st-gx" data-st-fldx aria-label="Close">' + x + '</button>'
+      + '<p class="k">Private to you</p><h2 class="st-alt">Add to a folder</h2>'
+      + '<div class="st-fldl" data-st-fldl><p class="st-fldnone">One moment.</p></div>'
+      + '<form class="st-fldn" data-st-fldn><label for="st-fldname">New folder</label><div><input id="st-fldname" data-st-fldname name="name" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="A name"><button type="submit">Add</button></div></form>'
+      + '<p class="st-fldmsg" data-st-fldmsg role="status"></p>'
+      + '<a class="st-alback" href="/yours?k=folders">Your folders, in You</a></div>';
+    fldSheet.hidden = false; root.classList.add('st-sheet-on'); clearTimeout(stillT); root.classList.remove('st-still', 'st-arr');
+    try { fldSheet.querySelector('[data-st-fldx]').focus({ preventScroll: true }); } catch (e) { /* */ }
+    fetch('/api/folders?work=' + encodeURIComponent(w.slug), { headers: { accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) { if (fldW !== w) return; var l = (j && j.folders) || []; fldDraw(l); if (!l.length) try { fldSheet.querySelector('[data-st-fldname]').focus({ preventScroll: true }); } catch (e) { /* */ } }).catch(function () { fldDraw([]); });
+  }
+  function fldClose() {
+    if (!fldSheet || fldSheet.hidden) return; fldSheet.hidden = true; root.classList.remove('st-sheet-on'); quiet();
+    var it = fldW && root.querySelector('.st-i[data-slug="' + (window.CSS && CSS.escape ? CSS.escape(fldW.slug) : fldW.slug) + '"] [data-st-hang]'); if (it) try { it.focus({ preventScroll: true }); } catch (e) { /* */ }
+  }
+  // Held: half a second on Save opens the folders, and the press that ends the hold saves nothing by itself.
+  // (28 Nov) The browser has a long press of its own at about the same half second: it can cancel the pointer before
+  // this timer, and the folders never opened (next's walk, one run in two). So: the timer is a little shorter; a cancelled
+  // pointer does not stop it (only a lift or a real move does); and the browser's own long press (contextmenu) opens the
+  // folders itself.
+  var fldX = 0, fldY = 0, fldFor = null;
+  function fldHold(w) { if (fldHeld) return; fldHeld = true; clearTimeout(fldT); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* */ } fldOpen(w); fldAt = Date.now(); }
+  root.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest && e.target.closest('[data-st-hang]'); if (!b) return; var it = b.closest('.st-i'), w = it && items[it.getAttribute('data-slug')]; if (!w) return;
+    fldHeld = false; fldFor = w; fldX = e.clientX; fldY = e.clientY; clearTimeout(fldT); fldT = setTimeout(function () { fldHold(w); }, 450);
+  });
+  root.addEventListener('pointermove', function (e) { if (fldFor && !fldHeld && (Math.abs(e.clientX - fldX) > 12 || Math.abs(e.clientY - fldY) > 12)) { clearTimeout(fldT); fldFor = null; } }, true);
+  ['pointerup', 'pointerleave'].forEach(function (t) { root.addEventListener(t, function () { clearTimeout(fldT); fldFor = null; if (fldHeld) { fldHeld = false; fldLift = Date.now(); } }, true); });
+  root.addEventListener('pointercancel', function () { if (fldHeld) { fldHeld = false; fldLift = Date.now(); } }, true);
+  root.addEventListener('contextmenu', function (e) { var b = e.target.closest && e.target.closest('[data-st-hang]'); if (!b) return; e.preventDefault(); var it = b.closest('.st-i'), w = it && items[it.getAttribute('data-slug')]; if (w && !fldHeld && !(Date.now() - fldAt < 800)) fldHold(w); });
   function checkout(w) { var f = document.createElement('form'); f.method = 'post'; f.action = w.collect.url + '?back=' + encodeURIComponent('/wander?at=' + w.slug); f.innerHTML = '<input type="hidden" name="use" value="social">'; document.body.appendChild(f); f.submit(); }
   function buy(w, b) {
     if (!w.collect) return;
@@ -386,7 +466,7 @@
     e.preventDefault();
     if (b.hasAttribute('data-st-hat')) hat(w, false);
     else if (b.hasAttribute('data-st-bravo')) bravo(w, b);
-    else if (b.hasAttribute('data-st-hang')) hang(w);
+    else if (b.hasAttribute('data-st-hang')) { if (Date.now() - fldLift < 400) fldLift = 0; else if (fldUp === w.slug) fldOpen(w); else hang(w); }
     else if (b.hasAttribute('data-st-buy')) buy(w, b);
     else if (b.hasAttribute('data-st-guide')) guide(w);
     else if (b.hasAttribute('data-st-card')) card(w);
@@ -394,8 +474,7 @@
     else if (b.hasAttribute('data-st-keep')) keepBook(w, b);
     else if (b.hasAttribute('data-st-cp')) keepPassage(w, b);
   });
-  // The first Save explains itself once (24 Oct: the buttons must get people to do things; each says what it gets you).
-  root.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-st-hang]'); if (!b) return; try { if (localStorage.getItem('wm_save_told')) return; localStorage.setItem('wm_save_told', '1'); } catch (x) { return; } setTimeout(function () { say('Saved to a wall of yours. Find it again in Yours, any time.', 3600); }, 900); });
+  // The first Save explains itself once (24 Oct), in the confirmation itself since #250 (fldOffer).
   // A tap rests or calls the chrome; a double-tap is the Hat (#248; Will, 28 Nov: "a double-tap is the heart"; "the Hat
   // matters as a measure, so the double-tap is the Hat"): the same act as the rail's, with its flourish where the finger
   // fell; it never takes a hat back, and it never zooms. A mouse's double-click is the same.
