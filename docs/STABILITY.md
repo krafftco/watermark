@@ -290,3 +290,5 @@ At a million works (ten times): the pages stay a page; the grouped counts walk o
 - Until Will sets `DRILL_MIN_FREE_MB` on the live worker (and on the test house), the drill there is "not run" each night and says why: by design, since the house cannot see Render's disk.
 
 - 28 Nov 2026 (#245, 1.95.2): a script error in Wander on a phone (`sx0 is not defined`) when a touch ended on the room before one had begun there. The swipe's variables were never declared. Seen only in a test walk; no visitor report. Declared; test/wanderbar.js holds it.
+
+- 28 Nov 2026 (1.97.2): installed on the iPhone Duo, Wander, Study and the bar ended above the screen's foot (seen by Will since 28 Nov morning). The app is told a shorter window than the screen; the rooms now reach down over the difference. Proven in emulation only.

@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.97.2 · On the iPhone Duo, Wander reaches the foot of the screen · 28 November 2026
+
+- Installed on the iPhone Duo, Wander, Study and the bar at the foot stopped short of the bottom of the screen, with a band of black under them. Where an iPhone tells the installed app its window is shorter than the screen, they now reach the foot.
+
 ## 1.97.0 · Discover carries a grid to thumb through · 28 November 2026
 
 - Under its rows, Discover now carries a grid of pictures, three across on a phone and wider on a desk, that goes on as you scroll. It mixes the living makers' work with works held by the museums and in the public domain, about one square in three, the same share the open Wander uses.
