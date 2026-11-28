@@ -3616,9 +3616,7 @@ html.dk .wm-wave,.bare .wm-wave{color:#f2efe9;mix-blend-mode:screen}
 .hd-fresh{margin:8px 0 28px;padding:16px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ln);font:400 16px/1.5 var(--read,Georgia),Georgia,serif;color:var(--mu)}
 /* Pinch inside Wander (23 Oct): while zoomed the scroll is held and the chrome rests; the picture pans under one finger. */
 /* (the scroller's overflow is left alone while a finger is down: changing it mid-gesture makes iOS cancel the touch) */
-.st.st-zoom .st-i>.st-im{will-change:transform;z-index:3}.st.st-zoom .st-scroll{overflow:hidden!important;scroll-snap-type:none!important}
-@media (pointer:fine){.st.st-zoom .st-i>.st-im{cursor:grab}.st.st-zdrag .st-i>.st-im{cursor:grabbing}.st .st-i>.st-im{cursor:zoom-in}}
-.st.st-zoom .st-plate,.st.st-zoom .st-rail,.st.st-zoom .st-eye,.st.st-zoom .bk-pill,.st.st-zoom .st-line,.st.st-zoom .st-tab{opacity:0;pointer-events:none}
+/* (#248) Wander's picture no longer zooms in place: a pinch opens Study (/easel), where zoom lives. The st-zoom and st-zdrag rules that stood here are gone with it. */
 .yx-acts .yx-instax{background:none;color:var(--ink);border:1px solid var(--ink)}
 /* The tour, /start (23 Oct): a minute on how the house works, by who you are. */
 .tut{max-width:1180px;margin:0 auto;padding:48px 20px 72px}
@@ -4973,8 +4971,7 @@ html.dv-veiled .dv img,html.dv-veiled .dvo img{filter:blur(28px) brightness(.6);
 .ipv-g{border:1px dashed var(--line,rgba(120,112,100,.35));border-radius:3px;padding:14px;display:flex;flex-direction:column;gap:4px;min-height:160px;justify-content:flex-end}.ipv-g b{font:400 16px/1.25 var(--disp)}.ipv-g span,.ipv-g i{font-size:12px;opacity:.7;font-style:normal}.ipv-g a{font-size:12px}
 .ipv-n{margin-top:40px;font-size:12px;opacity:.6}
 
-/* Zoom, unlocked (2 Nov): an arrival animation that kept its last frame held every picture at transform:none, so a pinch moved nothing. Arrivals now leave no frame behind, and a zoomed picture carries none. */
-.st.st-zoom .st-i>.st-im,.st-im[style*="scale("]{animation:none}
+/* (2 Nov) An arrival animation that kept its last frame held every picture at transform:none. Arrivals leave no frame behind (test/classes.js keeps that true for every picture people pinch). */
 /* Backgrounds (2 Nov): a work made to the pixels of a screen */
 .bgx{max-width:980px;margin:48px auto 0;padding:0 16px}.bgx h2{font:400 clamp(26px,3vw,34px)/1.1 var(--disp);text-transform:none;letter-spacing:0;margin:4px 0 8px}.bgx-l{max-width:640px;opacity:.85}
 .bgx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:18px}
@@ -5164,7 +5161,7 @@ html.dv-veiled .dv img,html.dv-veiled .dvo img{filter:blur(28px) brightness(.6);
   body:has(main.st.st-still) .tb,body:has(main.st.st-arr) .tb{opacity:0;pointer-events:none}
   body:has(.tb) main.st .st-look,body:has(.tb) main.st .st-top [data-find-open]{display:none}
   body:has(.tb) .lr-bar2{bottom:calc(56px + env(safe-area-inset-bottom));padding-bottom:8px}
-  body:has(main.st.st-zoom) .tb,body:has(main.st.st-holding) .tb,body:has(main.st.st-sitting) .tb,body:has(.wv.lit) .tb,html.in-stay .tb{opacity:0;pointer-events:none;transform:translateY(100%)}
+  body:has(main.st.st-holding) .tb,body:has(main.st.st-sitting) .tb,body:has(.wv.lit) .tb,html.in-stay .tb{opacity:0;pointer-events:none;transform:translateY(100%)}
 }
 /* The Duo and the wide phones (5 Nov, Will: "our sizing isn't very good on the Duo app"). In Wander the bar is a
    shade, not a band, so the system's own inset below it never reads as a dead black strip; the picture keeps clear of
@@ -5954,7 +5951,7 @@ main.st{overflow:clip}
 /* The side tabs take no presses while unseen: faded by stillness, a zoom or a side open, and at the desk until the
    pointer is over the wall (or a key brings focus into it). */
 .st-tab{transition:opacity .4s,color .3s,visibility 0s}
-.st-still .st-tab,.st-rest .st-tab,.st-side-on .st-tab,.st.st-zoom .st-tab{visibility:hidden;transition:opacity .4s,color .3s,visibility 0s .4s}
+.st-still .st-tab,.st-rest .st-tab,.st-side-on .st-tab{visibility:hidden;transition:opacity .4s,color .3s,visibility 0s .4s}
 @media(hover:hover) and (pointer:fine){main.st:not(:hover):not(:focus-within) .st-tab{visibility:hidden;pointer-events:none}main.st:focus-within .st-tab:focus-visible{opacity:1}}
 /* The front door's "What this is": 24 tall, its rule drawn where the border was; gone with the card. */
 .st-hello{transition:opacity .9s var(--e),transform .9s var(--e),visibility 0s}
@@ -6103,6 +6100,42 @@ main.st{overflow:clip}
 .wka-no{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em}
 .wka-rd .wka-u{display:flex;justify-content:space-between;gap:12px;padding:3px 0;text-decoration:none}
 .wka-u b{font-weight:400}.wka-u i{font-style:normal;color:rgba(239,234,224,.6)}
+/* (#248) A page is a header and a grid, on a phone: a maker's, a museum's, an artist's (src/grid.js, public/pagegrid.js).
+   A desk keeps its page as it was. `.sqg` / `.sqg-t` are the square grid of #249, defined once with Discover's below. */
+.sqh{display:none}
+.sqh .sqg-t{background:rgba(127,127,127,.16)}
+.sqh .sqg-t:focus-visible{box-shadow:none;outline:2px solid currentColor;outline-offset:-2px}.sqh .sqg-t:focus-visible img{opacity:1}
+@media(max-width:700px){
+main .sqh{display:block;color:inherit}
+.sqh-h{display:flex;align-items:center;gap:16px;padding:18px 16px 0}
+.sqh-p{width:76px;height:76px;flex:none;object-fit:cover;display:block;background:rgba(127,127,127,.16)}
+.sqh-r{border-radius:50%}
+.apl>.sqh .sqh-h{padding-top:68px}.apl>.apw+.sqh .sqh-h{padding-top:18px}
+.sqh-w{min-width:0}
+.sqh-n{margin:0;font:400 26px/1.1 var(--disp);letter-spacing:0;overflow-wrap:anywhere}
+.sqh-l,.sqh-c{margin:4px 0 0;font:400 13px/1.35 var(--sans);opacity:.78}
+.sqh-acts{display:flex;gap:10px;align-items:center;margin:0;padding:14px 16px 0}
+.sqh-acts .fo-b,.sqh-go{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:500 14px/1 var(--sans);letter-spacing:.02em;text-decoration:none;cursor:pointer}
+.sqh-acts .fo-b[aria-pressed="true"]{background:none;opacity:.72}.sqh-acts .fo-b[aria-pressed="true"] span{color:inherit}
+.sqh-go .ic{width:22px;height:auto}
+.sqh-tabs{display:flex;margin:14px 0 0;border-top:1px solid rgba(127,127,127,.3)}
+.sqh-tabs button{flex:1;min-height:46px;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;-webkit-appearance:none;appearance:none;border-bottom:2px solid transparent;background:none;color:inherit;font:500 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.62;cursor:pointer}
+.sqh-tabs button[aria-pressed="true"]{opacity:1;border-bottom-color:currentColor}
+.sqh .sqg{margin-top:2px}
+.sqh:not(.sqh-js) .sqg{margin-top:16px}
+.sqh-more{margin:0;padding:18px 16px 28px;text-align:center;font:400 13px/1.4 var(--sans)}
+.sqh-more button{min-height:44px;padding:0 22px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer}
+.sqh-more span{display:block;margin-top:8px}.sqh-more span:empty{display:none}
+.sqh-js[data-view="works"]~*{display:none}
+.sqh-js[data-view="about"] .sqg,.sqh-js[data-view="about"] .sqh-more{display:none}
+.sqh~.mh .mh-who h1,.sqh~.mh .mh-who .mk-por,.sqh~.apl-h .apl-ht h1{display:none}
+}
+/* (#248) Find: a name's row opens the page; the small control beside it opens their Wander. */
+.fd-wr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
+.fd-wn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none;font:500 12px/1 var(--sans);letter-spacing:.04em;opacity:.82}
+.fd-wn .ic{width:20px;height:auto}
+.fd .fd-wn{color:#f2efe9;margin-right:6px}
+.fd-page .fd-wr{border-top:1px solid var(--ln)}.fd-page .fd-wr .fd-way{border-top:0}
 
 /* Folders (#250): a name for some of what a person saved; theirs alone. The page (/yours/folder/:id), then Wander's sheet. */
 .fld{max-width:1100px;margin:0 auto;padding:22px 20px 40px}

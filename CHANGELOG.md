@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.99.0 · A name goes to a page, a page is a grid, a double-tap is the Hat · 28 November 2026
+
+- In Wander, the name on the plate opens that one's page: a maker's, a museum's, an artist's. In Find, a maker's, an artist's and a museum's row opens the page too, with a small Wander control beside it. A name no longer opens a Wander directly.
+- On a phone those three pages open with a short header (a portrait or a cover, the name, one line, how many works, Follow where the page has it, and Wander as one button) and under it squares three across, which load on as you scroll. A square opens Wander at that picture; Back, or Wander's ×, returns to the square. Everything the page held before is behind About. A desk keeps the page as it was.
+- In Wander a double-tap on the picture gives the Hat, the same as the Hat on the rail. It never takes a hat back, and no count is shown.
+- The picture in Wander no longer zooms in place. Two fingers spreading on it open Study at that picture, where zoom lives; Study is also on the rail, and its Back returns to the same picture.
 ## 1.98.3 · Less on the picture in Wander · 28 November 2026
 
 - The shield is off the picture. About is a swipe or the edge tab, with the record as its third part; the pill still goes to the full record.

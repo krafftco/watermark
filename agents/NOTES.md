@@ -462,6 +462,22 @@ The CTO session keeps it honest.
 - On an emulated phone Wander's top bar has no Find (`.st-top [data-find-open]` is display:none); Find is on the tab
   bar, which is pressable only on the first screen's five seconds or after a tap on the picture (#235).
 
+## A page's header and grid; Wander's Hat and Study (#248)
+- `src/grid.js` is the squares for `/m/:slug` and `/art/:slug` on a phone (≤700px; a desk never shows `.sqh`). The page's
+  own sections follow `.sqh` as siblings and are hidden by `.sqh-js[data-view="works"] ~ *`: anything added to those
+  pages after the header is behind About on a phone without further work; anything that must show above the squares
+  goes inside `head()`. A link to a part of the page (`#writings`) switches to About by itself (public/pagegrid.js).
+- The keyset is (curated, stars, id) descending, asked in two range steps after a cursor (the cursor's own grade by
+  `id<?`, then `(curated, stars) < (?, ?)`), LIMIT 31 for a page of 30. Measured on 200,000 rows in SQLite: one statement
+  with ORs gathers and sorts everything below the cursor; one three-column row value scans from the top (26 ms).
+  A new order needs its own index and its own cursor; never OFFSET (a museum holds tens of thousands).
+- A browser keeps the foot in view when squares are added above it (scroll anchoring), so one scroll to the very end
+  can ask for two pages: assert "more loaded", not an exact count, and prove the page size at the door (`/grid/…`).
+- Wander's picture does not zoom. A test that wants zoom goes to Study (`/easel/:slug`: pointer events and wheel on
+  `[data-ez-stage]`); in Wander a pinch is a navigation (wait for the URL, never read the page after the pinch).
+  A double-tap is two `pointerup`s within 320 ms and 40 px; it POSTs `/w/:slug/applaud`, so a walk against a real house
+  takes its hat back on the rail (scripts/wander-walk.js does).
+- The flourish (`.st-hat-fly`) rises as it fades: measure it within 30 px across and up to 160 px above the finger.
 ## Folders and Save (#250)
 - Save in Wander is `/hang/add` with `hang=wander`: the person's wall "From my wandering" (`hangs`), not a table of its
   own. A stranger gets a `buyers` row by cookie on the first Save (`hangs.ensure`); nobody is asked to sign in.

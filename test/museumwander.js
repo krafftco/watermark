@@ -73,8 +73,8 @@ let dir;
   await stays('A work sent to someone', new URL(sent.url).pathname);
   await stays('An old flower link', `/flower/${first}?from=Ada`);
   // Doors that name the museum already.
-  await stays('The plate\'s maker link; the museum\'s cards', `/wander?maker=the-old-hall&at=${first}`);
-  await stays('Find\'s museum row; the museum\'s page', '/wander?maker=the-old-hall');
+  await stays('A square on the museum\'s page (#248); the museum\'s cards', `/wander?maker=the-old-hall&at=${first}`);
+  await stays('Find\'s small Wander control beside the museum\'s row; the page\'s Wander button', '/wander?maker=the-old-hall');
   // One press leaves, and the open Wander is as it was: the edit.
   await p.goto(`${base}/wander?at=${first}`, { waitUntil: 'load' }); await p.waitForTimeout(700);
   if (!REPORT) {
@@ -110,20 +110,22 @@ let dir;
       // The same address in a tab that was not standing there (a link sent, Find's row) arrives in the museum.
       const p2 = await ctx.newPage(); await p2.goto(`${base}/wander?at=${on}`, { waitUntil: 'load' }); await p2.waitForTimeout(500);
       assert.strictEqual(await p2.evaluate(() => (document.querySelector('.st-top .st-chip') || {}).textContent || ''), 'The Old Hall', 'the same address, arrived at fresh, is the museum'); await p2.close(); } }
-  // Find opens with the museums first, each to its own Wander: two presses from Wander.
+  // Find opens with the museums first. (#248) The name opens the museum's page; the small control beside it opens its
+  // Wander: still two presses from Wander.
   if (!REPORT) {
     await p.goto(base + '/wander', { waitUntil: 'load' }); await p.waitForTimeout(700);
     await p.tap('.tb [data-find-open], .tb a[href="/find"]'); await p.waitForSelector('.fd-w, .fd-way', { timeout: 5000 });
-    const f = await p.evaluate(() => { const k = document.querySelector('.fd-k'); const a = document.querySelector('a.fd-way'); const first = document.querySelector('.fd-k ~ a, .fd-ways a'); return { k: k ? k.textContent.trim() : '', first: first === a, href: a ? a.getAttribute('href') : '', text: a ? a.textContent.replace(/\s+/g, ' ').trim() : '', img: a && a.querySelector('img') ? a.querySelector('img').getAttribute('src') : '' }; });
+    const f = await p.evaluate(() => { const k = document.querySelector('.fd-k'); const a = document.querySelector('a.fd-way'); const wn = a && a.parentNode.querySelector('a.fd-wn'); const first = document.querySelector('.fd-k ~ a, .fd-ways a'); return { k: k ? k.textContent.trim() : '', first: first === a || (first && first.contains && a && a.parentNode === first) || !!(a && a.closest('.fd-wr') && !a.closest('.fd-wr').previousElementSibling.matches('.fd-wr, a')), wn: wn ? wn.getAttribute('href') : '', wnName: wn ? wn.getAttribute('aria-label') : '', wnBox: wn ? (r => [Math.round(r.width), Math.round(r.height)])(wn.getBoundingClientRect()) : null, href: a ? a.getAttribute('href') : '', text: a ? a.textContent.replace(/\s+/g, ' ').trim() : '', img: a && a.querySelector('img') ? a.querySelector('img').getAttribute('src') : '' }; });
     assert.ok(f.k === 'Museums' && f.first, `Find opens with the museums (${JSON.stringify(f)})`);
-    assert.ok(f.href === '/wander?maker=the-old-hall', `the museum's row goes to its Wander (${f.href})`);
+    assert.ok(f.href === '/m/the-old-hall', `the museum's row goes to its page (${f.href})`);
+    assert.ok(f.wn === '/wander?maker=the-old-hall' && f.wnName === 'Wander The Old Hall' && f.wnBox[0] >= 44 && f.wnBox[1] >= 44, `and keeps a small second control into its Wander (${JSON.stringify(f)})`);
     assert.ok(/The Old Hall/.test(f.text) && /60 works/.test(f.text) && /^\/img\/.+\/thumb$/.test(f.img), `the row has the name, the count and a cover (${f.text}; ${f.img})`);
-    await p.tap('a.fd-way'); await p.waitForURL(u => u.pathname === '/wander' && /maker=the-old-hall/.test(u.search), { timeout: 5000 }); await p.waitForTimeout(600);
+    await p.tap('a.fd-wn'); await p.waitForURL(u => u.pathname === '/wander' && /maker=the-old-hall/.test(u.search), { timeout: 5000 }); await p.waitForTimeout(600);
     assert.strictEqual((await room()).chip, 'The Old Hall', 'two presses from Wander: Find, the museum');
     // The page, for a typed address or no script.
-    const html = await (await fetch(base + '/find')).text(); const i = html.indexOf('class="fd-k"'); const way = /<p class="fd-k">Museums<\/p><div class="fd-ways"><a class="fd-way" href="\/wander\?maker=the-old-hall"><img src="\/img\/[^"]+\/thumb"[^>]*><b>The Old Hall<\/b><small>Leiden · 60 works<\/small>/.exec(html);
+    const html = await (await fetch(base + '/find')).text(); const i = html.indexOf('class="fd-k"'); const way = /<p class="fd-k">Museums<\/p><div class="fd-ways"><div class="fd-wr"><a class="fd-way" href="\/m\/the-old-hall"><img src="\/img\/[^"]+\/thumb"[^>]*><b>The Old Hall<\/b><small>Leiden · 60 works<\/small><\/a><a class="fd-wn" href="\/wander\?maker=the-old-hall" aria-label="Wander The Old Hall"/.exec(html);
     assert.ok(way && way.index < i + 20, 'the Find page opens with the museums too');
-    console.log('   Find from Wander: Museums first → /wander?maker=the-old-hall');
+    console.log('   Find from Wander: Museums first → /m/the-old-hall, and beside it → /wander?maker=the-old-hall');
   }
   if (!REPORT) assert.deepStrictEqual(errs, [], 'no page errors');
   await browser.close(); srv.close();
