@@ -12,6 +12,9 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - Folders are private to the person who made them. Nothing about them is public, shared or counted.
 - What you saved before signing in comes with you when you sign in, into an account you already had as well as a new one.
 - Repair: what a person saved (a wall not opened to the street) could be walked in Wander by anyone who had its address. It now answers only to its owner.
+## 1.95.3 · The Wander pill is filled edge to edge · 28 November 2026
+
+- In Wander, the light half of the Wander · Watermark pill stopped short of the pill's top and bottom. It now fills its half, as the record's does.
 
 ## 1.95.2 · A script error in Wander on a phone · 28 November 2026
 
