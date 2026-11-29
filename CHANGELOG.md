@@ -5,6 +5,9 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.101.1 · The Library can show what just came in · 29 November 2026
+
+- The Library has an order: Date made, as before, or Just in, which puts what came into your vault last at the top. Older work sent from Lightroom no longer hides at the foot of the page. Your choice is kept on that device.
 ## 1.101.0 · From Lightroom's Export, straight to your vault · 29 November 2026
 
 - The Lightroom Classic plug-in is now in File → Export as well as Publish: select photographs, choose Watermark under Export To, press Export. Your own file naming is kept.

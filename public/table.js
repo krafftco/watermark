@@ -6,7 +6,10 @@
   var D = window.__LIB || { works: [] }; var works = D.works; var bySlug = {}; works.forEach(function (w) { bySlug[w.slug] = w; });
   var grid = root.querySelector('[data-lib-grid]'), bar = root.querySelector('[data-lib-bar]'), nEl = root.querySelector('[data-lib-n]');
   var sel = new Set(); var anchor = null; var cur = null; var shown = works.slice();
-  var F = { flag: 'all', stars: 0, pub: 'all', q: '' };
+  var F = { flag: 'all', stars: 0, pub: 'all', q: '', sort: 'made' };
+  // (29 Nov) The order: by the day made (as it was), or what came in last, first. A send of older work from Lightroom
+  // lands at the foot of 'date made'; 'just in' is where the maker finds it. The choice is kept on this device.
+  try { if (localStorage.getItem('wm_lib_sort') === 'in') F.sort = 'in'; } catch (e) { /* the default */ }
   var f0 = root.getAttribute('data-f'); if (f0 === 'private') F.pub = 'private'; if (f0 === 'picks') F.flag = 'pick'; if (f0 === 'weak') F.pub = 'weak';
   var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   var auto = root.querySelector('[data-lib-auto]');
@@ -26,6 +29,7 @@
     root.querySelectorAll('[data-lib-flags] button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-f') === F.flag); });
     root.querySelectorAll('[data-lib-stars] button').forEach(function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-s') === F.stars); });
     root.querySelectorAll('[data-lib-pub] button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-p') === F.pub); });
+    root.querySelectorAll('[data-lib-sort] button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-o') === F.sort); });
   }
   // (#81) A maker with more than a page (a museum of 60,000): the house holds one page here; a filter, a word, Older and
   // Newer ask it for the page that matches (/account/table.json), and the grid is laid again. Otherwise all is here.
@@ -46,6 +50,7 @@
   root.querySelector('[data-lib-flags]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.flag = b.getAttribute('data-f'); load(); });
   root.querySelector('[data-lib-stars]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.stars = +b.getAttribute('data-s'); load(); });
   root.querySelector('[data-lib-pub]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.pub = b.getAttribute('data-p'); load(); });
+  var sortG = root.querySelector('[data-lib-sort]'); if (sortG) sortG.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.sort = b.getAttribute('data-o'); try { localStorage.setItem('wm_lib_sort', F.sort); } catch (x) { /* not kept */ } render(); });
   var qIn = root.querySelector('[data-lib-q]'); var qT; qIn.addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(function () { F.q = qIn.value.trim(); load(); }, D.paged ? 350 : 120); });
   // The tiles.
   function stars(n) { var s = ''; for (var i = 1; i <= 5; i++) s += '<i' + (i <= n ? ' class="on"' : '') + '>★</i>'; return s; }
@@ -58,7 +63,7 @@
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function render() {
-    shown = works.filter(matches); if (F.pub === 'weak') shown.sort(function (a, b) { return (a.merit || 0) - (b.merit || 0); }); paintFilters();
+    shown = works.filter(matches); if (F.pub === 'weak') shown.sort(function (a, b) { return (a.merit || 0) - (b.merit || 0); }); else if (F.sort === 'in') shown.sort(function (a, b) { return b.id - a.id; }); paintFilters();
     grid.innerHTML = shown.map(tile).join('');
     root.querySelector('[data-lib-empty]').hidden = shown.length > 0;
     root.querySelector('[data-lib-count]').textContent = D.paged ? shown.length + ' of ' + Number(D.total || 0).toLocaleString('en-US') : shown.length === works.length ? works.length + ' works' : shown.length + ' of ' + works.length;
