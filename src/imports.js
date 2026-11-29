@@ -16,6 +16,10 @@ const MAX_FILES = Number(process.env.IMPORT_MAX_FILES || 20000);
 function mountImports(app, { db, studioOnly, makerOf }) {
   db.exec(`CREATE TABLE IF NOT EXISTS imports (id INTEGER PRIMARY KEY, by TEXT NOT NULL, purpose TEXT NOT NULL, maker_id INTEGER, label TEXT, place TEXT, kind TEXT,
     manifest TEXT NOT NULL, n INTEGER NOT NULL, bytes INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')), finished_at TEXT, told_at TEXT)`);
+  // (29 Nov) An open import: a sender that cannot name its files beforehand (Lightroom renders as it goes) opens one with
+  // a label, each arrival that names it is added to the list as it starts, and the sender closes it. It answers, tells
+  // and keeps its receipt as any import does; left open a day, it is closed by the house.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('imports') WHERE name='is_open'").get()) db.exec('ALTER TABLE imports ADD COLUMN is_open INTEGER NOT NULL DEFAULT 0');
   const V = require('./views'); const esc = V.esc;
   const maker = req => (makerOf ? makerOf(req) : null);
   const whoOf = (req, base) => (base === '/studio' ? 'studio' : (maker(req) ? `m:${maker(req).id}` : null));
@@ -48,9 +52,10 @@ function mountImports(app, { db, studioOnly, makerOf }) {
   // Finished when every file has its answer; a day on, what was never sent is named and the import is closed so the
   // maker hears: choosing the folder again sends only what is missing (the house asks before sending).
   async function check(id) {
-    const imp = byId(id); if (!imp || imp.finished_at) return;
-    const { c } = summary(imp);
+    let imp = byId(id); if (!imp || imp.finished_at) return;
     const old = db.prepare("SELECT 1 FROM imports WHERE id=? AND created_at < datetime('now','-1 day')").get(imp.id);
+    if (Number(imp.is_open)) { if (!old) return; db.prepare('UPDATE imports SET is_open=0 WHERE id=?').run(imp.id); imp = byId(id); } // still being sent; a day on, the house closes it
+    const { c } = summary(imp); if (!c.chosen) return;
     if (!c.done && !(old && c.uploading + c.arrived + c.working === 0)) return;
     if (!db.prepare("UPDATE imports SET finished_at=datetime('now') WHERE id=? AND finished_at IS NULL").run(imp.id).changes) return; // (#123) the claim: once, whichever copy of the website comes first
     if (imp.maker_id && imp.purpose !== 'master' && app.locals.pairs) app.locals.pairs.soon(imp.maker_id); // the second look: masters to their web copies
@@ -64,6 +69,14 @@ function mountImports(app, { db, studioOnly, makerOf }) {
       if (to) await mail.send({ to, subject: title, text: `${title}\n\n${c.held} held${c.verified ? ` (${c.verified} verified: the bytes the house holds are the bytes that left your computer)` : ''}, ${c.already} already in the vault${c.need ? `, ${c.need} need you` : ''}${c.none ? `, ${c.none} not sent (choose the same files again: only those go)` : ''}.\n\nThe import, file by file, and its receipt:\n${base}${href}\n\nWatermark` });
     } catch (e) { console.error('[imports] letter', e.message); }
   }
+  // A file joins an open import as its arrival starts (once by name and size).
+  function add(id, name, size) {
+    const imp = byId(id); if (!imp || !Number(imp.is_open) || imp.finished_at) return false;
+    let man = []; try { man = JSON.parse(imp.manifest) || []; } catch (e) { man = []; }
+    if (man.length >= MAX_FILES || man.some(f => f[0] === String(name) && +f[1] === +size)) return false;
+    man.push([String(name).slice(0, 200), Math.floor(+size)]);
+    db.prepare('UPDATE imports SET manifest=?, n=?, bytes=bytes+? WHERE id=?').run(JSON.stringify(man), man.length, Math.floor(+size), imp.id); return true;
+  }
   const pending = new Set();
   const soon = id => { if (!id || pending.has(id)) return; pending.add(id); setTimeout(() => { pending.delete(id); check(id).catch(e => console.error('[imports]', e.message)); }, 1500).unref(); };
 
@@ -74,12 +87,15 @@ function mountImports(app, { db, studioOnly, makerOf }) {
     app.post(`${base}/imports`, guard, require('express').json({ type: 'application/x-watermark-import+json', limit: '8mb' }), (req, res) => {
       let files = []; try { files = typeof req.body.files === 'string' ? JSON.parse(req.body.files) : req.body.files; } catch (e) { files = []; }
       files = (Array.isArray(files) ? files : []).filter(f => Array.isArray(f) && f[0] && +f[1] > 0).slice(0, MAX_FILES).map(f => [String(f[0]).slice(0, 200), Math.floor(+f[1])]);
-      if (!files.length) return res.status(400).json({ ok: false, error: 'Nothing chosen.' });
+      const open = !files.length && (req.body.open === true || req.body.open === 1 || req.body.open === '1');
+      if (!files.length && !open) return res.status(400).json({ ok: false, error: 'Nothing chosen.' });
       const m = purpose === 'work' ? maker(req) : null; const bytes = files.reduce((a, f) => a + f[1], 0);
-      const r = db.prepare('INSERT INTO imports (by, purpose, maker_id, label, place, kind, manifest, n, bytes) VALUES (?,?,?,?,?,?,?,?,?)').run(whoOf(req, base), purpose, m ? m.id : null,
-        String(req.body.label || '').trim().slice(0, 120) || null, String(req.body.place || '').trim().slice(0, 120) || null, String(req.body.kind || '').trim().slice(0, 30) || null, JSON.stringify(files), files.length, bytes);
+      const r = db.prepare('INSERT INTO imports (by, purpose, maker_id, label, place, kind, manifest, n, bytes, is_open) VALUES (?,?,?,?,?,?,?,?,?,?)').run(whoOf(req, base), purpose, m ? m.id : null,
+        String(req.body.label || '').trim().slice(0, 120) || null, String(req.body.place || '').trim().slice(0, 120) || null, String(req.body.kind || '').trim().slice(0, 30) || null, JSON.stringify(files), files.length, bytes, open ? 1 : 0);
       res.json({ ok: true, id: r.lastInsertRowid, href: `${base}/imports/${r.lastInsertRowid}` });
     });
+    // The sender has sent its last file: the import is closed, and answers when every file has.
+    app.post(`${base}/imports/:id/close`, guard, (req, res) => { const i = mineOf(req, base); if (!i) return res.status(404).json({ ok: false }); db.prepare('UPDATE imports SET is_open=0 WHERE id=?').run(i.id); soon(i.id); const { c } = summary(byId(i.id)); res.json({ ok: true, id: i.id, href: `${base}/imports/${i.id}`, counts: c }); });
     app.get(`${base}/imports/:id.json`, guard, (req, res) => { const i = mineOf(req, base); if (!i) return res.status(404).json({ ok: false }); res.set('Cache-Control', 'private, no-store'); const { c, rs } = summary(i); res.json({ ok: true, id: i.id, label: i.label, place: i.place, created_at: i.created_at, finished_at: i.finished_at, counts: c, files: rs }); });
     app.get(`${base}/imports/:id/receipt.csv`, guard, (req, res) => {
       const i = mineOf(req, base); if (!i) return res.sendStatus(404); const { c, rs } = summary(i);
@@ -113,6 +129,6 @@ ${c.done ? '' : `<script>(function(){var t=document.getElementById('imxT');setIn
   }
   // Any import still open is looked at every ten minutes (a day-old one with nothing moving is closed and told).
   if (process.env.NODE_ENV !== 'test') setInterval(() => { for (const r of db.prepare('SELECT id FROM imports WHERE finished_at IS NULL').all()) check(r.id).catch(() => {}); }, 10 * 60e3).unref();
-  app.locals.imports = { check, soon, summary, rows, byId };
+  app.locals.imports = { check, soon, summary, rows, byId, add };
 }
 module.exports = { mountImports };
