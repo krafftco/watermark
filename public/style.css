@@ -6185,13 +6185,7 @@ main .sqh{display:block;color:inherit}
 @media (min-width:700px){.sqg-w .sqg{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0 clamp(16px,4vw,56px)}}
 @media (min-width:1100px){.sqg-w .sqg{grid-template-columns:repeat(6,minmax(0,1fr))}}
 
-/* (28 Nov, Will on the iPhone Duo, installed: the bar and Wander stopped short of the screen's foot.) On some iPhones an installed
-   app is told its window is shorter than the screen; the head's script measures the gap (screen against window, installed
-   on iOS only) and sets --vh-gap. The full-screen rooms and the bar reach down over it. Nowhere else does anything change. */
-html.vh-gap main.st,html.vh-gap .ez{bottom:calc(0px - var(--vh-gap))}
-html.vh-gap .tb{bottom:calc(0px - var(--vh-gap))}
-html.vh-gap main.st .st-i{height:calc(100dvh + var(--vh-gap))}
-html.vh-gap:has(main.st),html.vh-gap:has(main.st) body,html.vh-gap:has(.ez),html.vh-gap:has(.ez) body{background:#0b0a09}
+/* (28 Nov) The rules that pushed Wander, Study and the bar down past the window on an installed phone are gone (1.100.1): on the iPhone Duo the page cannot draw below its window, so they pushed the bar and the plate out of sight. Nothing is moved by a measured gap until the device's own numbers are in hand (/static/screen.html). */
 
 /* (28 Nov, Will: "we should take things off Wander; there is too much that takes up the image field") Off the picture:
    the shield (About is the swipe and the edge tab; the pill goes to the record) and the life dates under the name

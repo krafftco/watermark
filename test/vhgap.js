@@ -1,6 +1,6 @@
-// The installed app on an iPhone that is told its window is shorter than the screen (Will, 28 Nov, the iPhone Duo: the bar
-// and Wander stopped short of the foot, the page showing through below). Installed on iOS only, the head measures the gap
-// (screen against window) and the full-screen rooms and the bar reach down over it; in a browser, or with no gap, nothing moves.
+// The installed app on a phone that is told its window is shorter than the screen (Will, 28 Nov, the iPhone Duo). Two tries
+// at reaching down over the gap (1.97.2, 1.98.1) failed; the second pushed the bar and the plate out of sight. Since 1.100.1
+// nothing is moved: every full-screen room and the bar end at the window's foot. /static/screen.html reports the device.
 process.env.NODE_ENV = 'test';
 const assert = require('assert'); const fs = require('fs'); const path = require('path'); const os = require('os'); const sharp = require('sharp');
 const { chromium, devices } = require('playwright');
@@ -23,16 +23,15 @@ let dir;
   const INSTALLED = () => { try { Object.defineProperty(navigator, 'standalone', { get: () => true }); } catch (e) { /* */ } const mm = window.matchMedia.bind(window); window.matchMedia = q => /display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} } : mm(q); };
   const look = async (init, url) => { const ctx = await browser.newContext({ ...dev, serviceWorkers: 'block' }); if (init) await ctx.addInitScript(init); const p = await ctx.newPage(); await p.goto(base + url, { waitUntil: 'load' }); await p.waitForTimeout(500);
     const r = await p.evaluate(() => { const b = q => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().bottom) : null; }; return { gap: document.documentElement.classList.contains('vh-gap'), v: getComputedStyle(document.documentElement).getPropertyValue('--vh-gap').trim(), room: b('main.st') || b('.ez'), tb: b('.tb') }; }); await ctx.close(); return r; };
+  // (1.100.1) Nothing is pushed past the window: installed and told a short window, Wander, Study and the bar end at the
+  // window's foot, where a finger can reach them. On the Duo the page cannot draw below its window; pushing hid the bar.
   let r = await look(INSTALLED, '/wander');
-  assert.ok(r.gap && r.v === `${S - H}px`, `installed, the gap is measured (${JSON.stringify(r)})`);
-  assert.strictEqual(r.room, S, `Wander reaches the screen's foot (${r.room} of ${S})`);
-  assert.strictEqual(r.tb, S, `the bar sits on the screen's foot (${r.tb} of ${S})`);
-  r = await look(INSTALLED, `/easel/${slug}`); assert.strictEqual(r.room, S, `Study reaches the screen's foot (${r.room})`);
-  r = await look(null, '/wander'); assert.ok(!r.gap && r.room === H && r.tb === H, `in a browser nothing moves (${JSON.stringify(r)})`);
-  // The pictures are as tall as the room.
-  { const ctx = await browser.newContext({ ...dev, serviceWorkers: 'block' }); await ctx.addInitScript(INSTALLED); const p = await ctx.newPage(); await p.goto(base + '/wander', { waitUntil: 'load' }); await p.waitForTimeout(400); const h = await p.evaluate(() => Math.round(document.querySelector('.st-i').getBoundingClientRect().height)); assert.strictEqual(h, S, `each picture's screen is the room's height (${h})`); await ctx.close(); }
+  assert.ok(!r.gap && r.v === '', `no gap is set (${JSON.stringify(r)})`);
+  assert.ok(r.room === H && r.tb === H, `installed, Wander and the bar end at the window's foot (${JSON.stringify(r)} of ${H})`);
+  r = await look(INSTALLED, `/easel/${slug}`); assert.strictEqual(r.room, H, `Study ends at the window's foot (${r.room})`);
+  r = await look(null, '/wander'); assert.ok(!r.gap && r.room === H && r.tb === H, `in a browser the same (${JSON.stringify(r)})`);
   { const t = await (await fetch(base + '/static/screen.html')).text(); assert.ok(t.includes('This screen') && t.includes('100lvh'), 'the screen page answers'); }
   await browser.close(); srv.close();
-  console.log('ok: installed on an iPhone told a short window, Wander, Study and the bar reach the foot of the screen');
+  console.log('ok: installed on a phone told a short window, nothing is pushed past the window; the bar stays in reach');
 })().catch(e => { console.error(e); process.exitCode = 1; })
   .finally(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* */ } setTimeout(() => process.exit(), 50); });
