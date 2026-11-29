@@ -9,6 +9,9 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 - When you send from Lightroom, the house now keeps it as one batch under the name you gave your files: it tells you once when every photograph is in ("Prologue: 73 of 73 in the vault"), and the batch has a page showing exactly those photographs. Lightroom's closing message offers that page.
 
+## 1.101.1 · The Library can show what just came in · 29 November 2026
+
+- The Library has an order: Date made, as before, or Just in, which puts what came into your vault last at the top. Older work sent from Lightroom no longer hides at the foot of the page. Your choice is kept on that device.
 ## 1.101.0 · From Lightroom's Export, straight to your vault · 29 November 2026
 
 - The Lightroom Classic plug-in is now in File → Export as well as Publish: select photographs, choose Watermark under Export To, press Export. Your own file naming is kept.
