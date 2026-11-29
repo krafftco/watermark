@@ -13,6 +13,17 @@ The rule under all of it: the house meets the maker where they already work, tak
 | **Capture One, today.** An Export Recipe into a folder, sent by `watermark push`. Its metadata rides in the file. | `/lightroom` |
 | **Leica's signature.** A camera's Content Credentials are read through the chain on arrival and said on the work's page ("Signed at capture"); the master is never touched, so the signature stays whole. | 1.7.2 |
 
+## Run on a real catalogue (29 Nov 2026, plug-in 1.1 then 1.2)
+
+Will's catalogue, Lightroom Classic on his Mac: 73 raw files (Leica M11 and SL3-S) selected in the grid, File → Export → Export To: Watermark, named by his own template, a full-size copy kept in a folder on his drive. Two runs.
+
+- **1.1, sRGB as his dialog had it:** 73 new works in his vault (the house's arrivals record: outcome `work`), 73 copies on disk, about 22 minutes. Each file waited for the house to read it.
+- **1.2, the house's settings:** the same 73 again in Display P3. Lightroom obeyed the plug-in's colour space (the profile was read out of the exported file). The house recorded each as outcome `master` on the same work: a re-send replaces, it does not duplicate. Every file was sent first and asked after together (`A.settle`): about 12 minutes.
+
+What the plug-in gained to make it one press: it is in Export as well as Publish (`supportsIncrementalPublish = true`); File Naming is no longer hidden; "Keep a full-size copy in" copies each rendered file to the maker's folder whether or not the send succeeded; "Send it the way Watermark recommends" (on by default) sets JPEG 100 in Display P3, or a 16-bit ZIP TIFF in the maker's own colour space; Lightroom's own overlay is always off. The dialog code had not run in a real Lightroom before this day; `test/lightroom.js` covers the calls to the house, not the dialog.
+
+Found on those runs and not yet built: the maker could not find what he had just sent (the Library shows its first 200 of 2,721, by date made); an empty Title arrives as the file's name; a collection or an export does not become a set; a file is read whole into memory before it is sent; Lightroom shows nothing of what became of a work afterwards; the 16-bit TIFF path is untried.
+
 ## Next, in order
 
 1. **The Lightroom plug-in, signed and listed.** Test it on Will's Mac with his catalogue; then Adobe Exchange (free listing; Adobe reviews it). The plug-in's own Content Credentials export setting checked against a Leica file end to end.
