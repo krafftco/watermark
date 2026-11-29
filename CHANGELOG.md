@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.100.0 · A maker is told where her work stands · 28 November 2026
+
+- In her studio a maker now sees where her work is: how much is in the vault, how much is on her page, and how much is in the house's Wander, with the one reason for what is not there yet and what would bring it in. Each picture says the same of itself, on its row, in the Library and on its record.
+- A picture she keeps back is said to be kept back by her. Nothing is scored, ranked or compared with another maker's work.
+- The first time a picture of hers enters the house's Wander she is told, once: in the bell, and in her studio the next time she opens it.
+- The standard for the house's Wander is as it was. This release says it; it does not change it.
 ## 1.99.0 · A name goes to a page, a page is a grid, a double-tap is the Hat · 28 November 2026
 
 - In Wander, the name on the plate opens that one's page: a maker's, a museum's, an artist's. In Find, a maker's, an artist's and a museum's row opens the page too, with a small Wander control beside it. A name no longer opens a Wander directly.

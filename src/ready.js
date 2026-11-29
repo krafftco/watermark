@@ -59,11 +59,13 @@ ${m.bio ? `<blockquote class="rv-bio">${esc(m.bio)}</blockquote>` : '<p class="n
 
   // The edit wanders. A fragment for the walks: when the house holds enough graded work, only the edit.
   let floorAt = 0, floorOk = false;
+  // Whether the edit is the standard now (asked once a minute); read too by stands.js, which says it back to a maker (#254).
+  const floor = () => { if (Date.now() - floorAt > 60000) { floorAt = Date.now(); floorOk = db.prepare("SELECT COUNT(*) n FROM works WHERE status='held' AND (stars>=3 OR curated=1)").get().n >= WANDER_FLOOR; } return floorOk; };
   app.locals.editSql = (alias = 'w') => {
-    if (Date.now() - floorAt > 60000) { floorAt = Date.now(); floorOk = db.prepare("SELECT COUNT(*) n FROM works WHERE status='held' AND (stars>=3 OR curated=1)").get().n >= WANDER_FLOOR; }
+    floor();
     const hall = app.locals.museums ? app.locals.museums.hallSql(alias) : ''; // the house's halls hold what was placed (museums.js)
     return (floorOk ? ` AND (${alias}.stars>=3 OR ${alias}.curated=1)` : '') + hall;
   };
-  app.locals.ready = { READY_WORKS, READY_BEST, READY_MP, WANDER_FLOOR };
+  app.locals.ready = { READY_WORKS, READY_BEST, READY_MP, WANDER_FLOOR, floor };
 }
 module.exports = { mountReady, READY_WORKS, READY_BEST, READY_MP, WANDER_FLOOR };

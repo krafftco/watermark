@@ -36,10 +36,10 @@ function mountTable(app, { db, V, C, images, originalPath, makerOf, KINDS }) {
     const pub = String(q.pub || ''); if (pub === 'private') conds.push("w.status='hidden'"); else if (pub === 'public' || pub === 'weak') conds.push("w.status='held'");
     return { base: conds.join(' AND '), args };
   };
-  const shape = w => ({ id: w.id, slug: w.slug, title: tidy(w.title), place: w.place || '', status: w.status === 'held' ? 'public' : w.status === 'hidden' ? 'private' : w.status, stars: w.stars || 0, curated: !!w.curated, flag: w.flag || null, kind: w.kind || 'photograph', w: w.width || 0, h: w.height || 0, at: (w.taken_at || w.created_at || '').slice(0, 10), taken: w.taken_at || null, accession: w.accession || '', sold: w.sold || 0, merit: merit(w), seen: w.seen || 0, hats: w.hats || 0, bravos: w.bravos || 0 });
+  const shape = (w, m) => ({ stand: m && app.locals.stands ? app.locals.stands.brief(w, m) : null, id: w.id, slug: w.slug, title: tidy(w.title), place: w.place || '', status: w.status === 'held' ? 'public' : w.status === 'hidden' ? 'private' : w.status, stars: w.stars || 0, curated: !!w.curated, flag: w.flag || null, kind: w.kind || 'photograph', w: w.width || 0, h: w.height || 0, at: (w.taken_at || w.created_at || '').slice(0, 10), taken: w.taken_at || null, accession: w.accession || '', sold: w.sold || 0, merit: merit(w), seen: w.seen || 0, hats: w.hats || 0, bravos: w.bravos || 0 });
   const COLS = `w.id, w.slug, w.title, w.place, w.status, w.stars, w.curated, w.flag, w.kind, w.width, w.height, w.taken_at, w.created_at, w.accession,
       (SELECT COUNT(*) FROM licenses l WHERE l.work_id=w.id AND l.status IN ('active','expired') AND l.price_cents>0) AS sold,
-      w.al_grade, w.created_at AS arrived,
+      w.al_grade, w.created_at AS arrived, ${require('./stands').COLS('w')},
       (SELECT COUNT(*) FROM stood s WHERE s.work_id=w.id) AS seen, (SELECT COALESCE(SUM(s.seconds),0) FROM stood s WHERE s.work_id=w.id) AS secs,
       (SELECT COUNT(*) FROM applause a WHERE a.work_id=w.id) AS hats, (SELECT COUNT(*) FROM bravos b WHERE b.work_id=w.id) AS bravos`;
   const byDate = (a, b) => String(b.taken_at || b.created_at || '').localeCompare(String(a.taken_at || a.created_at || '')) || b.id - a.id;
@@ -48,7 +48,7 @@ function mountTable(app, { db, V, C, images, originalPath, makerOf, KINDS }) {
     const f = filters(q), at = DP.where(q);
     const pg = DP.page(db, { cols: COLS, base: f.base, params: [m.id, ...f.args], at });
     const total = db.prepare("SELECT COUNT(*) n FROM works WHERE maker_id=? AND status IN ('held','hidden','restoring')").get(m.id).n;
-    return { works: pg.rows.sort(byDate).map(shape), total: Number(total), older: pg.older, newer: pg.newer, paged: Number(total) > DP.PAGE || !!(pg.older || pg.newer) };
+    return { works: pg.rows.sort(byDate).map(w => shape(w, m)), total: Number(total), older: pg.older, newer: pg.newer, paged: Number(total) > DP.PAGE || !!(pg.older || pg.newer) };
   }
   const list = m => page(m).works;
   // The stars Lightroom wrote into each master, read again from the file (31 Oct, Will: "Garda, because that was a time
@@ -93,7 +93,7 @@ function mountTable(app, { db, V, C, images, originalPath, makerOf, KINDS }) {
 </span>
 <button type="button" class="lib-none" data-lib-none title="Select none (Esc)">×</button></div>
 <div class="lib-attest" data-lib-attest hidden><label><input type="checkbox" data-lib-attest-cb aria-describedby="lib-attest-say"><span>These are mine and I hold the rights (showing them needs no release; a company’s or a campaign’s use waits for one), and I accept <a href="/legal/makers" target="_blank">the Maker Agreement</a>.</span></label><p class="lib-attest-say" id="lib-attest-say" data-lib-attest-say role="alert" hidden>Tick the box first.</p><button type="button" class="buy-btn" data-lib-attest-go>Publish them</button><button type="button" class="link" data-lib-attest-no>Not now</button></div>
-<div class="lib-loupe" data-lib-loupe hidden><img alt="" data-lib-lim><div class="lib-lplate"><b data-lib-lt></b><span data-lib-ll></span><span class="lib-lstars" data-lib-lstars></span></div><button type="button" class="lib-lprev" data-lib-lprev aria-label="Previous">${I.back}</button><button type="button" class="lib-lnext" data-lib-lnext aria-label="Next">${I.next}</button><button type="button" class="lib-lclose" data-lib-lclose aria-label="Close">${I.close}</button><a class="lib-lopen" data-lib-lopen href="#">Edit this work</a></div>
+<div class="lib-loupe" data-lib-loupe hidden><img alt="" data-lib-lim><div class="lib-lplate"><b data-lib-lt></b><span data-lib-ll></span><span class="lib-lstars" data-lib-lstars></span><span class="lib-lw" data-lib-lw></span></div><button type="button" class="lib-lprev" data-lib-lprev aria-label="Previous">${I.back}</button><button type="button" class="lib-lnext" data-lib-lnext aria-label="Next">${I.next}</button><button type="button" class="lib-lclose" data-lib-lclose aria-label="Close">${I.close}</button><a class="lib-lopen" data-lib-lopen href="#">Edit this work</a></div>
 <div class="lib-toast" data-lib-toast hidden><span data-lib-tmsg></span><button type="button" class="link" data-lib-undo hidden>Undo</button></div>
 <div class="lib-keys" data-lib-keys hidden><h2>Keys</h2><dl><dt>P · X · U</dt><dd>Pick · Reject · Unflag</dd><dt>1–5 · 0</dt><dd>Stars · clear</dd><dt>E · Space</dt><dd>Loupe (the picture large); ← → walk; Esc back</dd><dt>Click · Shift · ⌘</dt><dd>Select · a run · add one; drag on the wall for a marquee</dd><dt>⌘A · Esc</dt><dd>All shown · none</dd><dt>Enter</dt><dd>Open the record</dd><dt>Caps lock</dt><dd>Auto-advance after a grade</dd></dl><p>On a phone: tap to select, press and drag to sweep, swipe in the loupe.</p><button type="button" class="link" data-lib-keys-close>Close</button></div>
 <nav class="lib-more" data-lib-more aria-label="More works" hidden><button type="button" class="link" data-lib-newer>&larr; Newer</button><button type="button" class="link" data-lib-older>Older &rarr;</button></nav>

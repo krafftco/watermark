@@ -462,6 +462,12 @@ The CTO session keeps it honest.
 - On an emulated phone Wander's top bar has no Find (`.st-top [data-find-open]` is display:none); Find is on the tab
   bar, which is pressable only on the first screen's five seconds or after a tap on the picture (#235).
 
+## Where it stands (#254)
+- `src/stands.js` says the standard back to a maker and decides nothing. If you change what the open Wander draws (`editSql`, `hallSql`, `wall.sql`, the zone), change `of()` and `whole()` there in the same pull request, or the studio tells her something untrue; `test/stands.js` ends by asking the open Wander's own fragment whether it agrees.
+- A list that shows where a picture stands selects `require('./stands').COLS(alias)` beside status, stars, curated, width and height; `frick` is asked as a flag (`frick_down`), never whole.
+- A work's record (`/account/works/:slug`) hides every `<h2>` section under `data-desk-tabs` but the open tab: what must always be seen goes above the tabs.
+- The local Postgres's log path in the notes is a file, not a folder: start it with `-l /var/lib/wmpg/data/start.log`.
+
 ## A page's header and grid; Wander's Hat and Study (#248)
 - `src/grid.js` is the squares for `/m/:slug` and `/art/:slug` on a phone (≤700px; a desk never shows `.sqh`). The page's
   own sections follow `.sqh` as siblings and are hidden by `.sqh-js[data-view="works"] ~ *`: anything added to those
