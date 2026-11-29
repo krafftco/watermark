@@ -199,8 +199,10 @@ function build(dir) {
         const mkw = db.prepare('SELECT MIN(id) a FROM works WHERE maker_id=?').get(M).a;
         db.exec(R(9000, `INSERT INTO delivery_works (delivery_id, work_id, pos, ref) SELECT ${d0} + (g % 300), CASE WHEN g % 300 < 20 THEN ${mkw} + ((g / 300) * 13) % 400 ELSE ${lo.a} + (g * 11) % ${W} END, g / 300, 'r' || g FROM s`));
       });
+      // Months are counted from the first of the month: from the 29th, nine months back is the 29th of February, which
+      // a year without one turns into March, and two letters landed in one month (seen 29 Nov 2026, UTC).
       step('letters', () => {
-        db.exec(R(20000, `INSERT INTO letters (buyer_id, month, sent_at) SELECT ${b0} + (g % 2000), strftime('%Y-%m', date('now', '-' || (g / 2000) || ' month')), datetime('now', '-' || (g / 2000) || ' month') FROM s`));
+        db.exec(R(20000, `INSERT INTO letters (buyer_id, month, sent_at) SELECT ${b0} + (g % 2000), strftime('%Y-%m', date('now', 'start of month', '-' || (g / 2000) || ' month')), datetime('now', 'start of month', '-' || (g / 2000) || ' month') FROM s`));
         const l0 = db.prepare('SELECT MIN(id) a FROM licenses').get().a;
         db.exec(R(5000, `INSERT INTO wall_letters (license_id, at) SELECT ${l0} + g, datetime('now', '-' || (g % 100) || ' day') FROM s`));
       });
