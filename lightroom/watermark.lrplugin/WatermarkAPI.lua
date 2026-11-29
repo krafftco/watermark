@@ -71,6 +71,19 @@ function A.send(s, file, meta, later)
   return nil, 'The house is still reading it; it will appear in your studio.'
 end
 
+-- One send is one import at the house (1.3): opened with a name, each file tied to it, closed at the end. The house then
+-- tells the maker once ("Prologue: 73 of 73 in the vault") and keeps a page that shows exactly those files.
+function A.begin(s, label)
+  local r = call(s, '/account/imports', { open = 1, label = label or 'From Lightroom' })
+  if r.ok then return r.id, r.href end
+  return nil
+end
+function A.finish(s, id)
+  if not id then return nil end
+  local r = call(s, '/account/imports/' .. tostring(id) .. '/close', { done = 1 })
+  return r.ok and r.href or nil
+end
+
 -- Many files sent without waiting on each: ask the house about all of them until each is read. `each(id, slug, err,
 -- outcome)` is called once per file. The house reads one at a time, so the wait is theirs, not the maker's rendering.
 function A.settle(s, ids, each, tick)

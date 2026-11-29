@@ -65,6 +65,7 @@ function mountArrivals(app, { db, C, store, studioOnly, incoming, makerOf, takeW
     // The fingerprint taken on the computer (29 Oct): kept with the arrival and checked against the bytes that land.
     const sha = /^[0-9a-f]{64}$/.test(String(req.body.sha256 || '')) ? String(req.body.sha256) : null;
     let imp = +req.body.import_id || null; if (imp) { const I = IM.byId(imp); if (!I || I.by !== who) imp = null; }
+    if (imp && IM.add) IM.add(imp, name, size); // an open import (a send from Lightroom) learns its files as they start
     // Ask before sending: bytes the house already holds are not sent again, at any scale. The answer is recorded as an
     // arrival, so the import that asked counts it.
     if (sha) {

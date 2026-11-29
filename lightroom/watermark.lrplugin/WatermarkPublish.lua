@@ -91,6 +91,12 @@ function P.processRenderedPhotos(ctx, exportContext)
   local progress = exportContext:configureProgress { title = n == 1 and 'Publishing one photograph to Watermark' or ('Publishing ' .. n .. ' photographs to Watermark') }
   local fails, sent, kept = {}, 0, 0
   local waiting, names = {}, {} -- an export sends every file, then asks after them together
+  -- The send's name at the house: the collection when publishing, else the maker's own file-name text, else the day.
+  local label = nil
+  if publishing then local ok, info = pcall(function() return exportContext.publishedCollectionInfo end); if ok and info and info.name then label = info.name end end
+  if not label and s.LR_renamingTokensOn and s.LR_tokenCustomString and s.LR_tokenCustomString ~= '' then label = s.LR_tokenCustomString end
+  if not label then label = 'From Lightroom, ' .. os.date('%d %B %Y') end
+  local batch = A.begin(s, label)
   local publishing = exportContext.publishService ~= nil
   local keepIn = (s.keep and s.keepIn and s.keepIn ~= '') and s.keepIn or nil
   if keepIn then LrFileUtils.createAllDirectories(keepIn) end
@@ -99,7 +105,7 @@ function P.processRenderedPhotos(ctx, exportContext)
     local photo = rendition.photo
     local ok, path = rendition:waitForRender()
     if ok then
-      local slug, err, outcome, id = A.send(s, path, { title = photo:getFormattedMetadata('title') or '', place = placeOf(photo, s.placeFrom), replaces = rendition.publishedPhotoId }, not publishing)
+      local slug, err, outcome, id = A.send(s, path, { title = photo:getFormattedMetadata('title') or '', place = placeOf(photo, s.placeFrom), replaces = rendition.publishedPhotoId, import_id = batch }, not publishing)
       if id then waiting[#waiting + 1] = id; names[id] = photo:getFormattedMetadata('fileName') or '?'
       elseif slug then sent = sent + 1
         if publishing then rendition:recordPublishedPhotoId(slug); rendition:recordPublishedPhotoUrl(A.house(s) .. '/w/' .. slug) end
@@ -117,9 +123,14 @@ function P.processRenderedPhotos(ctx, exportContext)
     A.settle(s, waiting, function(id, slug, err) if slug then sent = sent + 1 else fails[#fails + 1] = (names[id] or '?') .. ': ' .. (err or '') end end,
       function(done, total) progress:setPortionComplete(done / total) end)
   end
+  local href = A.finish(s, batch)
   progress:done()
   if #fails > 0 then LrDialogs.message('Watermark', #fails .. ' not sent', table.concat(fails, '\n'))
-  elseif not publishing then LrDialogs.message('Watermark', sent .. (sent == 1 and ' photograph is' or ' photographs are') .. ' in your vault, private until you publish.' .. (keepIn and ('\n' .. kept .. ' full-size ' .. (kept == 1 and 'copy' or 'copies') .. ' in ' .. keepIn) or '')) end
+  elseif not publishing then
+    local said = sent .. (sent == 1 and ' photograph is' or ' photographs are') .. ' in your vault, private until you publish.' .. (keepIn and ('\n' .. kept .. ' full-size ' .. (kept == 1 and 'copy' or 'copies') .. ' in ' .. keepIn) or '')
+    if href then if LrDialogs.confirm('Watermark', said, 'See them', 'Done') == 'ok' then LrHttp.openUrlInBrowser(A.house(s) .. href) end
+    else LrDialogs.message('Watermark', said) end
+  end
 end
 
 -- Removing from a collection never removes a work from your vault: the house keeps what it was given.

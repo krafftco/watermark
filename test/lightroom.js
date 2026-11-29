@@ -40,6 +40,14 @@ if (!lua) { console.log('lightroom: skipped (no lua5.1)'); process.exit(0); }
   assert.ok(/again \S+ held/.test(r.out), 'the same file again changes nothing: ' + r.out);
   assert.ok(new RegExp(`edit ${slug} master`).test(r.out), 'the edit is the master of the same work: ' + r.out);
   assert.ok(/later \S+ work/.test(r.out), 'a file sent without waiting is asked after and is a work: ' + r.out);
+  // (1.3) The send is one import at the house: named, counted, closed, told once.
+  const bid = Number((/batch (\d+) \/account\/imports\/\d+/.exec(r.out) || [])[1]); assert.ok(bid, 'the send opened an import: ' + r.out);
+  for (let i = 0; i < 60 && !db.prepare('SELECT finished_at FROM imports WHERE id=?').get(bid).finished_at; i++) await new Promise(res => setTimeout(res, 100));
+  const imp = db.prepare('SELECT * FROM imports WHERE id=?').get(bid);
+  assert.ok(imp.label === 'JOE_TEST' && imp.n === 1 && Number(imp.is_open) === 0 && imp.finished_at, `the import holds its one file, closed and finished (${JSON.stringify({ l: imp.label, n: imp.n, o: imp.is_open, f: imp.finished_at })})`);
+  assert.strictEqual(JSON.parse(imp.manifest)[0][0], 'L1002700.jpg', 'the file is on its list by name');
+  const told = db.prepare("SELECT title, href FROM notices WHERE maker_id=? AND kind='import' ORDER BY id DESC LIMIT 1").get(maker.id);
+  assert.ok(told && told.title === 'JOE_TEST: 1 of 1 in the vault.' && told.href === `/account/imports/${bid}`, `the maker is told once, with the page (${JSON.stringify(told)})`);
   const w = db.prepare('SELECT * FROM works WHERE slug=?').get(slug);
   assert.ok(w.maker_id === maker.id && w.title === 'From Lightroom' && w.place === 'Philadelphia', 'the title and place from Lightroom');
   assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM works WHERE maker_id=?').get(maker.id).n, 2, 'two works: the first with its edit, and the one sent later; the edit made no third');
