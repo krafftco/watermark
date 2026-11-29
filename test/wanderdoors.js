@@ -117,17 +117,10 @@ let dir;
     await p.evaluate(async () => { const el = document.querySelector('[data-st-side="keys"]'); const T = x => new Touch({ identifier: 8, target: el, clientX: x, clientY: 300 }); el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [T(120)], changedTouches: [T(120)], targetTouches: [T(120)] })); el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [T(300)], targetTouches: [] })); await new Promise(r => setTimeout(r, 600)); });
     s = await state(); assert.ok(!s.right && !s.left, `${who}: a step back closes About`); assert.strictEqual(s.focusIn, '', `${who}: focus leaves the closed side`);
 
-    // The shield: the same panel, at the record. A tap on the picture brings the chrome; then the shield.
-    await p.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height / 3)); await p.waitForTimeout(900);
-    await p.tap('.st-i .st-eye'); await p.waitForTimeout(900);
-    s = await state(); assert.ok(s.right && !s.left, `${who}: the shield opens About`); assert.ok(!s.sheet, `${who}: and no second sheet`);
-    assert.ok(s.focusRec, `${who}: focus is on the record`);
-    a = await about(); assert.ok(a.scroll > 0 && a.recTop >= 0 && a.recTop < vp.height * 0.5, `${who}: the shield opens it at the record (top ${Math.round(a.recTop)}, scrolled ${Math.round(a.scroll)})`);
-    const html2 = await p.evaluate(() => document.querySelector('[data-st-side="keys"] [data-sd-body]').innerHTML);
-    assert.strictEqual(html2, html1, `${who}: the shield and the About side show the same panel`);
-    await shot(`${who}-about-record`);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(500);
-    s = await state(); assert.ok(!s.right && !s.left, `${who}: Esc closes it`);
+    // (28 Nov, Will: "too much takes up the image field") The shield is off the picture: About is the swipe and the
+    // edge tab, and the record is its third part; the pill still goes to the full record.
+    assert.ok(await p.evaluate(() => { const e = document.querySelector('.st-i .st-eye'); return !e || getComputedStyle(e).display === 'none'; }), `${who}: no shield on the picture`);
+    assert.ok(await p.evaluate(() => { const i = document.querySelector('.st-plate .st-life i'); return !i || getComputedStyle(i).display === 'none'; }), `${who}: no dates on the wall`);
   }
   // The shelf keeps its own acts, and its sides still land somewhere: the standing doors, no work's ways.
   const none = await (await fetch(base + '/stroll/side/no-such-work')).json();
@@ -135,6 +128,6 @@ let dir;
   assert.deepStrictEqual(bad, [], 'every address answered');
   assert.deepStrictEqual(errs, [], 'no page errors');
   await browser.close(); srv.close();
-  console.log('ok: in Wander the left is where next, the right is about, said once, and the shield opens it at the record');
+  console.log('ok: in Wander the left is where next, the right is about, said once; no shield and no dates on the picture');
 })().catch(e => { console.error(e); process.exitCode = 1; })
   .finally(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* */ } setTimeout(() => process.exit(), 50); });

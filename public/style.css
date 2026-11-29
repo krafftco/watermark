@@ -1757,7 +1757,7 @@ table.cat,.cat thead,.cat tbody{display:block;min-width:1180px}.cat tr{display:g
 .vt-m{display:block;margin-top:6px;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}.vt-m code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--ink)}
 .vt-i.held .vt-pl{box-shadow:0 10px 30px rgba(0,0,0,.25)}.vt-i.skip{opacity:.55}.vt-i.skip .vt-m{color:#8a3a30}
 .vt-done{margin:40px 0 0;padding:32px 0 0;border-top:1px solid var(--ink)}.vt-done h2{font-family:var(--disp);font-weight:400;font-size:clamp(28px,3.6vw,44px);margin:4px 0 10px;text-transform:none;letter-spacing:-.01em}
-.vt-acts{display:flex;gap:22px;align-items:center}.vt-more{font-size:13px;color:var(--mu)}
+.vt-acts{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}.vt-told span{display:block;margin:0 0 8px}.vt-more{font-size:13px;color:var(--mu)}
 @media (max-width:860px){.vt-i{grid-template-columns:84px 1fr;gap:12px}.vt-pl{width:84px;height:58px}.vt-t{min-width:0}.vt-s{flex-wrap:wrap;gap:6px 12px}.vt-m{overflow-wrap:anywhere}.vt{grid-template-columns:1fr}.vt>*{grid-column:1}.vt-head{grid-row:auto}.vt-rules{grid-column:1;grid-row:auto;order:9;margin-top:28px}}
 .dk-form{display:inline}.dk-form button{font:inherit;font-size:12px;color:var(--mu);background:none;border:0;padding:0;cursor:pointer}.dk-form button:hover{color:var(--ink)}
 body.studio .vt-done h2{font-size:clamp(28px,3.6vw,44px)}
@@ -3616,9 +3616,7 @@ html.dk .wm-wave,.bare .wm-wave{color:#f2efe9;mix-blend-mode:screen}
 .hd-fresh{margin:8px 0 28px;padding:16px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ln);font:400 16px/1.5 var(--read,Georgia),Georgia,serif;color:var(--mu)}
 /* Pinch inside Wander (23 Oct): while zoomed the scroll is held and the chrome rests; the picture pans under one finger. */
 /* (the scroller's overflow is left alone while a finger is down: changing it mid-gesture makes iOS cancel the touch) */
-.st.st-zoom .st-i>.st-im{will-change:transform;z-index:3}.st.st-zoom .st-scroll{overflow:hidden!important;scroll-snap-type:none!important}
-@media (pointer:fine){.st.st-zoom .st-i>.st-im{cursor:grab}.st.st-zdrag .st-i>.st-im{cursor:grabbing}.st .st-i>.st-im{cursor:zoom-in}}
-.st.st-zoom .st-plate,.st.st-zoom .st-rail,.st.st-zoom .st-eye,.st.st-zoom .bk-pill,.st.st-zoom .st-line,.st.st-zoom .st-tab{opacity:0;pointer-events:none}
+/* (#248) Wander's picture no longer zooms in place: a pinch opens Study (/easel), where zoom lives. The st-zoom and st-zdrag rules that stood here are gone with it. */
 .yx-acts .yx-instax{background:none;color:var(--ink);border:1px solid var(--ink)}
 /* The tour, /start (23 Oct): a minute on how the house works, by who you are. */
 .tut{max-width:1180px;margin:0 auto;padding:48px 20px 72px}
@@ -4973,8 +4971,7 @@ html.dv-veiled .dv img,html.dv-veiled .dvo img{filter:blur(28px) brightness(.6);
 .ipv-g{border:1px dashed var(--line,rgba(120,112,100,.35));border-radius:3px;padding:14px;display:flex;flex-direction:column;gap:4px;min-height:160px;justify-content:flex-end}.ipv-g b{font:400 16px/1.25 var(--disp)}.ipv-g span,.ipv-g i{font-size:12px;opacity:.7;font-style:normal}.ipv-g a{font-size:12px}
 .ipv-n{margin-top:40px;font-size:12px;opacity:.6}
 
-/* Zoom, unlocked (2 Nov): an arrival animation that kept its last frame held every picture at transform:none, so a pinch moved nothing. Arrivals now leave no frame behind, and a zoomed picture carries none. */
-.st.st-zoom .st-i>.st-im,.st-im[style*="scale("]{animation:none}
+/* (2 Nov) An arrival animation that kept its last frame held every picture at transform:none. Arrivals leave no frame behind (test/classes.js keeps that true for every picture people pinch). */
 /* Backgrounds (2 Nov): a work made to the pixels of a screen */
 .bgx{max-width:980px;margin:48px auto 0;padding:0 16px}.bgx h2{font:400 clamp(26px,3vw,34px)/1.1 var(--disp);text-transform:none;letter-spacing:0;margin:4px 0 8px}.bgx-l{max-width:640px;opacity:.85}
 .bgx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:18px}
@@ -5164,7 +5161,7 @@ html.dv-veiled .dv img,html.dv-veiled .dvo img{filter:blur(28px) brightness(.6);
   body:has(main.st.st-still) .tb,body:has(main.st.st-arr) .tb{opacity:0;pointer-events:none}
   body:has(.tb) main.st .st-look,body:has(.tb) main.st .st-top [data-find-open]{display:none}
   body:has(.tb) .lr-bar2{bottom:calc(56px + env(safe-area-inset-bottom));padding-bottom:8px}
-  body:has(main.st.st-zoom) .tb,body:has(main.st.st-holding) .tb,body:has(main.st.st-sitting) .tb,body:has(.wv.lit) .tb,html.in-stay .tb{opacity:0;pointer-events:none;transform:translateY(100%)}
+  body:has(main.st.st-holding) .tb,body:has(main.st.st-sitting) .tb,body:has(.wv.lit) .tb,html.in-stay .tb{opacity:0;pointer-events:none;transform:translateY(100%)}
 }
 /* The Duo and the wide phones (5 Nov, Will: "our sizing isn't very good on the Duo app"). In Wander the bar is a
    shade, not a band, so the system's own inset below it never reads as a dead black strip; the picture keeps clear of
@@ -5783,7 +5780,7 @@ html.wm-ld img.ld{transition:opacity .3s ease}
 .cll-count{font-size:12px;opacity:.6;white-space:nowrap;flex:none}
 .cll-stage{position:relative;min-height:0;display:grid;place-items:center;padding:4px 10px}
 .cll-wait{opacity:.5;font-style:italic}
-.cll-card{position:absolute;inset:4px 10px;display:grid;place-items:center;will-change:transform;cursor:grab;opacity:0;transition:opacity .25s}.cll-card.cll-in{opacity:1}.cll-card:active{cursor:grabbing}
+.cll-card{position:absolute;inset:4px 10px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;will-change:transform;cursor:grab;opacity:0;transition:opacity .25s}.cll-card.cll-in{opacity:1}.cll-card:active{cursor:grabbing}
 .cll-card img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;pointer-events:none;box-shadow:0 24px 70px rgba(0,0,0,.6)}
 .cll-tag{position:absolute;top:16%;z-index:3;font:600 15px/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:10px 14px;border:2px solid currentColor;border-radius:6px;opacity:0;pointer-events:none;background:rgba(11,10,9,.55);backdrop-filter:blur(6px)}
 .cll-tag-y{left:7%;color:#d9bc7c;transform:rotate(-8deg)}.cll-tag-n{right:7%;color:#e9e4da;transform:rotate(8deg)}.cll-tag-l{left:50%;top:auto;bottom:10%;transform:translateX(-50%);color:#b9b3a8}
@@ -5797,6 +5794,7 @@ html.wm-ld img.ld{transition:opacity .3s ease}
 .cll-attest{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:5;background:#f2efe9;color:#0b0a09;padding:16px 18px;border-radius:10px;width:min(560px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.6);display:grid;gap:12px;font-size:14px;line-height:1.45;user-select:text}.cll-attest a{color:inherit}
 .cll-end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;gap:6px}.cll-end h1{font:400 32px/1.15 Georgia,'Times New Roman',serif;margin:4px 0}.cll-end p{margin:4px 0;opacity:.8}.cll .k{color:#a39e94}.cll-end-a{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;margin-top:14px!important;opacity:1!important}.cll-end .link{color:inherit}
 .cll-say{position:absolute;left:50%;top:64px;transform:translateX(-50%);margin:0;background:rgba(233,228,218,.95);color:#0b0a09;padding:9px 14px;border-radius:999px;font-size:13px;max-width:90vw;z-index:6;text-align:center}
+.cll-say a{color:inherit;text-decoration:underline;white-space:nowrap;padding-block:8px;margin-block:-8px;display:inline-block}.cll-say:has(a){border-radius:14px;width:max-content}
 @media (max-width:760px){.cll-b span{font-size:13px;white-space:nowrap}.cll-b{padding:0 12px;gap:6px}.cll-deck{gap:7px}.cll-un,.cll-la{padding:0 11px}.cll-hint{display:none}.cll-count{display:none}.cll-top{gap:8px}}
 
 /* Accessibility (11 Nov): a way past the header, a focus ring a keyboard can always see, targets a finger can hit. */
@@ -5953,7 +5951,7 @@ main.st{overflow:clip}
 /* The side tabs take no presses while unseen: faded by stillness, a zoom or a side open, and at the desk until the
    pointer is over the wall (or a key brings focus into it). */
 .st-tab{transition:opacity .4s,color .3s,visibility 0s}
-.st-still .st-tab,.st-rest .st-tab,.st-side-on .st-tab,.st.st-zoom .st-tab{visibility:hidden;transition:opacity .4s,color .3s,visibility 0s .4s}
+.st-still .st-tab,.st-rest .st-tab,.st-side-on .st-tab{visibility:hidden;transition:opacity .4s,color .3s,visibility 0s .4s}
 @media(hover:hover) and (pointer:fine){main.st:not(:hover):not(:focus-within) .st-tab{visibility:hidden;pointer-events:none}main.st:focus-within .st-tab:focus-visible{opacity:1}}
 /* The front door's "What this is": 24 tall, its rule drawn where the border was; gone with the card. */
 .st-hello{transition:opacity .9s var(--e),transform .9s var(--e),visibility 0s}
@@ -6112,3 +6110,92 @@ main.st{overflow:clip}
 .wis-w{display:inline-flex;align-items:center;min-height:24px;margin-top:1px;font-size:11px;line-height:1.3;color:var(--mu);text-decoration:none}.wis-w:hover{text-decoration:underline}
 .lib-lw{flex-basis:100%;font-size:13px;line-height:1.4;opacity:.85}.lib-pubdot.lib-inw{box-shadow:0 0 0 2px rgba(127,191,138,.45)}
 @media (max-width:760px){.wis-f{gap:10px 22px}.wis-f b{font-size:22px}}
+/* (#248) A page is a header and a grid, on a phone: a maker's, a museum's, an artist's (src/grid.js, public/pagegrid.js).
+   A desk keeps its page as it was. `.sqg` / `.sqg-t` are the square grid of #249, defined once with Discover's below. */
+.sqh{display:none}
+.sqh .sqg-t{background:rgba(127,127,127,.16)}
+.sqh .sqg-t:focus-visible{box-shadow:none;outline:2px solid currentColor;outline-offset:-2px}.sqh .sqg-t:focus-visible img{opacity:1}
+@media(max-width:700px){
+main .sqh{display:block;color:inherit}
+.sqh-h{display:flex;align-items:center;gap:16px;padding:18px 16px 0}
+.sqh-p{width:76px;height:76px;flex:none;object-fit:cover;display:block;background:rgba(127,127,127,.16)}
+.sqh-r{border-radius:50%}
+.apl>.sqh .sqh-h{padding-top:68px}.apl>.apw+.sqh .sqh-h{padding-top:18px}
+.sqh-w{min-width:0}
+.sqh-n{margin:0;font:400 26px/1.1 var(--disp);letter-spacing:0;overflow-wrap:anywhere}
+.sqh-l,.sqh-c{margin:4px 0 0;font:400 13px/1.35 var(--sans);opacity:.78}
+.sqh-acts{display:flex;gap:10px;align-items:center;margin:0;padding:14px 16px 0}
+.sqh-acts .fo-b,.sqh-go{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:500 14px/1 var(--sans);letter-spacing:.02em;text-decoration:none;cursor:pointer}
+.sqh-acts .fo-b[aria-pressed="true"]{background:none;opacity:.72}.sqh-acts .fo-b[aria-pressed="true"] span{color:inherit}
+.sqh-go .ic{width:22px;height:auto}
+.sqh-tabs{display:flex;margin:14px 0 0;border-top:1px solid rgba(127,127,127,.3)}
+.sqh-tabs button{flex:1;min-height:46px;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;-webkit-appearance:none;appearance:none;border-bottom:2px solid transparent;background:none;color:inherit;font:500 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.62;cursor:pointer}
+.sqh-tabs button[aria-pressed="true"]{opacity:1;border-bottom-color:currentColor}
+.sqh .sqg{margin-top:2px}
+.sqh:not(.sqh-js) .sqg{margin-top:16px}
+.sqh-more{margin:0;padding:18px 16px 28px;text-align:center;font:400 13px/1.4 var(--sans)}
+.sqh-more button{min-height:44px;padding:0 22px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer}
+.sqh-more span{display:block;margin-top:8px}.sqh-more span:empty{display:none}
+.sqh-js[data-view="works"]~*{display:none}
+.sqh-js[data-view="about"] .sqg,.sqh-js[data-view="about"] .sqh-more{display:none}
+.sqh~.mh .mh-who h1,.sqh~.mh .mh-who .mk-por,.sqh~.apl-h .apl-ht h1{display:none}
+}
+/* (#248) Find: a name's row opens the page; the small control beside it opens their Wander. */
+.fd-wr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
+.fd-wn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid currentColor;border-radius:999px;color:inherit;text-decoration:none;font:500 12px/1 var(--sans);letter-spacing:.04em;opacity:.82}
+.fd-wn .ic{width:20px;height:auto}
+.fd .fd-wn{color:#f2efe9;margin-right:6px}
+.fd-page .fd-wr{border-top:1px solid var(--ln)}.fd-page .fd-wr .fd-way{border-top:0}
+
+/* Folders (#250): a name for some of what a person saved; theirs alone. The page (/yours/folder/:id), then Wander's sheet. */
+.fld{max-width:1100px;margin:0 auto;padding:22px 20px 40px}
+.fld-back{margin:0 0 6px}.fld-back a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--mu);text-decoration:none;font-size:14px}.fld-back .ic{width:16px;height:16px}
+.fld-h h1{font-family:var(--read);font-weight:400;font-size:clamp(26px,4vw,36px);text-transform:none;letter-spacing:0;margin:2px 0 4px;color:var(--ink);overflow-wrap:anywhere}.fld-n{margin:0;color:var(--mu);font-size:14px}
+.fld-acts{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 18px;margin:12px 0 18px}
+.fld-a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}.fld-a::-webkit-details-marker{display:none}
+.fld-d[open]{flex-basis:100%}
+.fld-f{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:2px 0 10px;font-size:14px;color:var(--ink)}.fld-f p{margin:0;flex-basis:100%;color:var(--mu)}
+.fld-f input{flex:1 1 200px;min-height:44px;padding:0 12px;border:1px solid var(--mu);border-radius:6px;background:var(--bg);color:var(--ink);font:400 16px var(--sans)}
+.fld-f button{min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:6px;background:var(--ink);color:var(--bg);font:500 14px var(--sans);cursor:pointer}
+.fld-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 10px}
+.fld-grid li{min-width:0}.fld-grid a{display:block;aspect-ratio:1/1;background:#0b0a09;border-radius:4px;overflow:hidden}
+.fld-grid img{width:100%;height:100%;object-fit:cover;display:block}
+.fld-grid form{margin:0}.fld-grid button{display:block;width:100%;min-height:44px;padding:0;background:none;border:0;color:var(--mu);font:400 13px var(--sans);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.fld-none{color:var(--mu);font-size:15px;margin:24px 0}
+@media (max-width:760px){.fld{padding:14px 16px 30px}.fld-grid{grid-template-columns:repeat(3,1fr);gap:8px 6px}}
+.st-toast .st-fldgo{pointer-events:auto;min-height:44px;margin:-12px -8px -12px 6px;padding:0 8px;background:none;border:0;color:#f2efe9;font:inherit;letter-spacing:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+[data-st-hang]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.st-fldl{display:grid;gap:2px;max-height:38svh;overflow:auto;margin:0 -12px 8px}
+.st-fldo[aria-pressed="true"] b::after{content:" ✓";color:#e6c875}
+.st-fldnone{margin:0;padding:12px;font:400 14px var(--sans);color:#a39b8e}
+.st-fldn{display:grid;gap:6px;margin:6px 0 4px}.st-fldn label{font:400 12px var(--sans);color:#a39b8e}.st-fldn div{display:flex;gap:8px}
+.st-fldn input{flex:1;min-width:0;min-height:44px;padding:0 12px;background:#0b0a09;border:1px solid rgba(255,255,255,.3);border-radius:8px;color:#f2efe9;font:400 16px var(--sans)}
+.st-fldn button{min-height:44px;min-width:64px;padding:0 16px;background:#f2efe9;border:0;border-radius:8px;color:#141311;font:500 14px var(--sans);cursor:pointer}
+.st-fldmsg{min-height:20px;margin:6px 0 0;font:400 13px var(--sans);color:#e9e4da}
+/* The square grid (#249): Discover's endless grid under the rows; three across on a phone, more on a desk. `.sqg` and `.sqg-t` are free to any room that needs squares. */
+.sqg-w{padding:14px 0 0}
+.sqg-h{font-family:var(--disp);font-weight:400;font-size:clamp(20px,2.2vw,28px);margin:0 0 12px;padding:0 clamp(16px,4vw,56px);letter-spacing:0;text-transform:none;color:#e9e2d6}
+.sqg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.sqg-t{position:relative;display:block;aspect-ratio:1;overflow:hidden;background:#1a1816;outline:none}
+.sqg-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.sqg-t:focus-visible{box-shadow:inset 0 0 0 3px #e9e2d6;z-index:1}.sqg-t:focus-visible img{opacity:.82}
+.sqg-more{min-height:48px;margin:0;padding:22px clamp(16px,4vw,56px) 0;text-align:center}
+.sqg-more a,.sqg-more button{display:inline-block;min-height:44px;padding:12px 22px;border:1px solid rgba(233,226,214,.3);border-radius:999px;background:none;color:#e9e2d6;font:500 13px/1.4 var(--sans);letter-spacing:.04em;text-decoration:none;cursor:pointer}
+.sqg-more [hidden]{display:none}
+@media (min-width:700px){.sqg-w .sqg{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0 clamp(16px,4vw,56px)}}
+@media (min-width:1100px){.sqg-w .sqg{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* (28 Nov, Will on the iPhone Duo, installed: the bar and Wander stopped short of the screen's foot.) On some iPhones an installed
+   app is told its window is shorter than the screen; the head's script measures the gap (screen against window, installed
+   on iOS only) and sets --vh-gap. The full-screen rooms and the bar reach down over it. Nowhere else does anything change. */
+html.vh-gap main.st,html.vh-gap .ez{bottom:calc(0px - var(--vh-gap))}
+html.vh-gap .tb{bottom:calc(0px - var(--vh-gap))}
+html.vh-gap main.st .st-i{height:calc(100dvh + var(--vh-gap))}
+html.vh-gap:has(main.st),html.vh-gap:has(main.st) body,html.vh-gap:has(.ez),html.vh-gap:has(.ez) body{background:#0b0a09}
+
+/* (28 Nov, Will: "we should take things off Wander; there is too much that takes up the image field") Off the picture:
+   the shield (About is the swipe and the edge tab; the pill goes to the record) and the life dates under the name
+   (they are in About). 'At work' and the verified mark stay. */
+.st .st-i .st-eye{display:none}
+.st-plate .st-life i{display:none}
+.st-plate .st-life:not(:has(b)){display:none}

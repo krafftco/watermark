@@ -22,21 +22,25 @@
     });
     list.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; try { sessionStorage.setItem('wm_find_q', inp.value); } catch (x) {} });
   }
-  function move(d) { var as = list.querySelectorAll('a'); if (!as.length) return; sel = (sel + d + as.length) % as.length; [].forEach.call(as, function (a, i) { a.classList.toggle('on', i === sel); }); as[sel].scrollIntoView({ block: 'nearest' }); }
+  function move(d) { var as = list.querySelectorAll('a:not(.fd-wn)'); if (!as.length) return; sel = (sel + d + as.length) % as.length; [].forEach.call(as, function (a, i) { a.classList.toggle('on', i === sel); }); as[sel].scrollIntoView({ block: 'nearest' }); }
   function go() {
-    var as = list.querySelectorAll('a'); var q = inp.value.trim();
+    var as = list.querySelectorAll('a:not(.fd-wn)'); var q = inp.value.trim();
     if (sel >= 0 && as[sel]) { location.href = as[sel].href; return; }
     if (rows.length && (rows[0].kind === 'work' || rows[0].kind === 'artist') && as[0]) { location.href = as[0].href; return; }
     if (q) location.href = '/wander?q=' + encodeURIComponent(q);
   }
   function workRow(w) { return '<a class="fd-w" href="' + esc(hrefOf(w)) + '" role="option"><img src="' + esc(w.img) + '" alt="" loading="lazy"><span><b>' + esc(w.title) + '</b><small>' + esc(w.maker) + (w.place ? ' · ' + esc(w.place) : '') + (w.year ? ' · ' + esc(w.year) : '') + '</small></span><i>' + (IC.next || '') + '</i></a>'; }
-  function wayRow(x, k) { return '<a class="fd-w fd-way" href="' + esc(hrefOf(x)) + '" role="option">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy">' : '<span class="fd-blank"></span>') + '<span><b>' + esc(x.name) + '</b><small>' + [k, x.by ? esc(x.by) : '', x.n ? x.n + ' work' + (x.n === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') + '</small></span><i>' + (IC.next || '') + '</i></a>'; }
+  // (#248) A name goes to the page: a maker's, an artist's or a museum's row opens their page wherever Find is open,
+  // and keeps a small second control into their Wander. Every other row opens as before.
+  function named(x) { return (x.kind === 'maker' || x.kind === 'artist' || x.kind === 'museum') && x.stroll && x.stroll !== x.href; }
+  function wayRow(x, k) { if (named(x)) return '<div class="fd-wr">' + wayA(x, k, x.href) + '<a class="fd-wn" href="' + esc(x.stroll) + '" aria-label="Wander ' + esc(x.name) + '" title="Wander ' + esc(x.name) + '">' + (IC.wave || '') + '<span>Wander</span></a></div>'; return wayA(x, k, hrefOf(x)); }
+  function wayA(x, k, href) { return '<a class="fd-w fd-way" href="' + esc(href) + '" role="option">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy">' : '<span class="fd-blank"></span>') + '<span><b>' + esc(x.name) + '</b><small>' + [k, x.by ? esc(x.by) : '', x.n ? x.n + ' work' + (x.n === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') + '</small></span><i>' + (IC.next || '') + '</i></a>'; }
   function chips(k, items) { if (!items || !items.length) return ''; return '<p class="fd-k">' + k + '</p><div class="fd-chips">' + items.map(function (x) { return '<a href="' + esc(x.href) + '">' + esc(x.name) + '<i>' + x.n + '</i></a>'; }).join('') + '</div>'; }
   function render(d) {
     sel = -1; rows = [];
     if (!d.q) {
       var b = d.before || {}; var h = '';
-      if (b.museums && b.museums.length) { h += '<p class="fd-k">Museums</p>' + b.museums.map(function (x) { return wayRow(x, ''); }).join(''); rows = rows.concat(b.museums); } // (#238) the museums first, each to its own Wander
+      if (b.museums && b.museums.length) { h += '<p class="fd-k">Museums</p>' + b.museums.map(function (x) { return wayRow(x, ''); }).join(''); rows = rows.concat(b.museums); } // (#238) the museums first; (#248) the name to the museum's page, its Wander beside it
       if (b.lately && b.lately.length) { h += '<p class="fd-k">Where you stood lately</p>' + b.lately.map(workRow).join(''); rows = rows.concat(b.lately); }
       if (b.yours && b.yours.length) { h += '<p class="fd-k">Yours</p>' + b.yours.map(workRow).join(''); rows = rows.concat(b.yours); }
       h += chips('Artists of the hall', b.artists) + chips('Movements', b.movements) + chips('Mediums', b.kinds) + chips('In time', b.decades) + chips('Places', b.places) + chips('Makers', b.makers) + chips('Rooms', b.rooms);

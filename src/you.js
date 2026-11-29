@@ -8,7 +8,7 @@
 // answer as before; this is the front of them.
 
 const I = require('./icons');
-const KINDS = [['collected', 'Collected'], ['reading', 'Reading'], ['walls', 'Walls'], ['albums', 'Albums'], ['work', 'My work']];
+const KINDS = [['collected', 'Collected'], ['reading', 'Reading'], ['walls', 'Walls'], ['folders', 'Folders'], ['albums', 'Albums'], ['work', 'My work']];
 
 function mountYou({ db, V, app }) {
   const { esc, money } = V;
@@ -18,7 +18,7 @@ function mountYou({ db, V, app }) {
 
   // Everything this person has, as tiles of one shape: { k, href, img, title, line, round }.
   function library(b, m, col, hand) {
-    const out = { collected: [], reading: [], walls: [], albums: [], work: [] };
+    const out = { collected: [], reading: [], walls: [], folders: [], albums: [], work: [] };
     for (const i of col.items) out.collected.push({ id: i.id, ref: i.ref || null, numbered: !!i.collector_no, active: i.status === 'active', href: i.ref ? `/yours/p/${i.ref}` : `/w/${i.slug}`, img: `/img/${i.slug}/screen`, slug: i.slug, title: i.title, at: i.starts_at, maker: i.maker, line: `${i.collector_no ? `No. ${i.collector_no}${i.edition_size ? ` of ${i.edition_size}` : ''} · ` : ''}${i.maker}${i.status === 'expired' ? ' · ended' : ''}`,
       menu: i.ref && i.status === 'active' && i.use_kind === 'print' ? [['Open it', `/yours/p/${i.ref}`], ['On your TV', '/frame'], ['Wander from here', `/wander?in=mine&at=${i.slug}`], ['The papers', `/c/${i.ref}`], ['Pass it on', '/yours?tab=files#send']] /* (#224) a bought print: no file to print from */ : i.ref && i.status === 'active' ? [['Open it', `/yours/p/${i.ref}`], ['Print it', `/yours/p/${i.ref}#print`], ['Print on Instax', `/yours/p/${i.ref}/instax?film=mini`, 'download'], ['As a background', `/w/${i.slug}#backgrounds`], ['Post that it is yours', `/w/${i.slug}/placard.jpg?ref=${encodeURIComponent(i.ref)}&dl=1`, 'download'], ['On your TV', '/frame'], ['Wander from here', `/wander?in=mine&at=${i.slug}`], ['The papers', `/c/${i.ref}`], ['Pass it on', '/yours?tab=files#send']] : null });
     for (const r of q(`SELECT r.status, r.chapter, r.chapters, r.pct, t.slug, t.title, t.author FROM reading_list r JOIN texts t ON t.id=r.text_id WHERE r.buyer_id=? AND t.public=1 ORDER BY CASE r.status WHEN 'reading' THEN 0 WHEN 'want' THEN 1 ELSE 2 END, r.updated_at DESC LIMIT 200`, b.id))
@@ -27,6 +27,8 @@ function mountYou({ db, V, app }) {
     if (cp && cp.n) out.reading.push({ href: '/yours/commonplace', img: null, title: 'Your commonplace book', line: `${cp.n} passage${cp.n === 1 ? '' : 's'} kept`, plain: '❦' });
     for (const h of q(`SELECT h.id, h.slug, h.title, h.public, (SELECT COUNT(*) FROM hang_works x WHERE x.hang_id=h.id) n, (SELECT w.slug FROM hang_works x JOIN works w ON w.id=x.work_id WHERE x.hang_id=h.id ORDER BY x.pos LIMIT 1) first FROM hangs h WHERE h.buyer_id=? ORDER BY h.id DESC LIMIT 100`, b.id))
       out.walls.push({ href: `/g/${b.code}/hang/${h.slug}`, img: h.first ? `/img/${h.first}/screen` : null, title: h.title, line: `${h.n} work${h.n === 1 ? '' : 's'} · ${h.public ? 'on view' : 'private'}`, plain: h.first ? null : '+' });
+    // (#250) Folders: a name for some of what was saved; theirs alone. The cover is the last work put in.
+    if (app.locals.folders) for (const f of app.locals.folders.mine(b)) out.folders.push({ href: `/yours/folder/${f.id}`, img: f.first ? `/img/${f.first}/screen` : null, title: f.name, line: `${app.locals.folders.count(Number(f.n))} · private`, plain: f.first ? null : '+' });
     const mail = String(b.email || '').toLowerCase();
     const albums = new Map();
     if (mail) for (const d of q(`SELECT d.token, d.title, m.name AS maker, (SELECT w.slug FROM delivery_works x JOIN works w ON w.id=x.work_id WHERE x.delivery_id=d.id ORDER BY w.taken_at IS NULL, w.taken_at, x.pos LIMIT 1) first, (SELECT COUNT(*) FROM delivery_works x WHERE x.delivery_id=d.id) n FROM deliveries d JOIN makers m ON m.id=d.maker_id WHERE lower(d.client_email)=? AND d.status='open' ORDER BY d.id DESC LIMIT 60`, mail))
@@ -85,6 +87,7 @@ function mountYou({ db, V, app }) {
       collected: `<a href="/wander?in=mine">Wander them</a><a href="/yours?tab=gallery">Show it</a><a href="/yours?tab=files">Papers and licences</a>${b.public ? `<a href="/g/${esc(b.code)}">Your public gallery</a>` : ''}`,
       reading: `<a href="/yours/reading">Your reading</a><a href="/library">The Library</a>`,
       walls: `<a href="/yours?tab=hangs">Make a wall</a>`,
+      folders: '<span class="yu-hint">Private to you. In Wander, hold Save to put a work in a folder.</span>',
       albums: '',
       work: `<a href="/account">Your studio</a><a href="/account/table">The Library</a><a href="/account/upload">Add work</a>`,
     }[x] || '');

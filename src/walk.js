@@ -29,14 +29,20 @@ function mountWalk(app, { db, V, SERIES }) {
     stood: () => ({ label: 'Longest stood before', href: '/look#stood', works: sel(`JOIN (SELECT work_id, SUM(seconds) s FROM stood GROUP BY work_id) st ON st.work_id=w.id WHERE ${SAFE} ORDER BY st.s DESC, w.id DESC LIMIT 120`) }),
     living: () => ({ label: 'Living makers', href: '/collection', works: sel(`JOIN makers m ON m.id=w.maker_id WHERE ${SAFE} AND COALESCE(m.kind,'maker') IN ('maker','estate') AND (w.curated=1 OR w.stars>=4) ${ORD} LIMIT 200`) }),
   };
-  function list(key) {
+  const hangSet = k => { const h = db.prepare('SELECT h.*, b.code FROM hangs h JOIN buyers b ON b.id=h.buyer_id WHERE h.slug=?').get(k); return h ? { label: h.title, href: `/g/${h.code}/hang/${h.slug}`, works: sel(`JOIN hang_works hw ON hw.work_id=w.id WHERE hw.hang_id=? AND w.status='held' ORDER BY hw.pos, w.id`, h.id) } : null; };
+  function list(key, req) {
+    // (#250) A person's folder is theirs alone: asked for with the request, answered only to its owner, never kept here.
+    if (/^folder:/.test(String(key || ''))) return req && app.locals.folders ? app.locals.folders.set(req, String(key).slice(7)) : null;
+    // (#250) A wall not opened to the street (what Save keeps is one: "From my wandering") answers only to its owner,
+    // and is not kept here; it answered to anyone who had its address in Wander until now. An open wall is as it was.
+    if (/^hang:/.test(String(key || ''))) { const h0 = db.prepare('SELECT id, public FROM hangs WHERE slug=?').get(String(key).slice(5)); if (h0 && !Number(h0.public)) return req && app.locals.hangs && app.locals.hangs.own(req, h0.id) ? hangSet(String(key).slice(5)) : null; }
     const hit = cache.get(key); if (hit && Date.now() - hit.at < TTL) return hit.v;
     let v = null; const [kind, ...rest] = String(key || '').split(':'); const k = rest.join(':');
     try {
       if (kind === 'collection') v = { label: 'The collection', href: '/collection', works: RG.byRegard(db, sel(`WHERE w.status='held'${app.locals.museums ? app.locals.museums.hallSql('w') : ''} ${ORD}`)) };
       else if (kind === 'maker') { const m = db.prepare('SELECT * FROM makers WHERE handle=?').get(k) || [...db.prepare('SELECT * FROM makers').all()].find(x => V.makerSlug(x) === k); if (m) v = { label: `${m.name}'s archive`, href: `/m/${V.makerSlug(m)}`, works: RG.byRegard(db, sel(`WHERE w.maker_id=? AND w.status='held' ${ORD}`, m.id)) }; }
       else if (kind === 'gallery') { const b = db.prepare('SELECT * FROM buyers WHERE code=?').get(k); if (b) v = { label: `${b.name ? b.name + "'s" : 'a'} gallery`, href: `/g/${b.code}`, works: sel(`JOIN licenses l ON l.work_id=w.id AND l.buyer_id=? AND l.status='active' WHERE w.status='held' GROUP BY w.id ORDER BY MIN(l.gallery_pos) IS NULL, MIN(l.gallery_pos), MIN(l.collector_no) IS NULL, MIN(l.collector_no), MIN(l.starts_at)`, b.id) }; }
-      else if (kind === 'hang') { const h = db.prepare('SELECT h.*, b.code FROM hangs h JOIN buyers b ON b.id=h.buyer_id WHERE h.slug=?').get(k); if (h) v = { label: h.title, href: `/g/${h.code}/hang/${h.slug}`, works: sel(`JOIN hang_works hw ON hw.work_id=w.id WHERE hw.hang_id=? AND w.status='held' ORDER BY hw.pos, w.id`, h.id) }; }
+      else if (kind === 'hang') v = hangSet(k);
       else if (kind === 'series') { const s = (SERIES || []).find(x => x.slug === k); if (s) { const slugs = s.chapters.flatMap(c => c.works); const rows = sel(`WHERE w.slug IN (${slugs.map(() => '?').join(',')}) AND w.status='held'`, ...slugs); const by = new Map(rows.map(r => [r.slug, r])); v = { label: s.title, href: `/series/${s.slug}`, works: slugs.map(x => by.get(x)).filter(Boolean) }; } }
       // Discover's sets (5 Nov): a year, a decade, a place, a movement, a medium, an artist; what arrived, what is open,
       // what held people longest. Each is a Wander in that set, with the way back to Discover. Mature work never.
@@ -49,7 +55,7 @@ function mountWalk(app, { db, V, SERIES }) {
   const brief = w => (w ? { slug: w.slug, title: w.title, href: `/w/${w.slug}`, thumb: `/img/${w.slug}/thumb`, screen: `/img/${w.slug}/screen` } : null);
   function walk(req, slug) {
     const key = ctxOf(req); if (!key) return null;
-    const v = list(key); if (!v || !v.works.length) return null;
+    const v = list(key, req); if (!v || !v.works.length) return null;
     const i = v.works.findIndex(w => w.slug === slug); if (i < 0) return null;
     const n = v.works.length;
     return { key, label: v.label, href: v.href, i: i + 1, n, prev: brief(v.works[(i - 1 + n) % n]), next: brief(v.works[(i + 1) % n]), wrap: n > 1 };

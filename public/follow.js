@@ -11,7 +11,7 @@
       b.addEventListener('click', function () {
         var body = new URLSearchParams({ k: b.dataset.follow, back: location.pathname + location.search });
         fetch('/follow', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: body })
-          .then(function (r) { return r.json(); }).then(function (j) { if (j.go) { location.href = j.go; return; } if (j.ok) { paint(b, j.on); if (navigator.vibrate) navigator.vibrate(8); } });
+          .then(function (r) { return r.json(); }).then(function (j) { if (j.go) { location.href = j.go; return; } if (j.ok) { [].forEach.call(document.querySelectorAll('[data-follow]'), function (o) { if (o.dataset.follow === b.dataset.follow) paint(o, j.on); }); /* (#248) a page may carry its Follow twice: both say the same */ if (navigator.vibrate) navigator.vibrate(8); } });
       });
     });
   }

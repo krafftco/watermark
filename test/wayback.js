@@ -204,6 +204,8 @@ const OWN = sel => `(() => { const b = document.querySelector(${JSON.stringify(s
         await page.keyboard.press('ArrowLeft'); await page.waitForURL(/paul-cezanne/, { timeout: 4000 }).catch(() => {});
         ok(/\/art\/paul-cezanne$/.test(page.url()), `${tag}: ← goes to the previous artist`);
         if (dev.hasTouch) { await Promise.all([page.waitForURL(/mary-cassatt/, { timeout: 4000 }).catch(() => {}), page.tap('[data-apw-keys] [data-apw="prev"]')]); ok(/mary-cassatt/.test(page.url()), `${tag}: a tap on previous goes there`); }
+        // (#248) On a phone the page opens on its grid; the find field is under About.
+        if (await page.locator('[data-pgrid-tab="about"]:visible').count()) { await page.click('[data-pgrid-tab="about"]'); await page.waitForTimeout(150); }
         const was = page.url(); await page.focus('.apl-find input'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
         ok(page.url() === was, `${tag}: arrows in the find field stay in the field`);
         await page.close();

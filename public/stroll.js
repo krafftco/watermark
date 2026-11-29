@@ -1,5 +1,5 @@
-/* The stroll: one photograph at a time, edge to edge, a swipe to the next; endless, never the same twice. Double-tap zooms in; the hat is on the rail. Old line: Double-tap tips
-   your hat. The rail acts in place. Standing is told to the house when you move on. The next three load while you look. */
+/* The stroll: one photograph at a time, edge to edge, a swipe to the next; endless, never the same twice. A double-tap tips
+   your hat (#248), as the Hat on the rail does; a pinch opens Study at the picture, where zoom lives. The rail acts in place. Standing is told to the house when you move on. The next three load while you look. */
 (function () {
   var root = document.querySelector('[data-stroll]'); if (!root) return;
   var scroller = root.querySelector('[data-st-scroll]'), S = window.__WM_STROLL || { items: [] }, q = S.q || '', maker = S.maker || '', guideOn = false;
@@ -129,7 +129,7 @@
     document.addEventListener('keydown', function (e) {
       var tn = e.target && e.target.tagName, typing = tn === 'INPUT' || tn === 'TEXTAREA';
       if (alSheet && !alSheet.hidden) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); alClose(); } else if (!typing && /^(Arrow\w+|PageUp|PageDown| |[jkhsgclJKHSGCL])$/.test(e.key)) e.stopImmediatePropagation(); return; }
-      if (e.key === 'Escape' && !typing && !held && !(Z && Z.on) && !sideOpen && !(sheet && !sheet.hidden)) { e.preventDefault(); e.stopImmediatePropagation(); location.href = alBack(cur); }
+      if (e.key === 'Escape' && !typing && !held && !sideOpen && !(sheet && !sheet.hidden)) { e.preventDefault(); e.stopImmediatePropagation(); location.href = alBack(cur); }
     }, true);
   }
   // Full screen where the browser can (31 Oct, Will: "make sure it works full screen in Chrome"): a button in the bar
@@ -170,12 +170,12 @@
     }
     el.className = 'st-i'; el.setAttribute('data-slug', w.slug);
     el.innerHTML = '<img class="st-im" src="' + esc(w.img) + '" alt="' + esc(w.title) + '" draggable="false" decoding="async" loading="lazy"' + (w.width && w.height ? ' width="' + w.width + '" height="' + w.height + '"' : '') + '>'
-      + '<div class="st-plate"><a class="st-by" href="' + (w.artist ? esc(w.artist.href) + '"' : '/wander?maker=' + esc(w.makerSlug) + '&at=' + esc(w.slug) + '" data-st-maker') + '>' + esc(w.maker) + '</a>' + (w.life && (w.life.years || w.life.atWork || w.life.verified) ? '<span class="st-life">' + (w.life.years ? '<i>' + esc(w.life.years) + '</i>' : '') + (w.life.atWork ? '<b class="lfl-w" title="Put up new work in the last month">at work</b>' : '') + (w.life.verified ? '<b class="lfl-v" title="A real person, checked">Verified</b>' : '') + '</span>' : '') + '<a class="st-t" href="/m/' + esc(w.makerSlug) + '/' + esc(w.slug) + '?from=wander">' + esc(w.title) + '</a><span class="st-k">' + (w.place ? '<a href="/wander?q=' + encodeURIComponent(w.place) + '">' + esc(w.place) + '</a>' : '') + (w.place && w.year ? ' · ' : '') + esc(w.year || '') + '</span><a class="st-tog" href="/m/' + esc(w.makerSlug) + '/' + esc(w.slug) + '?from=wander" title="Watermark: the asset under the picture; its number, its terms, its papers, the licence to use it"><b>' + (ic.wave || '') + 'Wander</b><span>' + (ic.eye || '') + 'Watermark</span></a></div>'
+      + '<div class="st-plate"><a class="st-by" href="' + (w.artist ? esc(w.artist.href) : '/m/' + esc(w.makerSlug)) + '">' + esc(w.maker) + '</a>' + (w.life && (w.life.years || w.life.atWork || w.life.verified) ? '<span class="st-life">' + (w.life.years ? '<i>' + esc(w.life.years) + '</i>' : '') + (w.life.atWork ? '<b class="lfl-w" title="Put up new work in the last month">at work</b>' : '') + (w.life.verified ? '<b class="lfl-v" title="A real person, checked">Verified</b>' : '') + '</span>' : '') + '<a class="st-t" href="/m/' + esc(w.makerSlug) + '/' + esc(w.slug) + '?from=wander">' + esc(w.title) + '</a><span class="st-k">' + (w.place ? '<a href="/wander?q=' + encodeURIComponent(w.place) + '">' + esc(w.place) + '</a>' : '') + (w.place && w.year ? ' · ' : '') + esc(w.year || '') + '</span><a class="st-tog" href="/m/' + esc(w.makerSlug) + '/' + esc(w.slug) + '?from=wander" title="Watermark: the asset under the picture; its number, its terms, its papers, the licence to use it"><b>' + (ic.wave || '') + 'Wander</b><span>' + (ic.eye || '') + 'Watermark</span></a></div>'
       + '<button type="button" class="st-eye" data-st-about="record" aria-label="The Watermark: the asset, its number, its terms">' + (ic.eye || '') + '</button>'
       + '<nav class="st-rail" aria-label="Acts">'
       + '<button type="button" class="st-b" data-st-hat aria-pressed="' + (w.hat && w.hat.mine ? 'true' : 'false') + '" title="Hat: a nod, I saw it. Free, as many as you like.">' + ic.hat + '<span data-st-hat-n>Hat</span></button>'
       + '<button type="button" class="st-b st-bv" data-st-bravo aria-pressed="' + (w.bravo && w.bravo.mine ? 'true' : 'false') + '" title="Bravo: it floored me. Three a month.">' + (ic.bravo || '') + '<span>Bravo</span></button>'
-      + '<button type="button" class="st-b" data-st-hang title="Save it to a wall of yours, like a pin. Find it again in Yours.">' + ic.hang + '<span>Save</span></button>'
+      + '<button type="button" class="st-b" data-st-hang title="Save it to a wall of yours, like a pin. Find it again in Yours. Hold to choose a folder.">' + ic.hang + '<span>Save</span></button>'
       + '<button type="button" class="st-b" data-st-share title="Send it to someone. It opens for them on its own, with your name and a line from you.">' + ic.share + '<span>Send</span></button>'
       + '<a class="st-b st-study" data-st-easel href="/easel/' + esc(w.slug) + '?back=' + encodeURIComponent('/wander?' + (set && /^(delivery|album):/.test(set.key || '') ? 'in=' + encodeURIComponent(set.key) + '&' : '') + 'at=' + w.slug) + (set && /^(delivery|album):/.test(set.key || '') && set.via ? '&token=' + encodeURIComponent(set.via) : '') + '" title="Study it: the work large on the easel, with values, notan, squint, a grid and a timer.">' + (ic.easel || '') + '<span>Study</span></a>'
       + '<button type="button" class="st-b st-moreb" data-st-more aria-expanded="false" aria-label="More">' + (ic.more || '') + '<span>More</span></button>'
@@ -267,7 +267,6 @@
       if (!e.isIntersecting || e.intersectionRatio < 0.6) return;
       var slug = e.target.getAttribute('data-slug'); if (slug === cur) return;
       if (cur) stood(cur, Math.round((Date.now() - since) / 1000));
-      if (Z.on) zEnd(false);
       cur = slug; since = Date.now();
       var i = order.indexOf(slug); prefetch(i); if (i >= order.length - 6) more();
       try { if (OPEN) sessionStorage.setItem('wm_open', slug); else sessionStorage.removeItem('wm_open'); } catch (x) {}
@@ -293,6 +292,8 @@
       if (!j || !j.ok) return; w.hat = { n: j.n, mine: !!j.mine }; b.setAttribute('aria-pressed', j.mine ? 'true' : 'false'); // no numbers on the wall
     }).catch(function () {});
   }
+  // (#248) The Hat given on the picture: the flourish rises where the finger fell (the middle, from the H key).
+  function hatAt(w, x, y) { var f = w.el.querySelector('.st-hat-fly'); if (f) { var r = w.el.getBoundingClientRect(); f.style.left = x == null ? '' : Math.round(x - r.left) + 'px'; f.style.top = y == null ? '' : Math.round(y - r.top) + 'px'; } hat(w, true); }
   // Bravo: the standing ovation, a few a month. Gold flecks from the button, the phone answers, the maker is told.
   function bravo(w, b) {
     hatOrBravoTold();
@@ -314,10 +315,90 @@
       if (j.on) say(j.left ? 'Bravo. The maker is told. ' + j.left + ' left this month.' : 'Bravo. The maker is told. Your last this month.');
     }).catch(function () { b.setAttribute('aria-pressed', was ? 'true' : 'false'); });
   }
+  // Save (#250): one press saves, as it did (the work goes on the wall "From my wandering"). The confirmation that
+  // follows can be pressed, and so can Save again while it shows, and Save can be held: each opens the person's
+  // folders for this work, with a place to name a new one. The sheet hangs on `body`, above the house's tab bar.
+  var fldSheet = null, fldW = null, fldHeld = false, fldT = null, fldUp = '', fldAt = 0, fldLift = 0;
+  function fldOffer(w) {
+    var first = false; try { first = !localStorage.getItem('wm_save_told'); localStorage.setItem('wm_save_told', '1'); } catch (x) { /* private mode */ }
+    say(first ? 'Saved. Find it again in Yours, any time.' : 'Saved.', 6000);
+    if (toast.textContent.indexOf('Saved.') !== 0) return; // another word is holding the line
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'st-fldgo'; b.textContent = 'Add to a folder';
+    b.addEventListener('click', function (e) { e.stopPropagation(); fldOpen(w); });
+    toast.appendChild(document.createTextNode(' ')); toast.appendChild(b); fldUp = w.slug;
+    setTimeout(function () { if (fldUp === w.slug) fldUp = ''; }, 6000);
+  }
   function hang(w) {
     fetch('/hang/add', { method: 'post', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: 'work=' + encodeURIComponent(w.slug) + '&hang=wander&title=From+my+wandering&json=1' })
-      .then(function (r) { return r.json(); }).then(function (j) { say(j && j.ok ? 'Hung on your wall.' : 'Sign in to hang it.'); }).catch(function () { say('Could not hang it just now.'); });
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) fldOffer(w); else say('Could not save it just now.'); }).catch(function () { say('Could not save it just now.'); });
   }
+  function fldSay(m) { var p = fldSheet && fldSheet.querySelector('[data-st-fldmsg]'); if (p) p.textContent = m || ''; }
+  function fldDraw(list, focusId) {
+    var box = fldSheet.querySelector('[data-st-fldl]'); if (!box) return; var h = '';
+    for (var k = 0; k < list.length; k++) { var f = list[k]; h += '<button type="button" class="st-alo2 st-fldo" data-st-fld="' + f.id + '" aria-pressed="' + (f.has ? 'true' : 'false') + '"><b>' + esc(f.name) + '</b><i>' + f.n + (f.n === 1 ? ' work' : ' works') + (f.has ? ' · this one is in it' : '') + '</i></button>'; }
+    box.innerHTML = h || '<p class="st-fldnone">No folders yet. Name one below.</p>';
+    var to = focusId ? box.querySelector('[data-st-fld="' + focusId + '"]') : null; if (to) try { to.focus({ preventScroll: true }); } catch (e) { /* */ }
+  }
+  function fldPost(url, body, then) {
+    fetch(url, { method: 'post', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: body + '&json=1' })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) then(j); else fldSay(j && j.why === 'many' ? 'That is as many folders as one person can keep here.' : j && j.why === 'full' ? 'That folder is full.' : j && j.why === 'name' ? 'Give it a name.' : 'Could not do that just now.'); })
+      .catch(function () { fldSay('Could not do that just now.'); });
+  }
+  function fldOpen(w) {
+    var x = (root.querySelector('template[data-ic="close"]') || {}).innerHTML || '×';
+    if (!fldSheet) {
+      fldSheet = document.createElement('div'); fldSheet.className = 'st-sheet st-als st-flds'; fldSheet.hidden = true; document.body.appendChild(fldSheet);
+      fldSheet.addEventListener('click', function (e) {
+        if (Date.now() - fldAt < 700) return; // the finger that held Save open lifts over the sheet (its × sits under Save on a phone): not a press on it
+        if (e.target === fldSheet) return fldClose();
+        if (e.target.closest && e.target.closest('[data-st-fldx]')) return fldClose();
+        var o = e.target.closest && e.target.closest('[data-st-fld]'); if (!o || !fldW) return;
+        var id = o.getAttribute('data-st-fld'), was = o.getAttribute('aria-pressed') === 'true', name = (o.querySelector('b') || {}).textContent || 'the folder';
+        if (was) fldPost('/yours/folder/' + id + '/take', 'work=' + encodeURIComponent(fldW.slug), function (j) { fldDraw(j.folders || [], id); fldSay('Taken out of ' + name + '. It stays saved.'); });
+        else fldPost('/yours/folders/add', 'work=' + encodeURIComponent(fldW.slug) + '&folder=' + id, function (j) { fldDraw(j.folders || [], id); fldSay('Added to ' + name + '.'); });
+      });
+      fldSheet.addEventListener('submit', function (e) {
+        e.preventDefault(); if (!fldW) return; var inp = fldSheet.querySelector('[data-st-fldname]'), name = (inp.value || '').replace(/\s+/g, ' ').trim(); if (!name) { fldSay('Give it a name.'); inp.focus(); return; }
+        fldPost('/yours/folders/add', 'work=' + encodeURIComponent(fldW.slug) + '&name=' + encodeURIComponent(name), function (j) { inp.value = ''; fldDraw(j.folders || [], j.folder && j.folder.id); fldSay('Added to ' + ((j.folder && j.folder.name) || name) + '.'); });
+      });
+      // The sheet is a dialog: Escape closes it, Tab stays inside it, and the wall's keys do not move under it.
+      document.addEventListener('keydown', function (e) {
+        if (!fldSheet || fldSheet.hidden) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); fldClose(); return; }
+        if (e.key === 'Tab') { var f = fldSheet.querySelectorAll('button, input, a[href]'); if (f.length) { var a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } else if (!fldSheet.contains(document.activeElement)) { e.preventDefault(); a.focus(); } } return; }
+        e.stopImmediatePropagation();
+      }, true);
+    }
+    fldW = w; fldUp = ''; fldAt = 0;
+    fldSheet.innerHTML = '<div class="st-scard st-alc st-fldc" role="dialog" aria-modal="true" aria-label="Add to a folder"><button type="button" class="st-gx" data-st-fldx aria-label="Close">' + x + '</button>'
+      + '<p class="k">Private to you</p><h2 class="st-alt">Add to a folder</h2>'
+      + '<div class="st-fldl" data-st-fldl><p class="st-fldnone">One moment.</p></div>'
+      + '<form class="st-fldn" data-st-fldn><label for="st-fldname">New folder</label><div><input id="st-fldname" data-st-fldname name="name" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="A name"><button type="submit">Add</button></div></form>'
+      + '<p class="st-fldmsg" data-st-fldmsg role="status"></p>'
+      + '<a class="st-alback" href="/yours?k=folders">Your folders, in You</a></div>';
+    fldSheet.hidden = false; root.classList.add('st-sheet-on'); clearTimeout(stillT); root.classList.remove('st-still', 'st-arr');
+    try { fldSheet.querySelector('[data-st-fldx]').focus({ preventScroll: true }); } catch (e) { /* */ }
+    fetch('/api/folders?work=' + encodeURIComponent(w.slug), { headers: { accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) { if (fldW !== w) return; var l = (j && j.folders) || []; fldDraw(l); if (!l.length) try { fldSheet.querySelector('[data-st-fldname]').focus({ preventScroll: true }); } catch (e) { /* */ } }).catch(function () { fldDraw([]); });
+  }
+  function fldClose() {
+    if (!fldSheet || fldSheet.hidden) return; fldSheet.hidden = true; root.classList.remove('st-sheet-on'); quiet();
+    var it = fldW && root.querySelector('.st-i[data-slug="' + (window.CSS && CSS.escape ? CSS.escape(fldW.slug) : fldW.slug) + '"] [data-st-hang]'); if (it) try { it.focus({ preventScroll: true }); } catch (e) { /* */ }
+  }
+  // Held: half a second on Save opens the folders, and the press that ends the hold saves nothing by itself.
+  // (28 Nov) The browser has a long press of its own at about the same half second: it can cancel the pointer before
+  // this timer, and the folders never opened (next's walk, one run in two). So: the timer is a little shorter; a cancelled
+  // pointer does not stop it (only a lift or a real move does); and the browser's own long press (contextmenu) opens the
+  // folders itself.
+  var fldX = 0, fldY = 0, fldFor = null;
+  function fldHold(w) { if (fldHeld) return; fldHeld = true; clearTimeout(fldT); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* */ } fldOpen(w); fldAt = Date.now(); }
+  root.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest && e.target.closest('[data-st-hang]'); if (!b) return; var it = b.closest('.st-i'), w = it && items[it.getAttribute('data-slug')]; if (!w) return;
+    fldHeld = false; fldFor = w; fldX = e.clientX; fldY = e.clientY; clearTimeout(fldT); fldT = setTimeout(function () { fldHold(w); }, 450);
+  });
+  root.addEventListener('pointermove', function (e) { if (fldFor && !fldHeld && (Math.abs(e.clientX - fldX) > 12 || Math.abs(e.clientY - fldY) > 12)) { clearTimeout(fldT); fldFor = null; } }, true);
+  ['pointerup', 'pointerleave'].forEach(function (t) { root.addEventListener(t, function () { clearTimeout(fldT); fldFor = null; if (fldHeld) { fldHeld = false; fldLift = Date.now(); } }, true); });
+  root.addEventListener('pointercancel', function () { if (fldHeld) { fldHeld = false; fldLift = Date.now(); } }, true);
+  root.addEventListener('contextmenu', function (e) { var b = e.target.closest && e.target.closest('[data-st-hang]'); if (!b) return; e.preventDefault(); var it = b.closest('.st-i'), w = it && items[it.getAttribute('data-slug')]; if (w && !fldHeld && !(Date.now() - fldAt < 800)) fldHold(w); });
   function checkout(w) { var f = document.createElement('form'); f.method = 'post'; f.action = w.collect.url + '?back=' + encodeURIComponent('/wander?at=' + w.slug); f.innerHTML = '<input type="hidden" name="use" value="social">'; document.body.appendChild(f); f.submit(); }
   function buy(w, b) {
     if (!w.collect) return;
@@ -385,7 +466,7 @@
     e.preventDefault();
     if (b.hasAttribute('data-st-hat')) hat(w, false);
     else if (b.hasAttribute('data-st-bravo')) bravo(w, b);
-    else if (b.hasAttribute('data-st-hang')) hang(w);
+    else if (b.hasAttribute('data-st-hang')) { if (Date.now() - fldLift < 400) fldLift = 0; else if (fldUp === w.slug) fldOpen(w); else hang(w); }
     else if (b.hasAttribute('data-st-buy')) buy(w, b);
     else if (b.hasAttribute('data-st-guide')) guide(w);
     else if (b.hasAttribute('data-st-card')) card(w);
@@ -393,17 +474,16 @@
     else if (b.hasAttribute('data-st-keep')) keepBook(w, b);
     else if (b.hasAttribute('data-st-cp')) keepPassage(w, b);
   });
-  // The first Save explains itself once (24 Oct: the buttons must get people to do things; each says what it gets you).
-  root.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-st-hang]'); if (!b) return; try { if (localStorage.getItem('wm_save_told')) return; localStorage.setItem('wm_save_told', '1'); } catch (x) { return; } setTimeout(function () { say('Saved to a wall of yours. Find it again in Yours, any time.', 3600); }, 900); });
-  // A tap rests or calls the chrome; a double-tap zooms in on the spot, as in every photo app (24 Oct, Will: zooming
-  // was not happening; the double-tap had been the hat, so a pinch's two lifts read as one). The hat is on the rail.
+  // The first Save explains itself once (24 Oct), in the confirmation itself since #250 (fldOffer).
+  // A tap rests or calls the chrome; a double-tap is the Hat (#248; Will, 28 Nov: "a double-tap is the heart"; "the Hat
+  // matters as a measure, so the double-tap is the Hat"): the same act as the rail's, with its flourish where the finger
+  // fell; it never takes a hat back, and it never zooms. A mouse's double-click is the same.
   var lastTap = 0, tapT = null, tapX = 0, tapY = 0;
   scroller.addEventListener('pointerup', function (e) {
-    if (e.pointerType === 'touch' && Date.now() - Z.at < 400) return; // the end of a pinch or a pan is not a tap
-    if (Z.dragged && Date.now() - Z.dragged < 300) return; // the end of a drag with the mouse is not a click
+    if (e.pointerType === 'touch' && Date.now() - pinchAt < 400) return; // the end of a pinch is not a tap
     if (e.target.closest('button, a')) return; var it = e.target.closest('.st-i'); if (!it) return;
     var now = Date.now();
-    if (now - lastTap < 320 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 40) { clearTimeout(tapT); lastTap = 0; zTap(it, e.clientX, e.clientY); return; }
+    if (now - lastTap < 320 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 40) { clearTimeout(tapT); lastTap = 0; var hw = items[it.getAttribute('data-slug')]; if (hw && hw.el.querySelector('[data-st-hat]')) hatAt(hw, e.clientX, e.clientY); return; }
     lastTap = now; tapX = e.clientX; tapY = e.clientY; tapT = setTimeout(function () {
       // On a phone the picture leads: a tap calls the plate and the acts for a few seconds; a tap while they show sends them away.
       if (TOUCH) { if (root.classList.contains('st-still') || root.classList.contains('st-arr')) { root.classList.remove('st-arr'); quiet(TAP); } else { clearTimeout(stillT); root.classList.add('st-still'); } return; }
@@ -421,7 +501,7 @@
     if (e.key === 'ArrowDown' || e.key === 'j' || e.key === ' ') { e.preventDefault(); scroller.scrollBy({ top: h, behavior: 'smooth' }); }
     else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); scroller.scrollBy({ top: -h, behavior: 'smooth' }); }
     else if (e.key === 'Escape') { if (!sheet.hidden) stopGuide(); else location.href = '/collection'; }
-    else if (w && (e.key === 'h' || e.key === 'H')) hat(w, true);
+    else if (w && (e.key === 'h' || e.key === 'H') && w.el.querySelector('[data-st-hat]')) hatAt(w);
     else if (w && (e.key === 's' || e.key === 'S')) hang(w);
     else if (w && (e.key === 'g' || e.key === 'G')) (sheet.hidden ? guide(w) : stopGuide());
     else if (w && (e.key === 'c' || e.key === 'C')) { var b = w.el.querySelector('[data-st-buy]'); if (b) buy(w, b); }
@@ -466,27 +546,13 @@
     sideSet(el, sideOpen === 'keys' ? w : -w, anim !== false); el.classList.remove('on'); sideOpen = null; sideAt = null; root.classList.remove('st-side-on'); shade.hidden = true;
     var back = sideBack; sideBack = null; if (el.contains(document.activeElement)) { try { if (back && back.isConnected) back.focus({ preventScroll: true }); else document.activeElement.blur(); } catch (e) { /* */ } }
   }
-  // Pinch (Will, 23 Oct, with the Duo in hand: "you need to be able to zoom and pinch inside Wander"): two fingers on
-  // the photograph scale it about the pinch, up to five times; one finger then pans; a tap sets it back; while zoomed
-  // the chrome rests and the scroll is held, so the next photograph waits. The browser's own page zoom never fires.
-  var Z = { on: false, s: 1, x: 0, y: 0, img: null, d0: 0, s0: 1, mx: 0, my: 0, px: 0, py: 0, pan: null, at: 0, held: false };
-  function zApply(anim) { if (!Z.img) return; Z.img.style.transition = anim ? 'transform .35s cubic-bezier(.2,.8,.2,1)' : 'none'; Z.img.style.transform = Z.s > 1.001 ? 'translate(' + Z.x + 'px,' + Z.y + 'px) scale(' + Z.s + ')' : ''; }
-  // Kept on the screen: the scaled picture never leaves a gap at an edge it could fill, and centres when it is smaller.
-  function zClamp() { if (!Z.img) return; var W = innerWidth, H = innerHeight, B = Z.base || { x: 0, y: 0 }; var w = Z.img.offsetWidth * Z.s, h = Z.img.offsetHeight * Z.s; var left = B.x - Z.mx * (Z.s - 1) + Z.x, top = B.y - Z.my * (Z.s - 1) + Z.y; var nl = Math.max(Math.min(0, W - w), Math.min(0, left)), nt = Math.max(Math.min(0, H - h), Math.min(0, top)); if (w <= W) nl = (W - w) / 2; if (h <= H) nt = (H - h) / 2; Z.x += nl - left; Z.y += nt - top; }
-  // The picture under the fingers: the current screen's image, the large copy swapped in for the detail.
-  function zPick() {
-    var w = items[cur]; var img = w && w.el && w.el.querySelector('.st-im'); if (!img) return null;
-    if (Z.img && Z.img !== img) { Z.img.style.transform = ''; Z.img.style.transition = ''; Z.s = 1; Z.x = 0; Z.y = 0; }
-    if (!img.__wmBig && /\/screen(\?|$)/.test(img.getAttribute('src') || '')) { img.__wmBig = 1; var big = new Image(); big.onload = function () { img.src = big.src; }; big.src = img.getAttribute('src').replace(/\/screen(\?|$)/, '/large$1'); }
-    if (Z.img !== img) { var r = img.getBoundingClientRect(); Z.base = { x: r.left, y: r.top }; }
-    Z.img = img; return img;
-  }
-  function zOrigin(cx, cy) { var r = Z.img.getBoundingClientRect(); if (Z.s <= 1.001) { Z.mx = cx - r.left; Z.my = cy - r.top; Z.img.style.transformOrigin = Z.mx + 'px ' + Z.my + 'px'; var r2 = Z.img.getBoundingClientRect(); Z.base = { x: r2.left, y: r2.top }; } }
-  // Held: the zoom stays after the fingers lift (Will, 24 Oct: it must zoom like a photo app); one finger pans; a
-  // double-tap, a pinch back under 1.08, or moving on sets it to rights.
-  function zHold(moved) { Z.held = Z.s > 1.08; if (moved !== false) Z.at = Date.now(); if (!Z.held) { zEnd(true); return; } Z.on = true; Z.pan = null; root.classList.add('st-zoom'); try { if (!localStorage.getItem('wm_zoom_told')) { localStorage.setItem('wm_zoom_told', '1'); say('Zoomed. One finger moves around; a flick, a double-tap or a pinch back lets go.', 3600); } } catch (e) { /* */ } }
-  function zEnd(anim) { Z.s = 1; Z.x = 0; Z.y = 0; zApply(anim !== false); root.classList.remove('st-zoom'); Z.on = false; Z.held = false; Z.pan = null; Z.at = Date.now(); var im = Z.img; setTimeout(function () { if (im && (Z.img !== im || Z.s <= 1.001)) { im.style.transform = ''; im.style.transition = ''; } }, 400); }
-  function zTap(it, cx, cy) { var img = zPick(); if (!img) return; if (Z.s > 1.08) { zEnd(true); return; } zOrigin(cx, cy); Z.s = 2.5; Z.x = 0; Z.y = 0; zClamp(); zApply(true); zHold(); }
+  // Pinch (#248; Will, 28 Nov: "maybe we just make Study the place where you can zoom; we don't have to zoom in the
+  // main feed"): the picture in Wander no longer zooms in place. Two fingers spreading on it open Study at that
+  // picture (/easel/:slug, the rail's Study door, with the way back to this screen), where pinch, pan and hold live.
+  // The browser's own page zoom never fires. A held room (L) stays as it is.
+  var pinchAt = 0, pinchD0 = 0, pinchGone = false;
+  function toStudy() { if (pinchGone || held) return; var w = items[cur], a = w && w.el && w.el.querySelector('[data-st-easel]'); if (!a) return; pinchGone = true; if (cur) stood(cur, Math.round((Date.now() - since) / 1000)); location.href = a.getAttribute('href'); }
+  addEventListener('pageshow', function () { pinchGone = false; pinchD0 = 0; });
   // The whole room hears a swipe, not only the scroll (6 Nov: on a phone the left swipe still did nothing when the
   // finger began on something laid over the picture); the doors, the sheets, the bar and the inputs keep their own.
   var OFFWALL = '.st-side, .st-shade, .st-sheet, .st-guide, .st-top, .st-tt, .st-install, .st-sitbar, .st-hld, .sty, input, textarea, select, .st-more';
@@ -494,24 +560,13 @@
   var sx0 = null, sy0 = 0, sLock = null, sEl = null;
   root.addEventListener('touchstart', function (e) {
     if (e.target.closest && e.target.closest(OFFWALL)) { sx0 = null; return; }
-    if (e.touches.length === 2) {
-      var img = zPick(); if (!img) return;
-      var a = e.touches[0], b = e.touches[1]; Z.d0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1; Z.s0 = Z.s;
-      zOrigin((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
-      Z.px = (a.clientX + b.clientX) / 2; Z.py = (a.clientY + b.clientY) / 2; Z.on = true; Z.pan = null; root.classList.add('st-zoom'); sx0 = null; e.preventDefault(); return;
-    }
-    if (Z.on && e.touches.length === 1) { Z.pan = { x: e.touches[0].clientX - Z.x, y: e.touches[0].clientY - Z.y, t: Date.now(), x0: e.touches[0].clientX, y0: e.touches[0].clientY, stuck: 0 }; Z.d0 = 0; sx0 = null; e.preventDefault(); return; }
+    if (e.touches.length === 2) { var a = e.touches[0], b = e.touches[1]; pinchD0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1; pinchAt = Date.now(); sx0 = null; e.preventDefault(); return; }
     if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .st-more')) { sx0 = null; return; }
     if (held) { sx0 = null; if (!e.target.closest('.st-hld')) e.preventDefault(); return; }
     sx0 = e.touches[0].clientX; sy0 = e.touches[0].clientY; sLock = null; sEl = null; sT0 = Date.now(); sTop0 = scroller.scrollTop; sMoved = false;
   }, { passive: false });
   root.addEventListener('touchmove', function (e) {
-    if (Z.on) {
-      e.preventDefault();
-      if (e.touches.length >= 2) { var a = e.touches[0], b = e.touches[1], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); Z.s = Math.max(1, Math.min(6, Z.s0 * d / Z.d0)); var cx = (a.clientX + b.clientX) / 2, cy = (a.clientY + b.clientY) / 2; Z.x += cx - Z.px; Z.y += cy - Z.py; Z.px = cx; Z.py = cy; zClamp(); zApply(false); }
-      else if (Z.pan && e.touches.length === 1) { var wantY = e.touches[0].clientY - Z.pan.y; Z.x = e.touches[0].clientX - Z.pan.x; Z.y = wantY; zClamp(); Z.pan.stuck = Math.max(Z.pan.stuck || 0, Math.abs(wantY - Z.y)); zApply(false); }
-      return;
-    }
+    if (e.touches.length >= 2) { e.preventDefault(); pinchAt = Date.now(); if (pinchD0) { var pa = e.touches[0], pb = e.touches[1]; if (Math.hypot(pa.clientX - pb.clientX, pa.clientY - pb.clientY) / pinchD0 > 1.15) toStudy(); } return; }
     if (held) { e.preventDefault(); return; }
     if (sx0 == null) return; var dx = e.touches[0].clientX - sx0, dy = e.touches[0].clientY - sy0;
     if (!sLock) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; sLock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
@@ -524,55 +579,20 @@
     shade.style.opacity = String(0.6 * open / sBase);
   }, { passive: false });
   // iOS's own pinch events, a second road: when the two touches were taken by the page (a pinch that began as a scroll),
-  // the gesture still reports its scale, and the page's own zoom is refused.
+  // the gesture still reports its scale; the page's own zoom is refused, and a spread opens Study.
+  scroller.addEventListener('gesturestart', function (e) { e.preventDefault(); pinchAt = Date.now(); }, { passive: false });
+  scroller.addEventListener('gesturechange', function (e) { e.preventDefault(); pinchAt = Date.now(); if (e.scale > 1.15) toStudy(); }, { passive: false });
+  scroller.addEventListener('gestureend', function (e) { e.preventDefault(); pinchAt = Date.now(); }, { passive: false });
+  // On a desk: a trackpad's pinch (the browser's ctrl+wheel), or ctrl and the wheel, opens Study the same way, and the
+  // page's own zoom is refused; + on the keys is the same door. Study is also a link on the rail, for a keyboard.
   (function () {
-    var g0 = 1, gx = 0, gy = 0;
-    scroller.addEventListener('gesturestart', function (e) { e.preventDefault(); if (Z.on && Z.d0) return; var img = zPick(); if (!img) return; g0 = Z.s; gx = e.clientX; gy = e.clientY; zOrigin(gx, gy); Z.on = true; Z.pan = null; root.classList.add('st-zoom'); Z.d0 = 0; }, { passive: false });
-    scroller.addEventListener('gesturechange', function (e) { e.preventDefault(); if (!Z.on || Z.d0) return; Z.s = Math.max(1, Math.min(6, g0 * e.scale)); Z.x += e.clientX - gx; Z.y += e.clientY - gy; gx = e.clientX; gy = e.clientY; zClamp(); zApply(false); }, { passive: false });
-    scroller.addEventListener('gestureend', function (e) { e.preventDefault(); if (!Z.on || Z.d0) return; zHold(); }, { passive: false });
+    var acc = 0, accT = null;
+    scroller.addEventListener('wheel', function (e) { if (!e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); acc += -e.deltaY; clearTimeout(accT); accT = setTimeout(function () { acc = 0; }, 400); if (acc > 24) { acc = 0; toStudy(); } }, { passive: false });
+    addEventListener('keydown', function (e) { var t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return; if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === '+' || e.key === '=') { e.preventDefault(); toStudy(); } });
   })();
-  // Zoom on a desk (Will, 1 Nov: "make it where you can zoom on an image in Wander"; the pinch was a phone's alone):
-  // a trackpad's pinch (the browser's ctrl+wheel) or ctrl and the wheel scale the picture about the pointer; while
-  // zoomed the wheel and a drag with the mouse move around it; a double-click goes in or comes out; + − and 0 on
-  // the keys; Esc sets it to rights before it leaves anything.
-  (function () {
-    function zoomBy(f, cx, cy) {
-      var img = zPick(); if (!img) return;
-      if (Z.s <= 1.001) zOrigin(cx, cy);
-      Z.s = Math.max(1, Math.min(6, Z.s * f)); zClamp(); zApply(false);
-      if (Z.s <= 1.04) { zEnd(true); return; }
-      Z.on = true; Z.held = true; root.classList.add('st-zoom');
-    }
-    scroller.addEventListener('wheel', function (e) {
-      if (e.ctrlKey) { e.preventDefault(); e.stopPropagation(); zoomBy(Math.exp(-e.deltaY * 0.012), e.clientX, e.clientY); Z.at = Date.now(); return; }
-      if (Z.on && Z.held) { e.preventDefault(); e.stopPropagation(); Z.x -= e.deltaX; Z.y -= e.deltaY; zClamp(); zApply(false); }
-    }, { passive: false });
-    var md = null;
-    scroller.addEventListener('pointerdown', function (e) {
-      if (e.pointerType !== 'mouse' || e.button !== 0 || !Z.on || !Z.held) return; if (e.target.closest('button, a')) return;
-      md = { x: e.clientX - Z.x, y: e.clientY - Z.y, x0: e.clientX, y0: e.clientY, moved: false }; root.classList.add('st-zdrag'); e.preventDefault();
-    });
-    addEventListener('pointermove', function (e) { if (!md) return; if (Math.hypot(e.clientX - md.x0, e.clientY - md.y0) > 4) md.moved = true; Z.x = e.clientX - md.x; Z.y = e.clientY - md.y; zClamp(); zApply(false); });
-    addEventListener('pointerup', function () { if (!md) return; if (md.moved) Z.dragged = Date.now(); md = null; root.classList.remove('st-zdrag'); });
-    addEventListener('keydown', function (e) {
-      var t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-      var k = e.key; var cx = innerWidth / 2, cy = innerHeight / 2;
-      if (k === '+' || k === '=') { e.preventDefault(); e.stopImmediatePropagation(); zoomBy(1.6, cx, cy); }
-      else if ((k === '-' || k === '_') && Z.on) { e.preventDefault(); e.stopImmediatePropagation(); zoomBy(1 / 1.6, cx, cy); }
-      else if ((k === '0' || k === 'Escape') && Z.on) { e.preventDefault(); e.stopImmediatePropagation(); zEnd(true); }
-      else if (Z.on && /^Arrow/.test(k)) { e.preventDefault(); e.stopImmediatePropagation(); var d = 80; if (k === 'ArrowLeft') Z.x += d; if (k === 'ArrowRight') Z.x -= d; if (k === 'ArrowUp') Z.y += d; if (k === 'ArrowDown') Z.y -= d; zClamp(); zApply(true); }
-    }, true);
-  })();
-  root.addEventListener('touchcancel', function () { sx0 = null; if (Z.on) { Z.d0 = 0; zHold(); } }, { passive: true });
+  root.addEventListener('touchcancel', function () { sx0 = null; pinchD0 = 0; }, { passive: true });
   root.addEventListener('touchend', function (e) {
-    if (Z.on) {
-      if (e.touches.length >= 2) return;
-      if (e.touches.length === 1) { Z.pan = { x: e.touches[0].clientX - Z.x, y: e.touches[0].clientY - Z.y, t: Date.now(), x0: e.touches[0].clientX, y0: e.touches[0].clientY }; Z.s0 = Z.s; return; }
-      // The last finger lifts: the zoom holds where it is (a pinch back under 1.08 sets it to rights). A pan that did not move is a tap.
-      // A flick, or a drag that went on past the picture's edge, lets the zoom go and moves on (24 Oct: a held zoom had no way out but a pinch).
-      if (Z.pan) { var dyz = e.changedTouches[0].clientY - Z.pan.y0, dtz = Date.now() - Z.pan.t; var flick = Math.abs(dyz) > 70 && Math.abs(dyz) / Math.max(1, dtz) > 0.6; var past = Z.pan.stuck > 60; if (Z.d0 === 0 && (flick || past)) { zEnd(true); scroller.scrollTo({ top: Math.round(scroller.scrollTop / scroller.clientHeight) * scroller.clientHeight + (dyz < 0 ? 1 : -1) * scroller.clientHeight, behavior: 'smooth' }); Z.pan = null; return; } }
-      var moved = !Z.pan || Math.hypot(e.changedTouches[0].clientX - Z.pan.x0, e.changedTouches[0].clientY - Z.pan.y0) > 8; Z.d0 = 0; zHold(moved); return;
-    }
+    if (pinchD0) { pinchAt = Date.now(); if (e.touches.length < 2) pinchD0 = 0; return; }
     if (sx0 == null) return; var dx = e.changedTouches[0].clientX - sx0, dyE = e.changedTouches[0].clientY - sy0, dtE = Date.now() - sT0; var lock = sLock, el = sEl; sx0 = null; sLock = null; sEl = null;
     if (lock === 'y' && OWN && sManual) { settle(dyE, dtE); return; }
     if (lock !== 'x' || !el) return;
@@ -622,7 +642,7 @@
   // A sideways scroll on a trackpad: one step per gesture.
   var wx = 0, wT = null, wDone = false;
   addEventListener('wheel', function (e) {
-    if (e.ctrlKey || Z.on) return;
+    if (e.ctrlKey) return;
     if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.5) return;
     clearTimeout(wT); wT = setTimeout(function () { wx = 0; wDone = false; }, 350);
     if (wDone) return; wx += e.deltaX;
@@ -759,13 +779,13 @@
   function next() { scroller.scrollBy({ top: scroller.clientHeight, behavior: 'smooth' }); }
   // Hold (Will, 24 Oct: "a toggle that comes on and off that shows if you are locked and in full screen; that could be
   // if you are drawing"): one tap and this work is held: the browser's full screen, the screen kept awake, nothing
-  // scrolls or swipes (pinch, pan and the double-tap still work), the chrome away, and one small badge top centre
+  // scrolls or swipes (a double-tap is still the Hat), the chrome away, and one small badge top centre
   // saying Held · full screen, which is also the way out (a tap, L or Esc).
   var held = false, holdB = root.querySelector('[data-st-hold]'), heldB = root.querySelector('[data-st-held]'), heldFs = root.querySelector('[data-st-heldfs]');
   function paintHold() { root.classList.toggle('st-holding', held); if (holdB) holdB.setAttribute('aria-pressed', held ? 'true' : 'false'); if (heldB) heldB.hidden = !held; if (heldFs) heldFs.textContent = document.fullscreenElement || document.webkitFullscreenElement ? 'full screen' : 'on this screen'; }
   function hold(on) {
     held = !!on; var d = document, el = d.documentElement;
-    if (held) { closeSheets(); if (sideOpen) sideHide(); clearTimeout(stillT); root.classList.remove('st-arr'); root.classList.add('st-still'); try { if (!d.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(function () {}); else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen(); } catch (e) {} wake(); say('Held. Pinch to look closer; tap Held to release.', 2600); }
+    if (held) { closeSheets(); if (sideOpen) sideHide(); clearTimeout(stillT); root.classList.remove('st-arr'); root.classList.add('st-still'); try { if (!d.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(function () {}); else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen(); } catch (e) {} wake(); say('Held. Tap Held to release.', 2600); }
     else { try { if (d.fullscreenElement && d.exitFullscreen) d.exitFullscreen().catch(function () {}); else if (d.webkitFullscreenElement && d.webkitExitFullscreen) d.webkitExitFullscreen(); } catch (e) {} if (!sitting) { try { lock && lock.release(); } catch (e) {} } root.classList.remove('st-still'); }
     paintHold();
   }
@@ -828,6 +848,13 @@
   [].forEach.call(root.querySelectorAll('[data-st-sx2]'), function (b) { b.addEventListener('click', closeSheets); });
   if (ssheet) ssheet.addEventListener('click', function (e) { if (e.target === ssheet) closeSheets(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ssheet && !ssheet.hidden) { e.stopImmediatePropagation(); closeSheets(); } }, true);
+  // (#248) Opened from a square on a page's grid (public/pagegrid.js leaves the page's path): × is the way back to the
+  // grid at that square, as the browser's Back is. Wander only ever replaces its own address, so one step back is the grid.
+  (function () {
+    if (AL) return; var g = '', ref = ''; try { g = sessionStorage.getItem('wm_pgrid') || ''; ref = new URL(document.referrer).pathname; } catch (e) { return; }
+    if (!g || ref !== g || history.length < 2) return;
+    root.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('[data-st-close]'); if (!x) return; e.preventDefault(); history.back(); });
+  })();
 })();
 /* The screen's own numbers, when asked (?vv=1): public/vv.js. */
 (function(){if(/[?&]vv=1(?:&|$)/.test(location.search)){var s=document.createElement('script');s.src='/static/vv.js';document.head.appendChild(s)}})();

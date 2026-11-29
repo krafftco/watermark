@@ -91,6 +91,25 @@ function mountHangs(app, { db, C, V, stripe, buyerOf, setBuyer, ledger, pocket, 
     if (x.json) return res.json({ ok: true, hang: h.id, slug: h.slug });
     res.redirect(`/w/${w.slug}?hung=${h.id}`);
   });
+  // (#250) What Save does, for a room that saves on a person's behalf (a folder): the work on their wall "From my wandering".
+  const saved = (b, w) => {
+    let h = db.prepare("SELECT id FROM hangs WHERE buyer_id=? AND title='From my wandering' ORDER BY id LIMIT 1").get(b.id);
+    if (!h) h = { id: db.prepare('INSERT INTO hangs (buyer_id, slug, title) VALUES (?,?,?)').run(b.id, slugOf('From my wandering', b.id), 'From my wandering').lastInsertRowid };
+    const pos = db.prepare('SELECT COALESCE(MAX(pos),0)+1 p FROM hang_works WHERE hang_id=?').get(h.id).p;
+    db.prepare('INSERT OR IGNORE INTO hang_works (hang_id, work_id, pos) VALUES (?,?,?)').run(h.id, w.id, pos); touch(h.id);
+  };
+  // (#250) A stranger who saved, then signed in to an account they already had: what they saved comes with them. Their
+  // "From my wandering" is laid onto the account's own; a wall they named moves as it is.
+  const carry = (fromId, toId) => {
+    if (!fromId || !toId || fromId === toId) return;
+    for (const h of db.prepare('SELECT id, title FROM hangs WHERE buyer_id=? ORDER BY id LIMIT 200').all(fromId)) {
+      const to = h.title === 'From my wandering' ? db.prepare("SELECT id FROM hangs WHERE buyer_id=? AND title='From my wandering' ORDER BY id LIMIT 1").get(toId) : null;
+      if (!to) { db.prepare('UPDATE hangs SET buyer_id=? WHERE id=?').run(toId, h.id); continue; }
+      const base = db.prepare('SELECT COALESCE(MAX(pos),0) p FROM hang_works WHERE hang_id=?').get(to.id).p;
+      db.prepare('INSERT OR IGNORE INTO hang_works (hang_id, work_id, pos, note) SELECT ?, work_id, pos + ?, note FROM hang_works WHERE hang_id=?').run(to.id, base, h.id);
+      db.prepare('DELETE FROM hang_works WHERE hang_id=?').run(h.id); db.prepare('DELETE FROM hangs WHERE id=?').run(h.id); touch(to.id);
+    }
+  };
   app.post('/hang/:id/edit', (req, res) => {
     const h = own(req, req.params.id); if (!h) return res.sendStatus(404); const x = req.body || {};
     const wasPublic = h.public, pub = x.public === '1' ? 1 : 0;
@@ -204,7 +223,7 @@ function mountHangs(app, { db, C, V, stripe, buyerOf, setBuyer, ledger, pocket, 
     res.redirect('/studio/hangs?ok=done');
   });
   // The house, signed in as the Studio, may edit any wall it hung.
-  app.locals.hangs = { mine, publicHangs, reward, stampVia, viaOf, byId, bySlug, worksOf, CURATOR_PCT, houseBuyer, href };
+  app.locals.hangs = { mine, publicHangs, reward, stampVia, viaOf, byId, bySlug, worksOf, CURATOR_PCT, houseBuyer, href, ensure, saved, carry, own };
   return app.locals.hangs;
 }
 
