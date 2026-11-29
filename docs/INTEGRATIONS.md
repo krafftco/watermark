@@ -13,6 +13,12 @@ The rule under all of it: the house meets the maker where they already work, tak
 | **Capture One, today.** An Export Recipe into a folder, sent by `watermark push`. Its metadata rides in the file. | `/lightroom` |
 | **Leica's signature.** A camera's Content Credentials are read through the chain on arrival and said on the work's page ("Signed at capture"); the master is never touched, so the signature stays whole. | 1.7.2 |
 
+## Run on a real catalogue (29 Nov 2026, plug-in 1.1)
+
+Will's catalogue, Lightroom Classic on his Mac: 73 raw files (Leica M11 and SL3-S) selected in the grid, File → Export → Export To: Watermark, JPEG 100, full size, named by his own template, a full-size copy kept in a folder on his drive. What 1.1 added to make that one press: the plug-in is in Export as well as Publish (`supportsIncrementalPublish = true`), the File Naming section is no longer hidden, and "Keep a full-size copy in" copies each rendered file to the maker's folder before the temporary one is removed, whether or not the send succeeded. The plug-in's dialog code had not run in a real Lightroom before this day; `test/lightroom.js` covers only its calls to the house, and only where lua5.1 is installed.
+
+Still missing, found on that run: a collection or an export does not become a set on Watermark; a file is read whole into memory before it is sent; each file waits for the house to read it before the next is rendered (about 15 to 25 seconds a photograph); Lightroom shows nothing of what became of a work afterwards.
+
 ## Next, in order
 
 1. **The Lightroom plug-in, signed and listed.** Test it on Will's Mac with his catalogue; then Adobe Exchange (free listing; Adobe reviews it). The plug-in's own Content Credentials export setting checked against a Leica file end to end.

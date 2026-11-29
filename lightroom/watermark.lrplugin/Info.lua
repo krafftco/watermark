@@ -9,5 +9,5 @@ return {
   LrPluginName = 'Watermark',
   LrPluginInfoUrl = 'https://watermark.krafftco.com/lightroom',
   LrExportServiceProvider = { title = 'Watermark', file = 'WatermarkPublish.lua' },
-  VERSION = { major = 1, minor = 0, revision = 0, build = 1 },
+  VERSION = { major = 1, minor = 1, revision = 0, build = 1 },
 }
