@@ -25,9 +25,10 @@ if (!lua) { console.log('lightroom: skipped (no lua5.1)'); process.exit(0); }
   const a = path.join(dir, 'L1002685.jpg'), b = path.join(dir, 'L1002685-edit.jpg');
   fs.writeFileSync(a, await sharp(svg('#4a6a8a')).jpeg({ quality: 95 }).toBuffer());
   fs.writeFileSync(b, await sharp(svg('#2a3a4a')).jpeg({ quality: 95 }).toBuffer()); // the same picture, darker: the new edit
+  const c = path.join(dir, 'L1002700.jpg'); fs.writeFileSync(c, await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200"><rect width="1800" height="1200" fill="#7a5a3a"/><rect x="200" y="200" width="900" height="500" fill="#fff"/></svg>')).jpeg({ quality: 95 }).toBuffer()); // another picture: sent, then asked after
   const urlFile = path.join(dir, 'url.txt');
   const env = { ...process.env, LR_PLUGIN: path.join(__dirname, '..', 'lightroom', 'watermark.lrplugin'), LR_STUBS: path.join(__dirname, 'lr', 'stubs.lua'), LR_HOUSE: base, LR_URLFILE: urlFile };
-  const child = new Promise(res => execFile(lua, [path.join(__dirname, 'lr', 'run.lua'), a, b], { env, timeout: 120000 }, (e, out, err) => res({ code: e ? e.code : 0, out, err })));
+  const child = new Promise(res => execFile(lua, [path.join(__dirname, 'lr', 'run.lua'), a, b, c], { env, timeout: 120000 }, (e, out, err) => res({ code: e ? e.code : 0, out, err })));
   // The browser: the maker says yes where they are signed in.
   for (let i = 0; i < 100 && !fs.existsSync(urlFile); i++) await new Promise(r => setTimeout(r, 100));
   const code = new URL(fs.readFileSync(urlFile, 'utf8')).searchParams.get('code');
@@ -38,6 +39,7 @@ if (!lua) { console.log('lightroom: skipped (no lua5.1)'); process.exit(0); }
   const slug = (/first (\S+) work/.exec(r.out) || [])[1]; assert.ok(slug, 'published as a work: ' + r.out);
   assert.ok(/again \S+ held/.test(r.out), 'the same file again changes nothing: ' + r.out);
   assert.ok(new RegExp(`edit ${slug} master`).test(r.out), 'the edit is the master of the same work: ' + r.out);
+  assert.ok(/later \S+ work/.test(r.out), 'a file sent without waiting is asked after and is a work: ' + r.out);
   const w = db.prepare('SELECT * FROM works WHERE slug=?').get(slug);
   assert.ok(w.maker_id === maker.id && w.title === 'From Lightroom' && w.place === 'Philadelphia', 'the title and place from Lightroom');
   assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM works WHERE maker_id=?').get(maker.id).n, 1, 'one work, not two');

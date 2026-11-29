@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.101.0 · From Lightroom's Export, straight to your vault · 29 November 2026
+
+- The Lightroom Classic plug-in is now in File → Export as well as Publish: select photographs, choose Watermark under Export To, press Export. Your own file naming is kept.
+- It can leave a full-size copy in a folder of yours as it sends, so one export does both.
+- "Send it the way Watermark recommends" is on unless you untick it: JPEG at 100 in Display P3 (or a 16-bit TIFF in your own colour space), at full size, with all metadata, never sharpened for screen. Nothing is laid over the picture.
+- Sending the same photograph again makes it the master of the same work. Run on a real catalogue of 73 raw files before it shipped.
+
 ## 1.100.1 · Wander's bar and plate are back in reach on an installed phone · 28 November 2026
 
 - The two repairs for the iPhone Duo (1.97.2, 1.98.1) are withdrawn. The second moved Wander's bar, plate and acts below the window on the Duo, where they could not be seen or pressed, and would have done the same on other installed phones whose window is shorter than their screen. Wander, Study and the bar now end where the window ends, as they did before.
