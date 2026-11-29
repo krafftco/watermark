@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.100.1 · Wander's bar and plate are back in reach on an installed phone · 28 November 2026
+
+- The two repairs for the iPhone Duo (1.97.2, 1.98.1) are withdrawn. The second moved Wander's bar, plate and acts below the window on the Duo, where they could not be seen or pressed, and would have done the same on other installed phones whose window is shorter than their screen. Wander, Study and the bar now end where the window ends, as they did before.
+- The strip left under Wander on the Duo is still there. The page at /static/screen.html reports what the phone says of its screen; the next repair waits for those numbers.
+
 ## 1.100.0 · A maker is told where her work stands · 28 November 2026
 
 - In her studio a maker now sees where her work is: how much is in the vault, how much is on her page, and how much is in the house's Wander, with the one reason for what is not there yet and what would bring it in. Each picture says the same of itself, on its row, in the Library and on its record.
