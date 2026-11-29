@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.102.0 · A send from Lightroom is one batch · 29 November 2026
+
+- When you send from Lightroom, the house now keeps it as one batch under the name you gave your files: it tells you once when every photograph is in ("Prologue: 73 of 73 in the vault"), and the batch has a page showing exactly those photographs. Lightroom's closing message offers that page.
+
 ## 1.101.0 · From Lightroom's Export, straight to your vault · 29 November 2026
 
 - The Lightroom Classic plug-in is now in File → Export as well as Publish: select photographs, choose Watermark under Export To, press Export. Your own file naming is kept.
