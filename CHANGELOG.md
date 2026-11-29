@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.101.1 · The Library can show what just came in · 29 November 2026
+
+- The Library has an order: Date made, as before, or Just in, which puts what came into your vault last at the top. Older work sent from Lightroom no longer hides at the foot of the page. Your choice is kept on that device.
+
 ## 1.100.1 · Wander's bar and plate are back in reach on an installed phone · 28 November 2026
 
 - The two repairs for the iPhone Duo (1.97.2, 1.98.1) are withdrawn. The second moved Wander's bar, plate and acts below the window on the Duo, where they could not be seen or pressed, and would have done the same on other installed phones whose window is shorter than their screen. Wander, Study and the bar now end where the window ends, as they did before.

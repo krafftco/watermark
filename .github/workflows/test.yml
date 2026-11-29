@@ -163,6 +163,8 @@ jobs:
       - run: NODE_ENV=test node test/names.js
       # Installed on a phone told a short window (the Duo, 28 Nov): nothing is pushed past the window; the bar stays in reach.
       - run: NODE_ENV=test node test/vhgap.js
+      # The Library's order (29 Nov): by the day made, or what came in last, first; the choice kept on the device.
+      - run: NODE_ENV=test node test/librarysort.js
       # Discover's grid on a phone (#249): three across, pages on scroll, no square twice, a square opens the open Wander, Back returns to it.
       - run: NODE_ENV=test node test/discovergrid.js
       # Wander's two sides on a phone (#241): where next, and about said once; the shield opens About at the record.

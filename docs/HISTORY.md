@@ -580,3 +580,5 @@ Watermark is a Krafft company: hold, show, license and protect photographs at th
 - The Duo's foot, second try (28 Nov, 1.98.1; Will at 16:44 with 1.97.2 live: the band still there): the head's script now counts an app as installed on either sign (navigator.standalone, or display-mode standalone/fullscreen) with a coarse pointer, and takes the gap as the larger of (100lvh − innerHeight) and (screen − innerHeight), 8–320 px; `.st-i` is `100dvh + --vh-gap` (1.97.2 stretched the room but not its screens). `public/screen.html` (/static/screen.html, no route, noindex) prints what the device reports, with a gold line where the house believes the bottom is, for a screenshot. Still unverified on the Duo.
 
 - 28 Nov 2026 (1.100.1, #265): the Duo shift withdrawn (search "vh-gap"): it pushed the bar below the window. The head script and the four rules are gone; test/vhgap.js now holds that nothing is moved.
+
+- 29 Nov 2026 (1.101.1, #269): the Library's order (`data-lib-sort`, public/table.js `F.sort`, kept in localStorage `wm_lib_sort`). The page is already the newest 200 by id (deskpage), so "Just in" is a sort of the page in hand by id; no new statement.
