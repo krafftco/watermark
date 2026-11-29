@@ -42,7 +42,7 @@ if (!lua) { console.log('lightroom: skipped (no lua5.1)'); process.exit(0); }
   assert.ok(/later \S+ work/.test(r.out), 'a file sent without waiting is asked after and is a work: ' + r.out);
   const w = db.prepare('SELECT * FROM works WHERE slug=?').get(slug);
   assert.ok(w.maker_id === maker.id && w.title === 'From Lightroom' && w.place === 'Philadelphia', 'the title and place from Lightroom');
-  assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM works WHERE maker_id=?').get(maker.id).n, 1, 'one work, not two');
+  assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM works WHERE maker_id=?').get(maker.id).n, 2, 'two works: the first with its edit, and the one sent later; the edit made no third');
   assert.ok(db.prepare("SELECT 1 FROM ledger WHERE type='work.edited' AND subject=?").get(slug), 'the register says it');
   const sha = require('crypto').createHash('sha256').update(fs.readFileSync(b)).digest('hex');
   assert.strictEqual(w.sha256, sha, 'the master is the edit, byte for byte');
