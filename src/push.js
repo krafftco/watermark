@@ -116,6 +116,7 @@ node watermark.js push ~/Pictures/Exports/Philadelphia --place Philadelphia --st
 <li>In Lightroom Classic: File → Plug-in Manager → Add, and choose <b>watermark.lrplugin</b>.</li>
 <li>In the Publish Services panel, set up Watermark and press <b>Sign in</b>: your browser opens, you say yes, and Lightroom holds the key.</li>
 <li>Drag photographs into the collection and press <b>Publish</b>.</li></ol>
+<p>Or without a collection: select photographs, File → Export, and choose <b>Watermark</b> under Export To. Your own file naming is kept, and you can have it leave a full-size copy in a folder of yours as it sends.</p>
 <p class="muted">It sends a JPEG at quality 100, or a TIFF if you choose one, at full size with all metadata and no output sharpening, in the colour space you choose (Display P3 or Adobe RGB keep a wider gamut; the house shows it as it is).</p>
 <h2>Capture One</h2>
 <p>Make an Export Recipe (full size, JPEG at 100 or TIFF, your ICC profile, metadata included) into one folder, say <code>Watermark</code>, then send that folder with the command below. Capture One's titles, keywords, places and ratings ride in the file and come in with it.</p>

@@ -8,6 +8,12 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 ## 1.101.1 · The Library can show what just came in · 29 November 2026
 
 - The Library has an order: Date made, as before, or Just in, which puts what came into your vault last at the top. Older work sent from Lightroom no longer hides at the foot of the page. Your choice is kept on that device.
+## 1.101.0 · From Lightroom's Export, straight to your vault · 29 November 2026
+
+- The Lightroom Classic plug-in is now in File → Export as well as Publish: select photographs, choose Watermark under Export To, press Export. Your own file naming is kept.
+- It can leave a full-size copy in a folder of yours as it sends, so one export does both.
+- "Send it the way Watermark recommends" is on unless you untick it: JPEG at 100 in Display P3 (or a 16-bit TIFF in your own colour space), at full size, with all metadata, never sharpened for screen. Nothing is laid over the picture.
+- Sending the same photograph again makes it the master of the same work. Run on a real catalogue of 73 raw files before it shipped.
 
 ## 1.100.1 · Wander's bar and plate are back in reach on an installed phone · 28 November 2026
 

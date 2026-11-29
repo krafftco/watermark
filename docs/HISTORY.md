@@ -582,3 +582,4 @@ Watermark is a Krafft company: hold, show, license and protect photographs at th
 - 28 Nov 2026 (1.100.1, #265): the Duo shift withdrawn (search "vh-gap"): it pushed the bar below the window. The head script and the four rules are gone; test/vhgap.js now holds that nothing is moved.
 
 - 29 Nov 2026 (1.101.1, #269): the Library's order (`data-lib-sort`, public/table.js `F.sort`, kept in localStorage `wm_lib_sort`). The page is already the newest 200 by id (deskpage), so "Just in" is a sort of the page in hand by id; no new statement.
+- 29 Nov 2026 (1.101.0, #267): the Lightroom plug-in 1.2 (search "Run on a real catalogue" in docs/INTEGRATIONS.md): Export as well as Publish, file naming kept, a copy kept, the house settings, `A.settle`. Tried on Will's Mac by screen control; Lightroom's side panels cannot be seen that way, so the Publish Services panel was not exercised.
