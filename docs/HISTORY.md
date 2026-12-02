@@ -587,3 +587,5 @@ Watermark is a Krafft company: hold, show, license and protect photographs at th
 - 29 Nov 2026 (1.101.1, #269): the Library's order (`data-lib-sort`, public/table.js `F.sort`, kept in localStorage `wm_lib_sort`). The page is already the newest 200 by id (deskpage), so "Just in" is a sort of the page in hand by id; no new statement.
 
 - 1 Dec 2026 (1.103.0, #275): the Library's places (`placesNav`, `batches`, `batchOf` in src/table.js; `?at=in`, `?at=view`, `?batch=<import id>`; index `arrivals_import`). A batch is an import; its works are the slugs of its arrivals. Just in asks one grouped count for the 24 newest imports and one strip each. Plug-in 1.3 was proven on the live house this day: two frames, the closing message with See them, the notice with its page (import 31).
+
+- 1 Dec 2026: CI went red at `npm audit` on an advisory published that day (cross-spawn, a dependency of a dependency: command injection when spawning batch files on Windows; the house runs on Linux). `npm audit fix --package-lock-only` moved cross-spawn and terser forward in the lockfile; nothing in package.json changed.
