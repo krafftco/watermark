@@ -10,8 +10,6 @@
   // (29 Nov) The order: by the day made (as it was), or what came in last, first. A send of older work from Lightroom
   // lands at the foot of 'date made'; 'just in' is where the maker finds it. The choice is kept on this device.
   try { if (localStorage.getItem('wm_lib_sort') === 'in') F.sort = 'in'; } catch (e) { /* the default */ }
-  var batch0 = root.getAttribute('data-batch') || ''; if (root.getAttribute('data-pub') === 'public') F.pub = 'public'; // (#272) On view opens on what is public; a batch is asked for by its number
-  if (batch0) F.sort = 'in'; // a batch reads in the order it came in
   var f0 = root.getAttribute('data-f'); if (f0 === 'private') F.pub = 'private'; if (f0 === 'picks') F.flag = 'pick'; if (f0 === 'weak') F.pub = 'weak';
   var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   var auto = root.querySelector('[data-lib-auto]');
@@ -39,7 +37,7 @@
   function paintMore() { if (!more) return; more.hidden = !(D.paged && (D.older || D.newer)); olderB.disabled = !D.older; newerB.disabled = !D.newer; }
   function load(at) {
     if (!D.paged) { render(); return; }
-    var p = new URLSearchParams(); if (F.flag !== 'all') p.set('flag', F.flag); if (F.stars) p.set('stars', F.stars); if (F.pub !== 'all') p.set('pub', F.pub); if (F.q) p.set('q', F.q); if (batch0) p.set('batch', batch0);
+    var p = new URLSearchParams(); if (F.flag !== 'all') p.set('flag', F.flag); if (F.stars) p.set('stars', F.stars); if (F.pub !== 'all') p.set('pub', F.pub); if (F.q) p.set('q', F.q);
     if (at) Object.keys(at).forEach(function (k) { p.set(k, at[k]); });
     var my = ++seq; root.setAttribute('aria-busy', 'true');
     fetch('/account/table.json?' + p.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) {

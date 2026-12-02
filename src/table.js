@@ -34,22 +34,8 @@ function mountTable(app, { db, V, C, images, originalPath, makerOf, KINDS }) {
     const flag = String(q.flag || ''); if (flag === 'pick' || flag === 'reject') { conds.push('w.flag=?'); args.push(flag); } else if (flag === 'unflagged') conds.push("COALESCE(w.flag,'')=''");
     const st = Math.floor(Number(q.stars) || 0); if (st >= 1 && st <= 5) { conds.push('w.stars >= ?'); args.push(st); }
     const pub = String(q.pub || ''); if (pub === 'private') conds.push("w.status='hidden'"); else if (pub === 'public' || pub === 'weak') conds.push("w.status='held'");
-    // (1 Dec, #272) One batch: the works that came in with one send (an import), whatever day they were made.
-    const batch = Math.floor(Number(q.batch) || 0); if (batch > 0) { conds.push('w.slug IN (SELECT a.slug FROM arrivals a WHERE a.import_id=? AND a.slug IS NOT NULL)'); args.push(batch); }
     return { base: conds.join(' AND '), args };
   };
-  // The Library's three places (#272): what just came in (batches), the archive (everything held), what is on view.
-  const dayOf = d => { const t = new Date(String(d || '').replace(' ', 'T') + 'Z'); return isNaN(t) ? '' : t.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
-  const batchOf = (m, id) => { const n = Math.floor(Number(id) || 0); if (!(n > 0)) return null; return db.prepare("SELECT id, label, n, created_at FROM imports WHERE id=? AND maker_id=? AND purpose='work'").get(n, m.id) || null; };
-  function batches(m) {
-    const list = db.prepare("SELECT id, label, place, n, created_at, finished_at FROM imports WHERE maker_id=? AND purpose='work' ORDER BY id DESC LIMIT 24").all(m.id);
-    if (!list.length) return [];
-    const counts = db.prepare(`SELECT import_id, COUNT(DISTINCT slug) AS held, SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed FROM arrivals WHERE import_id IN (${list.map(() => '?').join(',')}) GROUP BY import_id`).all(...list.map(i => i.id));
-    const by = new Map(counts.map(c => [c.import_id, c]));
-    const strip = db.prepare("SELECT w.slug FROM works w WHERE w.slug IN (SELECT a.slug FROM arrivals a WHERE a.import_id=? AND a.slug IS NOT NULL) AND w.maker_id=? AND w.status IN ('held','hidden') ORDER BY w.id LIMIT 6"); // a frame sent twice is shown once
-    return list.map(i => { const c = by.get(i.id) || {}; return { id: i.id, label: i.label || 'Unnamed', place: i.place || '', n: i.n || 0, held: Number(c.held) || 0, failed: Number(c.failed) || 0, day: dayOf(i.created_at), open: !i.finished_at, thumbs: strip.all(i.id, m.id).map(r => r.slug) }; });
-  }
-  const placesNav = (at, m) => `<nav class="lib-pl" aria-label="The Library’s places"><a href="/account/table?at=in"${at === 'in' ? ' aria-current="page"' : ''}>Just in</a><a href="/account/table"${at === '' ? ' aria-current="page"' : ''}>The archive</a><a href="/account/table?at=view"${at === 'view' ? ' aria-current="page"' : ''}>On view</a></nav>`;
   const shape = (w, m) => ({ stand: m && app.locals.stands ? app.locals.stands.brief(w, m) : null, id: w.id, slug: w.slug, title: tidy(w.title), place: w.place || '', status: w.status === 'held' ? 'public' : w.status === 'hidden' ? 'private' : w.status, stars: w.stars || 0, curated: !!w.curated, flag: w.flag || null, kind: w.kind || 'photograph', w: w.width || 0, h: w.height || 0, at: (w.taken_at || w.created_at || '').slice(0, 10), taken: w.taken_at || null, accession: w.accession || '', sold: w.sold || 0, merit: merit(w), seen: w.seen || 0, hats: w.hats || 0, bravos: w.bravos || 0 });
   const COLS = `w.id, w.slug, w.title, w.place, w.status, w.stars, w.curated, w.flag, w.kind, w.width, w.height, w.taken_at, w.created_at, w.accession,
       (SELECT COUNT(*) FROM licenses l WHERE l.work_id=w.id AND l.status IN ('active','expired') AND l.price_cents>0) AS sold,
@@ -80,29 +66,17 @@ function mountTable(app, { db, V, C, images, originalPath, makerOf, KINDS }) {
   app.get('/account/table', (req, res) => {
     const m = makerOf(req); if (!m) return res.redirect('/signin?next=/account/table');
     V.setDeskPath && V.setDeskPath('/account/table');
-    const B = batchOf(m, req.query.batch);
-    const at = B ? 'in' : req.query.at === 'in' ? 'in' : req.query.at === 'view' ? 'view' : '';
-    if (at === 'in' && !B) { // Just in: the sends, newest first, each a row with its name, its count, its day and six of its frames
-      const bs = batches(m);
-      res.set('Cache-Control', 'private, no-store');
-      return res.send(V.layout({ title: 'Just in · The Library', studio: true, bare: false, body: `<main class="lib lib-in">
-<header class="lib-top"><div class="lib-tt"><p class="k">Your studio</p><h1>The Library.</h1></div>${placesNav('in', m)}</header>
-${bs.length ? `<ol class="lib-bs">${bs.map(b => `<li class="lib-b"><a class="lib-b-a" href="/account/table?batch=${b.id}"><span class="lib-b-t"><b>${esc(b.label)}</b><span>${b.held.toLocaleString('en-US')} ${b.held === 1 ? 'photograph' : 'photographs'}${b.n > b.held ? ` of ${b.n.toLocaleString('en-US')} sent` : ''}${b.open ? ' · still coming in' : ''}${b.failed ? ` · ${b.failed} could not be read` : ''}</span><span>${esc([b.day, b.place].filter(Boolean).join(' · '))}</span></span><span class="lib-b-s">${b.thumbs.map(t => `<img src="/img/${esc(t)}/thumb" alt="" loading="lazy" decoding="async">`).join('')}</span></a><a class="lib-b-r" href="/account/imports/${b.id}">The receipt</a></li>`).join('')}</ol>` : `<p class="lib-b-none">Nothing has come in yet. <a href="/account/upload">Add work</a>, or <a href="/lightroom">send from Lightroom</a>; each send is kept here under its name.</p>`}
-</main>` }));
-    }
-    let q = at === 'view' ? { ...req.query, pub: req.query.pub || 'public' } : req.query;
-    if (req.query.batch && !B) { q = { ...q }; delete q.batch; } // a number that is not this maker's batch is no batch
-    const P = page(m, q); const works = P.works; // (#81) the places the maker uses most, asked as a grouped count
+    const P = page(m, req.query); const works = P.works; // (#81) the places the maker uses most, asked as a grouped count
     const places = db.prepare("SELECT place, COUNT(*) n FROM works WHERE maker_id=? AND place IS NOT NULL AND place<>'' GROUP BY place ORDER BY COUNT(*) DESC, place LIMIT 200").all(m.id).map(r => r.place).sort();
     const DK = app.locals.darkroom; const looks = DK ? DK.LOOKS.map(([key, name]) => ({ key, name })).concat(DK.looksOf(m.handle).map(l => ({ key: 'mine:' + l.id, name: l.name + ' (yours)' }))) : [];
     const I = require('./icons');
     res.set('Cache-Control', 'private, no-store');
-    res.send(V.layout({ title: 'The Library · Your studio', studio: true, bare: false, body: `<main class="lib" data-lib data-f="${esc(String(req.query.f || ''))}"${at === 'view' ? ' data-pub="public"' : ''}${B ? ` data-batch="${B.id}"` : ''}>
-<header class="lib-top"><div class="lib-tt"><p class="k">Your studio</p><h1>The Library.</h1></div>${placesNav(at, m)}${B ? `<p class="lib-b-here"><a href="/account/table?at=in">&larr; Just in</a> <b>${esc(B.label || 'Unnamed')}</b> <span>${esc(dayOf(B.created_at))}</span> <a href="/account/imports/${B.id}">The receipt</a></p>` : ''}
+    res.send(V.layout({ title: 'The Library · Your studio', studio: true, bare: false, body: `<main class="lib" data-lib data-f="${esc(String(req.query.f || ''))}">
+<header class="lib-top"><div class="lib-tt"><p class="k">Your studio</p><h1>The Library.</h1></div>
 <nav class="lib-filt" aria-label="Filter"><div class="lib-fg" data-lib-flags><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="pick" title="Flagged as picks (P)">Picks</button><button type="button" data-f="unflagged" title="Not yet flagged">Unflagged</button><button type="button" data-f="reject" title="Rejected (X)">Rejected</button></div>
 <div class="lib-fg" data-lib-stars><button type="button" data-s="0" aria-pressed="true">Any stars</button>${[1, 2, 3, 4, 5].map(n => `<button type="button" data-s="${n}" title="${n} stars and up">${'★'.repeat(n)}<small>+</small></button>`).join('')}</div>
 <div class="lib-fg" data-lib-pub><button type="button" data-p="all" aria-pressed="true">Public and private</button><button type="button" data-p="private">Private</button><button type="button" data-p="public">Public</button><button type="button" data-p="weak" title="Work on view, the weakest first: the grade, what people did before it, whether it sold">Weakest on view</button></div>
-<div class="lib-fg" data-lib-sort aria-label="Order"><button type="button" data-o="made" aria-pressed="true" title="The newest photograph first, by the day it was made">Date made</button><button type="button" data-o="in" title="What came into the vault last, first: a send from Lightroom, an upload">Date in</button></div>
+<div class="lib-fg" data-lib-sort aria-label="Order"><button type="button" data-o="made" aria-pressed="true" title="The newest photograph first, by the day it was made">Date made</button><button type="button" data-o="in" title="What came into the vault last, first: a send from Lightroom, an upload">Just in</button></div>
 <label class="lib-q"><input type="search" placeholder="A word, a place, a title" data-lib-q></label>
 <label class="lib-size" title="Thumbnail size"><input type="range" min="2" max="10" value="6" data-lib-size></label></nav>
 <p class="lib-line"><span data-lib-count>${P.paged ? `${works.length} of ${P.total.toLocaleString('en-US')}` : `${works.length} works`}</span> · <span data-lib-sel>${works.some(w => w.status !== 'public') ? 'Select what to publish' : '0 selected'}</span> · <button type="button" class="link lib-look-all" data-lib-lookall title="Every work shown, one at a time, large: swipe or the arrows to walk, pinch or double-tap to look closer">Look through them</button> · <a class="lib-wan" href="/account/cull" title="One work at a time: swipe right to put it on view, left to keep it back">Cull by swiping</a> · <a class="lib-wan" href="/wander?in=studio" title="What is on view, as visitors walk it">Wander your work</a> · <label class="lib-auto"><input type="checkbox" data-lib-auto> Auto-advance after a grade</label> <a class="lib-help" href="#" data-lib-help>Keys</a>${app.locals.alEdit ? (() => { const st = app.locals.alEdit.state(m); return st.on ? ` · <form method="post" action="/account/edit/al" class="lib-al"><button class="link" title="Al looks at every frame you have not graded and gives it stars against the rest of your archive; your own grades of two and up are never touched">${st.job && st.job.running ? `Al is editing: ${st.job.done} of ${st.job.total}` : st.graded ? `Al’s edit: ${st.graded} of ${st.all} read · again for new work` : 'Al’s edit: grade the archive'}</button></form>` : ''; })() : ''}</p></header>

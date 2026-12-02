@@ -5,9 +5,9 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
-## 1.104.1 · The walk through a send is withdrawn for now · 2 December 2026
+## 1.104.1 · The last two releases are withdrawn for now · 2 December 2026
 
-- 1.104.0 (Go through a send) is taken back out. Within minutes of it going live the house began answering its "caught a cold" page on and off, and kept doing so. Whether the release caused it is not yet known; the house goes back to 1.103.0's code while the cause is found.
+- 1.103.0 (the Library's three places) and 1.104.0 (Go through a send) are taken back out. From late on 1 December the house began answering its "caught a cold" page on and off, and kept doing so. Whether either release caused it is not yet known; the house goes back to 1.102.0's code while the cause is found. The Library's order (Date made, Just in) stays.
 
 ## 1.103.0 · The Library has three places · 1 December 2026
 

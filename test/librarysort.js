@@ -30,12 +30,12 @@ let dir;
   const order = () => p.evaluate(() => [...document.querySelectorAll('.lib-grid .lib-t')].map(t => t.getAttribute('data-slug')));
   const pressed = () => p.evaluate(() => [...document.querySelectorAll('[data-lib-sort] button')].map(b => b.textContent.trim() + ':' + b.getAttribute('aria-pressed')).join(' '));
   assert.deepStrictEqual(await order(), byMade, 'the Library opens by the day made, newest first');
-  assert.strictEqual(await pressed(), 'Date made:true Date in:false');
+  assert.strictEqual(await pressed(), 'Date made:true Just in:false');
   await p.click('[data-lib-sort] [data-o="in"]');
   assert.deepStrictEqual(await order(), byIn, 'Just in: what came into the vault last is first');
-  assert.strictEqual(await pressed(), 'Date made:false Date in:true');
+  assert.strictEqual(await pressed(), 'Date made:false Just in:true');
   await p.reload({ waitUntil: 'load' }); await p.waitForSelector('.lib-t');
-  assert.deepStrictEqual(await order(), byIn, 'the choice is kept on this device'); assert.strictEqual(await pressed(), 'Date made:false Date in:true');
+  assert.deepStrictEqual(await order(), byIn, 'the choice is kept on this device'); assert.strictEqual(await pressed(), 'Date made:false Just in:true');
   // A filter keeps the order.
   await p.click('[data-lib-pub] [data-p="private"]'); assert.deepStrictEqual(await order(), byIn, 'a filter keeps the order');
   await p.click('[data-lib-sort] [data-o="made"]'); assert.deepStrictEqual(await order(), byMade, 'Date made puts it back');
