@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.103.0 · The Library has three places · 1 December 2026
+
+- The Library now opens under three names: Just in, The archive, On view.
+- Just in lists every send, newest first: its name, how many photographs it holds, the day, and six of its frames. Open one and the Library shows exactly those photographs, in the order they came in, with its receipt a press away.
+- The archive is everything you hold, as before. On view opens on what the public can see.
+- The order control now reads Date made and Date in.
+
 ## 1.102.0 · A send from Lightroom is one batch · 29 November 2026
 
 - When you send from Lightroom, the house now keeps it as one batch under the name you gave your files: it tells you once when every photograph is in ("Prologue: 73 of 73 in the vault"), and the batch has a page showing exactly those photographs. Lightroom's closing message offers that page.
