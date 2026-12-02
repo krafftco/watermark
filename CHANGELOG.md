@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.104.0 · Go through a send · 1 December 2026
+
+- A send in the Library has a new door: Go through it.
+- First you see it whole: the send plays once, one photograph after another in the order it was made, with nothing to choose. A tap moves on; Choose now ends it.
+- Then you choose, one photograph at a time: on view, the archive, or later. Putting on view is the same act as anywhere else, and your word is asked once.
+- It ends on a wall: what went on view from that send, in order. Come back later and only what has no answer is left.
+
 ## 1.103.0 · The Library has three places · 1 December 2026
 
 - The Library now opens under three names: Just in, The archive, On view.
