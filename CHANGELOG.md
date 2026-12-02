@@ -5,6 +5,14 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.105.0 · A right click that works · 2 December 2026
+
+- On a computer, a right click in the Library opens the house's own menu on the photograph under the pointer: look at it large, open its record, put it on view or take it off, pick, reject, give it stars. With several selected, it acts on all of them.
+- A right click on a send in Just in opens it, goes through it, or shows its receipt. A right click on a photograph in an album opens its record, makes it the cover, or takes it out.
+- The arrow keys, Enter and Escape work in the menu, and each line shows its key. Shift with a right click gives the browser's own menu. Phones are unchanged.
+- An album is renamed under its title, in one field. The note is kept.
+
+
 ## 1.104.0 · Go through a send · 1 December 2026
 
 - A send in the Library has a new door: Go through it.
