@@ -5,11 +5,20 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
-## 1.105.0 · Deliver a send, to a group · 1 December 2026
+## 1.106.0 · Deliver a send, to a group · 2 December 2026
 
 - A send in the Library has Deliver it: a new album opens with that send's photographs already selected and its name filled in. Untick any you would keep back.
 - Your groups: a family, a wedding party, a client's team. A list of people kept once and invited into an album together, each by name with their own link. Only you see a group.
 - An album can invite a whole group at once, and no one already inside is written to twice. An album's people can be kept as a group.
+
+
+## 1.105.0 · A right click that works · 2 December 2026
+
+- On a computer, a right click in the Library opens the house's own menu on the photograph under the pointer: look at it large, open its record, put it on view or take it off, pick, reject, give it stars. With several selected, it acts on all of them.
+- A right click on a send in Just in opens it, goes through it, or shows its receipt. A right click on a photograph in an album opens its record, makes it the cover, or takes it out.
+- The arrow keys, Enter and Escape work in the menu, and each line shows its key. Shift with a right click gives the browser's own menu. Phones are unchanged.
+- An album is renamed under its title, in one field. The note is kept.
+
 
 ## 1.104.0 · Go through a send · 1 December 2026
 

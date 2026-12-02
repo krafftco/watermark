@@ -258,5 +258,22 @@
     }
     if (e.getModifierState && e.getModifierState('CapsLock') !== auto.checked && (kl === 'capslock')) { auto.checked = !auto.checked; auto.dispatchEvent(new Event('change')); }
   });
+  // (2 Dec) A right click on a photograph (or the Menu key on the one in hand) opens the house's menu: everything in it
+  // is what the Library already does by a button or a key, for the photograph under the pointer or for the selection.
+  grid.addEventListener('contextmenu', function (e) {
+    if (!window.WMMenu || (e.shiftKey && e.clientX)) return; if (e.clientX && window.matchMedia && matchMedia('(pointer: coarse)').matches) return;
+    var tl = e.target.closest && e.target.closest('.lib-t'); if (!tl && !e.clientX && cur) tl = grid.querySelector('[data-slug="' + cur + '"]'); if (!tl) return;
+    e.preventDefault(); var slug = tl.getAttribute('data-slug'); if (!sel.has(slug)) select(slug, 'one');
+    var picked = Array.from(sel).map(function (s) { return bySlug[s]; }).filter(Boolean), n = picked.length, one = n === 1 ? picked[0] : null, these = n === 1 ? 'it' : 'these ' + n;
+    var anyPriv = picked.some(function (w) { return w.status !== 'public'; }), anyPub = picked.some(function (w) { return w.status === 'public'; });
+    var items = [];
+    if (one) { items.push({ t: 'Look at it large', k: 'E', run: function () { loupe(one.slug); } }, { t: 'Open its record', k: '↵', href: '/account/works/' + encodeURIComponent(one.slug) }); if (one.status === 'public') items.push({ t: 'See it as a visitor does', href: '/w/' + encodeURIComponent(one.slug), blank: true }, { t: 'Copy its link', run: function () { window.WMMenu.copy(location.origin + '/w/' + one.slug, function () { toast('The link is copied.'); }); } }); items.push({ sep: true }); }
+    if (anyPriv) items.push({ t: 'Put ' + these + ' on view', run: publish });
+    if (anyPub) items.push({ t: 'Take ' + these + ' off view, into the archive', run: function () { act({ do: 'hide' }); } });
+    items.push({ sep: true }, { t: 'Pick', k: 'P', run: function () { act({ do: 'flag', flag: 'pick' }); } }, { t: 'Reject', k: 'X', run: function () { act({ do: 'flag', flag: 'reject' }); } }, { t: 'Clear the flag', k: 'U', run: function () { act({ do: 'flag', flag: 'none' }); } }, { sep: true });
+    [5, 4, 3, 2, 1].forEach(function (s) { items.push({ t: '★★★★★'.slice(0, s), k: String(s), run: function () { act({ do: 'stars', stars: String(s) }); } }); });
+    items.push({ t: 'No stars', k: '0', run: function () { act({ do: 'stars', stars: '0' }); } }, { sep: true }, { t: 'Select everything shown', k: (/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl ') + 'A', run: all }, { t: 'Select nothing', k: 'Esc', run: none });
+    var p = window.WMMenu.at(e, tl); window.WMMenu.open(p[0], p[1], items, tl);
+  });
   render();
 })();
