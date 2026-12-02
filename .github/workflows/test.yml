@@ -167,6 +167,8 @@ jobs:
       - run: NODE_ENV=test node test/librarysort.js
       # The Library's three places (#272): Just in lists each send; a send opens on exactly its works; On view is what is public.
       - run: NODE_ENV=test node test/libraryplaces.js
+      # The walk through one send (#272): seen whole first, then chosen one at a time, ending on a wall.
+      - run: NODE_ENV=test node test/batchwalk.js
       # Discover's grid on a phone (#249): three across, pages on scroll, no square twice, a square opens the open Wander, Back returns to it.
       - run: NODE_ENV=test node test/discovergrid.js
       # Wander's two sides on a phone (#241): where next, and about said once; the shield opens About at the record.

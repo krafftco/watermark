@@ -17,11 +17,13 @@ function mountCull(app, { db, V, ledger, makerOf, mayHang }) {
   const MAX = Math.max(20, Number(process.env.CULL_MAX || 800));
   const DECKS = { undecided: ['Undecided', "AND w.cull_at IS NULL AND w.status='hidden'"], private: ['Not on view', "AND w.status='hidden'"], public: ['On view', "AND w.status='held'"], all: ['Everything', ''] };
   const deckOf = q => (DECKS[String(q || '')] ? String(q) : 'undecided');
-  function deck(m, key, place) {
-    const word = String(place || '').trim().slice(0, 120);
+  // (1 Dec, #272) One batch: the works of one send, walked in the order they were made (a send reads as its day did).
+  const batchOf = (m, id) => { const n = Math.floor(Number(id) || 0); if (!(n > 0)) return null; return db.prepare("SELECT id, label, n FROM imports WHERE id=? AND maker_id=? AND purpose='work'").get(n, m.id) || null; };
+  function deck(m, key, place, batch) {
+    const word = String(place || '').trim().slice(0, 120); const args = [m.id]; if (word) args.push(word); if (batch) args.push(batch.id);
     const rows = db.prepare(`SELECT w.slug, w.title, w.place, w.status, w.stars, w.keep_back, w.width, w.height, w.taken_at, w.created_at FROM works w
-      WHERE w.maker_id=? AND w.status IN ('held','hidden') ${DECKS[key][1]} ${word ? 'AND lower(w.place)=lower(?)' : ''}
-      ORDER BY COALESCE(w.taken_at, w.created_at) DESC, w.id DESC LIMIT ${MAX}`).all(...(word ? [m.id, word] : [m.id]));
+      WHERE w.maker_id=? AND w.status IN ('held','hidden') ${DECKS[key][1]} ${word ? 'AND lower(w.place)=lower(?)' : ''} ${batch ? 'AND w.slug IN (SELECT a.slug FROM arrivals a WHERE a.import_id=? AND a.slug IS NOT NULL)' : ''}
+      ORDER BY ${batch ? 'COALESCE(w.taken_at, w.created_at), w.id' : 'COALESCE(w.taken_at, w.created_at) DESC, w.id DESC'} LIMIT ${MAX}`).all(...args);
     return rows.map(w => ({ slug: w.slug, title: tidy(w.title), place: w.place || '', status: w.status === 'held' ? 'public' : 'private', stars: w.stars || 0, kept: w.keep_back ? 1 : 0, w: w.width || 0, h: w.height || 0, at: String(w.taken_at || w.created_at || '').slice(0, 10) }));
   }
   const counts = m => { const r = {}; for (const k of Object.keys(DECKS)) r[k] = db.prepare(`SELECT COUNT(*) AS n FROM works w WHERE w.maker_id=? AND w.status IN ('held','hidden') ${DECKS[k][1]}`).get(m.id).n; return r; };
@@ -31,7 +33,7 @@ function mountCull(app, { db, V, ledger, makerOf, mayHang }) {
   app.get('/account/cull.json', (req, res) => {
     const m = makerOf(req); if (!m) return res.sendStatus(401);
     const key = deckOf(req.query.deck);
-    res.set('Cache-Control', 'private, no-store').json({ deck: key, works: deck(m, key, req.query.place), counts: counts(m) });
+    res.set('Cache-Control', 'private, no-store').json({ deck: key, works: deck(m, key, req.query.place, batchOf(m, req.query.batch)), counts: counts(m) });
   });
 
   app.post('/account/cull/say', (req, res) => {
@@ -75,26 +77,28 @@ function mountCull(app, { db, V, ledger, makerOf, mayHang }) {
   app.get('/account/cull', (req, res) => {
     const m = makerOf(req); if (!m) return res.redirect('/signin?next=/account/cull');
     const key = deckOf(req.query.deck); const place = String(req.query.place || '').slice(0, 120); const n = counts(m);
+    const B = batchOf(m, req.query.batch); const see = B && String(req.query.see) === '1';
     const places = db.prepare("SELECT place, COUNT(*) AS n FROM works WHERE maker_id=? AND status IN ('held','hidden') AND place IS NOT NULL AND place<>'' GROUP BY place ORDER BY COUNT(*) DESC LIMIT 60").all(m.id);
     const VER = (V.VER || process.env.RENDER_GIT_COMMIT || '').slice(0, 8);
     const link = (k, p) => `/account/cull?deck=${k}${p ? '&place=' + encodeURIComponent(p) : ''}`;
     res.set('Cache-Control', 'private, no-store');
-    res.send(V.layout({ title: 'The cull · Your studio', bare: true, path: '/account/cull', body: `<main class="cll" data-cll data-deck="${esc(key)}" data-place="${esc(place)}" data-at="${esc(String(req.query.at || ''))}" data-page="/m/${esc(m.handle)}">
-<header class="cll-top"><a class="cll-x" href="/account/table" aria-label="Back to the Library">${I.close}</a>
-<nav class="cll-decks" aria-label="Which works">${Object.keys(DECKS).map(k => `<a href="${link(k, place)}"${k === key ? ' aria-current="true"' : ''}>${DECKS[k][0]} <small data-cll-n="${k}">${n[k]}</small></a>`).join('')}</nav>
+    res.send(V.layout({ title: 'The cull · Your studio', bare: true, path: '/account/cull', body: `<main class="cll" data-cll data-deck="${esc(key)}" data-place="${esc(place)}" data-at="${esc(String(req.query.at || ''))}" data-page="/m/${esc(m.handle)}"${B ? ` data-batch="${B.id}"${see ? ' data-see="1"' : ''}` : ''}>
+<header class="cll-top"><a class="cll-x" href="${B ? `/account/table?batch=${B.id}` : '/account/table'}" aria-label="${B ? 'Back to this send' : 'Back to the Library'}">${I.close}</a>
+${B ? `<p class="cll-bt"><b>${esc(B.label || 'Unnamed')}</b></p>` : ''}<nav class="cll-decks" aria-label="Which works"${B ? ' hidden' : ''}>${Object.keys(DECKS).map(k => `<a href="${link(k, place)}"${k === key ? ' aria-current="true"' : ''}>${DECKS[k][0]} <small data-cll-n="${k}">${n[k]}</small></a>`).join('')}</nav>
 ${places.length > 1 ? `<label class="cll-place"><select data-cll-place aria-label="A place"><option value="">Every place</option>${places.map(p => `<option value="${esc(p.place)}"${p.place.toLowerCase() === place.toLowerCase() ? ' selected' : ''}>${esc(p.place)} · ${p.n}</option>`).join('')}</select></label>` : ''}
 <span class="cll-count" data-cll-count></span></header>
 <div class="cll-stage" data-cll-stage><p class="cll-wait" data-cll-wait>One moment.</p></div>
-<span class="cll-tag cll-tag-y" aria-hidden="true">On view</span><span class="cll-tag cll-tag-n" aria-hidden="true">Kept back</span><span class="cll-tag cll-tag-l" aria-hidden="true">Later</span>
+<span class="cll-tag cll-tag-y" aria-hidden="true">On view</span><span class="cll-tag cll-tag-n" aria-hidden="true">${B ? 'The archive' : 'Kept back'}</span><span class="cll-tag cll-tag-l" aria-hidden="true">Later</span>
 <p class="cll-plate" data-cll-plate></p>
 <div class="cll-deck" data-cll-acts hidden>
-<button type="button" class="cll-b cll-no" data-cll-do="hide" title="Keep it back (←)">${I.back}<span>Keep back</span></button>
+<button type="button" class="cll-b cll-no" data-cll-do="hide" title="${B ? 'Keep it in the archive (←)' : 'Keep it back (←)'}">${I.back}<span>${B ? 'The archive' : 'Keep back'}</span></button>
 <button type="button" class="cll-b cll-un" data-cll-do="undo" title="Take the last one back (Z)" disabled><span>Undo</span></button>
 <button type="button" class="cll-b cll-la" data-cll-do="later" title="Leave it for later (↑ or space)"><span>Later</span></button>
 <button type="button" class="cll-b cll-yes" data-cll-do="show" title="Put it on view (→)"><span>On view</span>${I.next}</button></div>
-<p class="cll-hint" data-cll-hint>Swipe right to put it on view, left to keep it back, up to leave it for later. Keys: ← → ↑, Z to undo, 1–5 to grade.</p>
+<p class="cll-hint" data-cll-hint>${B ? 'Right puts it on view, left keeps it in the archive, up leaves it for later. Keys: ← → ↑, Z to undo.' : 'Swipe right to put it on view, left to keep it back, up to leave it for later. Keys: ← → ↑, Z to undo, 1–5 to grade.'}</p>
+${B ? `<div class="cll-see" data-cll-see hidden><div class="cll-see-s" data-cll-see-s></div><p class="cll-see-l"><b>${esc(B.label || 'Unnamed')}</b> <span data-cll-see-n></span></p><button type="button" class="cll-see-go" data-cll-see-go>Choose now</button></div>` : ''}
 <div class="cll-attest" data-cll-attest hidden><label><input type="checkbox" data-cll-attest-cb> These are mine and I hold the rights (showing them needs no release; a company’s or a campaign’s use waits for one), and I accept <a href="/legal/makers" target="_blank">the Maker Agreement</a>.</label><span><button type="button" class="buy-btn" data-cll-attest-go>Put it on view</button> <button type="button" class="link" data-cll-attest-no>Not now</button></span></div>
-<div class="cll-end" data-cll-end hidden><p class="k">The cull</p><h1 data-cll-end-h>That is all of them.</h1><p data-cll-end-l></p><p class="cll-end-a"><a class="buy-btn" href="/wander?in=studio">Wander what is on view</a> <a class="link" href="/m/${esc(m.handle)}" data-cll-page>See your page</a> <a class="link" href="/account/table">The Library</a> <a class="link" href="${link('private', place)}">Go through what is not on view</a></p></div>
+<div class="cll-end" data-cll-end hidden><p class="k">${B ? esc(B.label || 'This send') : 'The cull'}</p><h1 data-cll-end-h>That is all of them.</h1><p data-cll-end-l></p>${B ? `<div class="cll-wall" data-cll-wall hidden></div><p class="cll-end-a" data-cll-end-b><a class="buy-btn" href="/m/${esc(m.handle)}">See your page</a> <a class="link" href="/account/table?at=in">Just in</a> <a class="link" href="/account/table?batch=${B.id}">This send in the Library</a></p>` : ''}<p class="cll-end-a"${B ? ' hidden' : ''}><a class="buy-btn" href="/wander?in=studio">Wander what is on view</a> <a class="link" href="/m/${esc(m.handle)}" data-cll-page>See your page</a> <a class="link" href="/account/table">The Library</a> <a class="link" href="${link('private', place)}">Go through what is not on view</a></p></div>
 <p class="cll-say" data-cll-say hidden></p>
 </main><script src="/static/cull.js?v=${esc(VER)}" defer></script>` }));
   });
