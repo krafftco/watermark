@@ -6,8 +6,6 @@
   var stage = $('[data-cll-stage]'), plate = $('[data-cll-plate]'), countEl = $('[data-cll-count]'), acts = $('[data-cll-acts]'),
     hint = $('[data-cll-hint]'), endEl = $('[data-cll-end]'), sayEl = $('[data-cll-say]'), attest = $('[data-cll-attest]'), undoB = $('[data-cll-do="undo"]');
   var deckKey = root.getAttribute('data-deck'), place = root.getAttribute('data-place') || '';
-  var batch = root.getAttribute('data-batch') || '', seeFirst = root.getAttribute('data-see') === '1'; // (#272) one send, seen whole, then chosen
-  var bq = batch ? '&batch=' + encodeURIComponent(batch) : '';
   var works = [], at = 0, card = null, busy = false, hist = [], tally = { show: 0, hide: 0, later: 0 }, waiting = null;
   var attested = false; try { attested = sessionStorage.getItem('wm_cull_attest') === '1'; } catch (e) {}
   var sayT = null;
@@ -26,7 +24,7 @@
   function warm(i) { for (var k = i; k < Math.min(works.length, i + 3); k++) { if (!works[k]._im) { var im = new Image(); im.decoding = 'async'; im.src = src(works[k]); works[k]._im = im; } } }
   function count() {
     var left = works.length - at;
-    countEl.textContent = works.length ? (Math.min(at + 1, works.length) + ' of ' + works.length) + (tally.show || tally.hide ? ' · ' + tally.show + ' on view · ' + tally.hide + (batch ? ' in the archive' : ' kept back') : '') : '';
+    countEl.textContent = works.length ? (Math.min(at + 1, works.length) + ' of ' + works.length) + (tally.show || tally.hide ? ' · ' + tally.show + ' on view · ' + tally.hide + ' kept back' : '') : '';
     undoB.disabled = !hist.length;
     if (left <= 0) end();
   }
@@ -34,41 +32,7 @@
     acts.hidden = true; hint.hidden = true; plate.textContent = ''; stage.innerHTML = '';
     $('[data-cll-end-h]').textContent = works.length ? 'That is all of them.' : 'Nothing here to decide.';
     $('[data-cll-end-l]').textContent = works.length ? (tally.show + ' put on view, ' + tally.hide + ' kept back' + (tally.later ? ', ' + tally.later + ' left for later' : '') + '.') : 'Every work in this set has had its answer. Choose another set above, or add work.';
-    if (batch) {
-      $('[data-cll-end-h]').textContent = works.length ? 'That is the send.' : 'Nothing left to choose here.';
-      $('[data-cll-end-l]').textContent = works.length ? (tally.show + ' on view, ' + tally.hide + ' in the archive' + (tally.later ? ', ' + tally.later + ' left for later' : '') + '.') : 'Every photograph in this send has had its answer.';
-      wall();
-    }
     endEl.hidden = false;
-  }
-  // The send ends on a wall: what is on view from it, in the order it was made.
-  function wall() {
-    var el = $('[data-cll-wall]'); if (!el) return;
-    fetch('/account/cull.json?deck=public' + bq, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
-      var ws = d.works || []; el.innerHTML = ''; if (!ws.length) { el.hidden = true; return; }
-      ws.slice(0, 60).forEach(function (w) { var im = document.createElement('img'); im.alt = w.title; im.loading = 'lazy'; im.decoding = 'async'; im.src = src(w, 'thumb'); el.appendChild(im); });
-      el.setAttribute('aria-label', ws.length + (ws.length === 1 ? ' photograph' : ' photographs') + ' on view from this send'); el.hidden = false;
-    }).catch(function () { el.hidden = true; });
-  }
-  // Seen whole first: the send plays through once, no choices on the screen. A tap or a key moves on; "Choose now" ends it.
-  function seeAll(all, then) {
-    var box = $('[data-cll-see]'), st = $('[data-cll-see-s]'), nEl = $('[data-cll-see-n]'), i = -1, t = null, over = false;
-    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!box || !all.length) return then();
-    function fin() { if (over) return; over = true; clearTimeout(t); document.removeEventListener('keydown', key, true); box.hidden = true; hint.hidden = false; root.classList.remove('cll-seeing'); then(); }
-    function step() {
-      clearTimeout(t); i++; if (i >= all.length) return fin();
-      var w = all[i]; var im = document.createElement('img'); im.alt = w.title; im.decoding = 'async'; im.draggable = false; im.src = src(w);
-      im.addEventListener('load', function () { im.classList.add('ld'); }); im.addEventListener('error', function () { im.classList.add('ld'); });
-      var old = st.firstChild; st.insertBefore(im, old); if (old) { old.classList.remove('ld'); setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 500); }
-      nEl.textContent = (i + 1) + ' of ' + all.length;
-      if (all[i + 1]) { var pre = new Image(); pre.src = src(all[i + 1]); }
-      if (!still) t = setTimeout(step, 2600);
-    }
-    function key(e) { if (e.key === 'Tab') return; e.stopPropagation(); if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); return fin(); } if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); step(); } } // no key decides anything while the send is being seen
-    root.classList.add('cll-seeing'); box.hidden = false; acts.hidden = true; hint.hidden = true;
-    st.addEventListener('click', step); $('[data-cll-see-go]').addEventListener('click', fin); document.addEventListener('keydown', key, true);
-    step();
   }
   function show() {
     endEl.hidden = true; acts.hidden = false;
@@ -83,7 +47,7 @@
     var meta = [w.place, w.at ? w.at.slice(0, 4) : '', w.status === 'public' ? 'on view now' : (w.kept ? 'kept back by you' : 'not on view'), w.stars ? '★'.repeat(w.stars) : ''].filter(Boolean).join(' · ');
     var s = document.createElement('span'); s.textContent = meta; plate.appendChild(s);
     warm(at + 1); count(); drag(card);
-    try { history.replaceState(null, '', location.pathname + '?deck=' + deckKey + (place ? '&place=' + encodeURIComponent(place) : '') + bq + '&at=' + encodeURIComponent(w.slug)); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + '?deck=' + deckKey + (place ? '&place=' + encodeURIComponent(place) : '') + '&at=' + encodeURIComponent(w.slug)); } catch (e) {}
   }
   function tag(k, p) { root.classList.toggle('cll-y', k === 'y'); root.classList.toggle('cll-n', k === 'n'); root.classList.toggle('cll-l', k === 'l'); root.style.setProperty('--cll-p', p == null ? 1 : p); }
   function fly(to) {
@@ -164,8 +128,8 @@
   });
   $('[data-cll-attest-no]').addEventListener('click', function () { attest.hidden = true; waiting = null; });
   var sel = $('[data-cll-place]'); if (sel) sel.addEventListener('change', function () { location.href = '/account/cull?deck=' + deckKey + (sel.value ? '&place=' + encodeURIComponent(sel.value) : ''); });
-  var start = function () { return fetch('/account/cull.json?deck=' + encodeURIComponent(deckKey) + (place ? '&place=' + encodeURIComponent(place) : '') + bq, { credentials: 'same-origin' }).then(function (r) { return r.json(); }); };
-  (batch && seeFirst ? fetch('/account/cull.json?deck=all' + bq, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) { var w = $('[data-cll-wait]'); if (w) w.hidden = true; return new Promise(function (go) { seeAll(d.works || [], go); }); }).then(start) : start())
+  fetch('/account/cull.json?deck=' + encodeURIComponent(deckKey) + (place ? '&place=' + encodeURIComponent(place) : ''), { credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
     .then(function (d) { works = d.works || []; var from = root.getAttribute('data-at'); if (from) { for (var i = 0; i < works.length; i++) if (works[i].slug === from) { at = i; break; } } var w = $('[data-cll-wait]'); if (w) w.remove(); if (!works.length) { count(); end(); } else show(); })
     .catch(function () { var w = $('[data-cll-wait]'); if (w) w.textContent = 'The house did not answer. Pull down to try again.'; });
   window.__WM_CULL = { decide: decide, undo: undo, state: function () { return { at: at, n: works.length, tally: tally, slug: works[at] && works[at].slug }; } };
