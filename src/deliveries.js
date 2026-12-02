@@ -138,6 +138,19 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
   const DEF_RULES = { download: 1, full: 0, keep: 1, ask: 1, speak: 1, invite: 0, social: 0, pass: 0, add: 1 }; // add (#203): the album's people add their own photographs
   const rulesOf = d => { let r = {}; try { r = JSON.parse(d.rules || '{}') || {}; } catch (e) { /* */ } return Object.assign({}, DEF_RULES, r); };
   const isPrivate = d => d.door === 'join' || d.door === 'invited';
+  // (1 Dec, Will: "my batches of uploads could all be delivered to groups") A maker's groups: a named list of people,
+  // kept once, invited into an album together. A group is the maker's alone: its names and addresses are shown to no one
+  // else, and nothing is written to anyone until the maker makes or opens an album for them.
+  db.exec(`CREATE TABLE IF NOT EXISTS people_groups (id INTEGER PRIMARY KEY, maker_id INTEGER NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+    CREATE TABLE IF NOT EXISTS people_group_members (id INTEGER PRIMARY KEY, group_id INTEGER NOT NULL, name TEXT NOT NULL, email TEXT, phone TEXT);
+    CREATE INDEX IF NOT EXISTS people_groups_maker ON people_groups (maker_id);
+    CREATE INDEX IF NOT EXISTS people_group_members_group ON people_group_members (group_id)`);
+  const GROUP_MAX = 200;
+  const groupsOf = m => db.prepare('SELECT g.id, g.name, (SELECT COUNT(*) FROM people_group_members p WHERE p.group_id=g.id) AS n FROM people_groups g WHERE g.maker_id=? ORDER BY lower(g.name) LIMIT 200').all(m.id);
+  const groupOf = (m, id) => db.prepare('SELECT id, name FROM people_groups WHERE id=? AND maker_id=?').get(Math.floor(Number(id) || 0), m.id) || null;
+  const peopleOf = g => db.prepare('SELECT id, name, email, phone FROM people_group_members WHERE group_id=? ORDER BY id LIMIT 200').all(g.id);
+  // The works of one send (an import), for an album made from it.
+  const sendOf = (m, id) => { const n = Math.floor(Number(id) || 0); if (!(n > 0)) return null; const i = db.prepare("SELECT id, label FROM imports WHERE id=? AND maker_id=? AND purpose='work'").get(n, m.id); if (!i) return null; i.ids = new Set(db.prepare("SELECT w.id FROM works w WHERE w.maker_id=? AND w.status IN ('held','hidden') AND w.slug IN (SELECT a.slug FROM arrivals a WHERE a.import_id=? AND a.slug IS NOT NULL) LIMIT 2000").all(m.id, i.id).map(r => r.id)); return i; };
   const PGC = 'wm_pg';
   const tokensOf = req => String((req.cookies || {})[PGC] || '').split('.').filter(t => /^[\w-]{16,40}$/.test(t)).slice(0, 40);
   const admit = (req, res, tok) => { const t = [tok].concat(tokensOf(req).filter(x => x !== tok)).slice(0, 40).join('.'); res.cookie(PGC, t, { maxAge: 400 * 864e5, httpOnly: true, sameSite: 'lax', secure: /^https:/.test(C.base || '') }); if (req.cookies) req.cookies[PGC] = t; };
@@ -191,6 +204,18 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
     if (mm.email) mail.send({ to: mm.email, subject: `You are invited: ${d.title}, photographs by ${m.name}`, text: `${first(mm.name)},\n\nYou are invited into "${d.title}", a private gallery of photographs by ${m.name}. Only the people invited can see it.\n\n${inviteLink(mm)}\n\nThe link is yours; it lets you in on any device.\n\nWatermark, for ${m.name}`, feature: 'A private gallery', cta: { label: 'Come in', url: inviteLink(mm) } });
     try { ledger.append(db, 'gallery.invited', d.token.slice(0, 6), { by: String(by).split(':')[0] }); } catch (e) { /* */ }
     return { mm };
+  }
+  // A whole group into an album: the album becomes by invitation (unless it is already private), and each person is
+  // invited as if by hand: their own link, a letter where there is an email. Someone already inside is not written twice.
+  function inviteGroup(d, g) {
+    if (!isPrivate(d)) { db.prepare("UPDATE deliveries SET door='invited' WHERE id=?").run(d.id); d = Object.assign({}, d, { door: 'invited' }); clientMember(d); }
+    let n = 0, was = 0;
+    for (const p of peopleOf(g)) {
+      const inside = p.email ? db.prepare("SELECT 1 FROM delivery_members WHERE delivery_id=? AND lower(email)=? AND status='in'").get(d.id, String(p.email).toLowerCase()) : db.prepare("SELECT 1 FROM delivery_members WHERE delivery_id=? AND name=? AND COALESCE(phone,'')=? AND status='in'").get(d.id, p.name, p.phone || '');
+      if (inside) { was++; continue; }
+      const r = invite(d, { name: p.name, email: p.email || '', phone: p.phone || '' }, 'maker'); if (!r.error) n++;
+    }
+    return { n, was };
   }
   const inviteSms = (mm, d, m) => `sms:${mm.phone || ''}?&body=${encodeURIComponent(`${first(mm.name) ? first(mm.name) + ', ' : ''}you are invited into ${d.title}, photographs by ${m.name}: ${inviteLink(mm)}`)}`;
   // The /img gate: a photograph kept back in a private gallery is shown only to its maker, the Studio, a curator, someone
@@ -273,11 +298,11 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
   const sortSql = k => ({ newest: 'w.id DESC', place: 'w.place IS NULL, w.place, w.id DESC', title: 'lower(w.title)', stars: 'w.stars DESC, w.id DESC' }[k] || 'w.id DESC');
   const tool = (href, ic, word, extra = '') => `<a class="dvd-b" href="${href}"${extra}>${ic || ''}<span>${word}</span></a>`;
   // The photographs to choose from (held and kept back alike), with a word filter, sorts and Select all shown.
-  function picker(m, req, base, skip = new Set()) {
+  function picker(m, req, base, skip = new Set(), only = null) {
     const sortNow = SORTS.some(x => x[0] === req.query.sort) ? String(req.query.sort) : 'newest';
-    const works = db.prepare(`SELECT w.id, w.slug, w.title, w.place, w.status, w.stars FROM works w WHERE w.maker_id=? AND w.status IN ('held','hidden') ORDER BY ${sortSql(sortNow)}`).all(m.id).filter(w => !skip.has(w.id));
+    const works = db.prepare(`SELECT w.id, w.slug, w.title, w.place, w.status, w.stars FROM works w WHERE w.maker_id=? AND w.status IN ('held','hidden') ORDER BY ${sortSql(sortNow)}`).all(m.id).filter(w => !skip.has(w.id) && (!only || only.has(w.id)));
     return `<div class="dvd-pk"><p class="dvd-pkbar"><input type="search" class="dv-find" placeholder="Find by word" data-dv-find> <span class="dv-sort">${SORTS.map(([k, n]) => `<a href="${base}${base.includes('?') ? '&' : '?'}sort=${k}#pick"${sortNow === k ? ' aria-current="page"' : ''}>${n}</a>`).join(' · ')}</span> <button type="button" class="link" data-dv-all>Select all shown</button> <button type="button" class="link" data-dv-none>None</button> <b data-dv-count></b></p>
-<div class="dv-pick" id="pick" data-dv-pick>${works.length ? works.map((w, i, arr) => `${sortNow === 'place' && (i === 0 || (arr[i - 1].place || '') !== (w.place || '')) ? `<p class="dv-ph">${esc(w.place || 'No place')}</p>` : ''}<label class="dv-w" data-t="${esc((w.title + ' ' + (w.place || '')).toLowerCase())}"><input type="checkbox" name="works" value="${esc(w.slug)}"><img src="/img/${esc(w.slug)}/thumb" alt="" loading="lazy"><span>${esc(tidy(w.title))}${w.status === 'hidden' ? ' <i>kept back</i>' : ''}${w.stars ? ` <i>${'★'.repeat(w.stars)}</i>` : ''}</span></label>`).join('') : '<p class="note">Nothing more to add: every photograph in your vault is in this album.</p>'}</div></div>`;
+<div class="dv-pick" id="pick" data-dv-pick>${works.length ? works.map((w, i, arr) => `${sortNow === 'place' && (i === 0 || (arr[i - 1].place || '') !== (w.place || '')) ? `<p class="dv-ph">${esc(w.place || 'No place')}</p>` : ''}<label class="dv-w" data-t="${esc((w.title + ' ' + (w.place || '')).toLowerCase())}"><input type="checkbox" name="works" value="${esc(w.slug)}"${only ? ' checked' : ''}><img src="/img/${esc(w.slug)}/thumb" alt="" loading="lazy"><span>${esc(tidy(w.title))}${w.status === 'hidden' ? ' <i>kept back</i>' : ''}${w.stars ? ` <i>${'★'.repeat(w.stars)}</i>` : ''}</span></label>`).join('') : '<p class="note">Nothing more to add: every photograph in your vault is in this album.</p>'}</div></div>`;
   }
   const PICK_JS = `<script>(function(){var f=document.querySelector('[data-dv-find]'),p=document.querySelector('[data-dv-pick]'),c=document.querySelector('[data-dv-count]');function count(){if(!c||!p)return;var n=p.querySelectorAll('input:checked').length;c.textContent=n?n+' selected':'';}if(f&&p)f.addEventListener('input',function(){var v=f.value.trim().toLowerCase();[].forEach.call(p.querySelectorAll('.dv-w'),function(l){l.hidden=!!v&&l.getAttribute('data-t').indexOf(v)<0});});if(p){p.addEventListener('change',count);var a=document.querySelector('[data-dv-all]'),no=document.querySelector('[data-dv-none]');if(a)a.addEventListener('click',function(){[].forEach.call(p.querySelectorAll('.dv-w'),function(l){if(!l.hidden)l.querySelector('input').checked=true});count();});if(no)no.addEventListener('click',function(){[].forEach.call(p.querySelectorAll('input'),function(i){i.checked=false});count();});}document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;e.preventDefault();var t=b.querySelector('span')||b;navigator.clipboard&&navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function(){t.textContent='Copied'});});})();</script>`;
   app.get('/account/deliveries', (req, res) => {
@@ -293,11 +318,13 @@ ${rows.length ? `<div class="dvd-cards">${rows.map(d => { const c = coverOf(d), 
   app.get('/account/deliveries/new', (req, res) => {
     const m = makerOf(req); if (!m) return res.redirect('/signin?to=' + encodeURIComponent('/account/deliveries/new'));
     const ok = req.query.ok ? String(req.query.ok) : '';
-    res.send(V.layout({ title: 'New album · Watermark', path: '/account/deliveries', studio: true, body: `<section class="studio-wrap dvd"><a class="dvd-back" href="/account/deliveries">${I.back || ''}<span>Albums</span></a><h1>New album.</h1>${ok ? `<p class="dvd-ok">${esc(ok)}</p>` : ''}
-<form method="post" action="/account/deliveries" class="dv-f dvd-f"><div class="dvd-two"><label><span>Name it</span><input name="title" required maxlength="120" placeholder="The wedding, the June shoot" autofocus></label><label><span>For</span><input name="client" required maxlength="120" placeholder="Their name"></label><label><span>Their phone <i>you text it from yours</i></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+1 212 555 0100"></label><label><span>Their email <i>the house writes to them</i></span><input type="email" name="email" maxlength="160"></label><label><span>Who can see it</span><select name="door">${Object.entries(DOORS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('')}</select></label></div>
+    const send = sendOf(m, req.query.batch); const gs = groupsOf(m); const over = send && send.ids.size > 300;
+    res.send(V.layout({ title: 'New album · Watermark', path: '/account/deliveries', studio: true, body: `<section class="studio-wrap dvd"><a class="dvd-back" href="${send ? `/account/table?batch=${send.id}` : '/account/deliveries'}">${I.back || ''}<span>${send ? esc(send.label || 'This send') : 'Albums'}</span></a><h1>New album.</h1>${ok ? `<p class="dvd-ok">${esc(ok)}</p>` : ''}${send ? `<p class="dvd-l gps-from">The ${send.ids.size.toLocaleString('en-US')} ${send.ids.size === 1 ? 'photograph' : 'photographs'} of this send are selected below. Untick any you would keep back.${over ? ' An album holds 300 at most: the first 300 selected will go.' : ''} <a href="/account/deliveries/new">Choose from everything instead</a></p>` : ''}
+<form method="post" action="/account/deliveries" class="dv-f dvd-f"><div class="dvd-two"><label><span>Name it</span><input name="title" required maxlength="120" placeholder="The wedding, the June shoot" autofocus${send ? ` value="${esc(String(send.label || '').slice(0, 120))}"` : ''}></label><label><span>For</span><input name="client" required maxlength="120" placeholder="Their name"></label><label><span>Their phone <i>you text it from yours</i></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+1 212 555 0100"></label><label><span>Their email <i>the house writes to them</i></span><input type="email" name="email" maxlength="160"></label><label><span>Who can see it</span><select name="door">${Object.entries(DOORS).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+<label><span>And a group <i>${gs.length ? 'each is invited by name; the album is then by invitation' : '<a href="/account/groups">make one</a>: a list of people, kept once'}</i></span><select name="group"${gs.length ? '' : ' disabled'}><option value="">No group</option>${gs.map(g => `<option value="${g.id}">${esc(g.name)} · ${g.n}</option>`).join('')}</select></label></div>
 <details class="dvd-more"><summary>More: a note, when it closes, the files</summary><div class="dvd-two"><label class="dv-notef"><span>A note to them</span><textarea name="note" rows="2" maxlength="600"></textarea></label><label><span>Closes in</span><select name="days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">A year</option><option value="0">Never</option></select></label><label><span>The files</span><select name="size">${Object.entries(SIZES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label></div></details>
-<h2 class="dvd-h2">Select the photographs</h2>${picker(m, req, '/account/deliveries/new')}
-<p class="dvd-go"><button class="buy-btn">Make the album</button> <span class="note">Free to them. Each photograph is licensed to them with your name and its number written into the file.</span></p></form>${PICK_JS}</section>` }));
+<h2 class="dvd-h2">Select the photographs</h2>${picker(m, req, send ? `/account/deliveries/new?batch=${send.id}` : '/account/deliveries/new', new Set(), send ? send.ids : null)}
+<p class="dvd-go"><button class="buy-btn">Make the album</button> <span class="note">Making it writes to the person it is for, and to each person in the group who has an email. Free to them. Each photograph is licensed to them with your name and its number written into the file.</span></p></form>${PICK_JS}</section>` }));
   });
   app.get('/account/deliveries/:id', (req, res, next) => {
     if (!/^\d+$/.test(req.params.id)) return next();
@@ -383,6 +410,7 @@ ${spare ? `<form method="post" action="/account/deliveries/${d.id}/add" class="d
     const d = byToken.get(token); if (isPrivate(d)) clientMember(d); const n = addWorks(m, d, slugs);
     if (!n) { db.prepare('DELETE FROM deliveries WHERE id=?').run(id); return res.redirect('/account/deliveries/new?ok=' + encodeURIComponent('None of those photographs are yours to send.')); }
     try { ledger.append(db, 'delivery.sent', m.handle, { n, size, days }); } catch (e) { /* */ }
+    const grp = b.group ? groupOf(m, b.group) : null; if (grp) inviteGroup(byToken.get(token), grp);
     if (email) mail.send({ to: email, subject: `${m.name} has sent you ${n === 1 ? 'a photograph' : `${n} photographs`}: ${title}`, text: `${first(client)},\n\n${m.name} has sent you ${n === 1 ? 'a photograph' : `${n} photographs`}, "${title}".\n\n${url(d)}\n\n${d.note ? d.note + '\n\n' : ''}Each file carries ${m.name}'s name and its licence number inside it; anyone can check a file at ${C.base}/verify.${d.expires_at ? ` The link closes on ${date(d.expires_at)}.` : ''}\n\nWatermark, for ${m.name}` });
     res.redirect(`/account/deliveries/${id}?sent=1`);
   });
@@ -593,6 +621,48 @@ ${asked ? `<p class="dv-lede">Asked. ${esc(first(m.name))} will see it and let y
     try { ledger.append(db, 'gallery.door', d.token.slice(0, 6), { door }); } catch (e) { /* */ }
     res.redirect(`/account/deliveries/${d.id}?ok=` + encodeURIComponent(door === 'link' ? 'Anyone with the link can see it.' : door === 'join' ? 'A private gallery: the group gives a name to come in.' : 'By invitation only.') + '#door');
   });
+  app.post('/account/deliveries/:id/group', (req, res) => {
+    const { m, d } = mine(req, req.params.id); if (!m) return res.sendStatus(401); if (!d) return res.sendStatus(404);
+    const g = groupOf(m, (req.body || {}).group); if (!g) return res.redirect(`/account/deliveries/${d.id}?ok=` + encodeURIComponent('Choose a group.') + '#people');
+    const r = inviteGroup(d, g);
+    res.redirect(`/account/deliveries/${d.id}?ok=` + encodeURIComponent(`${g.name}: ${r.n} invited${r.was ? `, ${r.was} already inside` : ''}.`) + '#people');
+  });
+  // The maker's groups: made, named, added to, taken from.
+  app.get('/account/groups', (req, res) => {
+    const m = makerOf(req); if (!m) return res.redirect('/signin?to=' + encodeURIComponent('/account/groups'));
+    const ok = req.query.ok ? String(req.query.ok) : ''; const gs = groupsOf(m);
+    res.set('Cache-Control', 'private, no-store');
+    res.send(V.layout({ title: 'Your groups · Watermark', path: '/account/groups', studio: true, body: `<section class="studio-wrap dvd gps"><a class="dvd-back" href="/account/deliveries">${I.back || ''}<span>Albums</span></a><header class="dvd-h"><div><p class="k">Your studio</p><h1>Your groups.</h1><p class="dvd-l">A family, a wedding party, a client’s team: a list of people kept once, invited into an album together. Only you see a group.</p></div></header>${ok ? `<p class="dvd-ok">${esc(ok)}</p>` : ''}
+<form method="post" action="/account/groups" class="gps-new"><label><span>A new group</span><input name="name" required maxlength="80" placeholder="The wedding party"></label><button class="buy-btn">Make it</button></form>
+${gs.length ? gs.map(g => { const ps = peopleOf(g); return `<section class="gps-g" id="g${g.id}"><h2>${esc(g.name)} <span>${ps.length} ${ps.length === 1 ? 'person' : 'people'}</span></h2>
+${ps.length ? `<ul class="gps-list">${ps.map(p => `<li><b>${esc(p.name)}</b><span>${esc(p.email || p.phone || 'no address: you send them their link yourself')}</span><form method="post" action="/account/groups/${g.id}/remove"><input type="hidden" name="person" value="${p.id}"><button class="link">Take out</button></form></li>`).join('')}</ul>` : '<p class="note">No one yet.</p>'}
+<form method="post" action="/account/groups/${g.id}/add" class="grp-f"><input name="name" required maxlength="120" placeholder="Their name" aria-label="Their name"><input name="email" type="email" maxlength="160" placeholder="Their email" aria-label="Their email"><input name="phone" type="tel" inputmode="tel" maxlength="24" placeholder="Or their phone" aria-label="Or their phone"><button class="dvd-b">Add</button></form>
+<details class="gps-more"><summary>Rename it, or let it go</summary><form method="post" action="/account/groups/${g.id}/rename" class="gps-alf"><label><span>Its name</span><input name="name" required maxlength="80" value="${esc(g.name)}"></label><button class="dvd-b">Rename</button></form><form method="post" action="/account/groups/${g.id}/delete" class="gps-alf"><label class="gps-sure"><input type="checkbox" name="sure" value="1" required> Let this group go. The albums they are in stay as they are.</label><button class="link">Let it go</button></form></details></section>`; }).join('') : '<p class="dvd-empty">No groups yet. Make one above, or open an album and keep its people as a group.</p>'}</section>` }));
+  });
+  app.post('/account/groups', (req, res) => {
+    const m = makerOf(req); if (!m) return res.sendStatus(401);
+    const name = String((req.body || {}).name || '').trim().slice(0, 80); if (!name) return res.redirect('/account/groups?ok=' + encodeURIComponent('A name for the group, please.'));
+    if (groupsOf(m).length >= 200) return res.redirect('/account/groups?ok=' + encodeURIComponent('Two hundred groups is the most a studio keeps.'));
+    const id = Number(db.prepare('INSERT INTO people_groups (maker_id, name) VALUES (?,?)').run(m.id, name).lastInsertRowid);
+    let n = 0; const from = (req.body || {}).from ? mine(req, req.body.from).d : null; // the people inside an album, kept as a group
+    if (from) for (const p of db.prepare("SELECT name, email, phone FROM delivery_members WHERE delivery_id=? AND status='in' ORDER BY id LIMIT 200").all(from.id)) { db.prepare('INSERT INTO people_group_members (group_id, name, email, phone) VALUES (?,?,?,?)').run(id, p.name, p.email || null, p.phone || null); n++; }
+    res.redirect('/account/groups?ok=' + encodeURIComponent(from ? `${name}: ${n} ${n === 1 ? 'person' : 'people'} kept.` : `${name} is made. Add its people.`) + `#g${id}`);
+  });
+  app.post('/account/groups/:id/:act', (req, res) => {
+    const m = makerOf(req); if (!m) return res.sendStatus(401); const g = groupOf(m, req.params.id); if (!g) return res.sendStatus(404);
+    const b = req.body || {}; const back = msg => res.redirect('/account/groups?ok=' + encodeURIComponent(msg) + `#g${g.id}`);
+    if (req.params.act === 'add') {
+      const name = String(b.name || '').trim().slice(0, 120), email = String(b.email || '').trim().toLowerCase().slice(0, 160), phone = phoneOf(b.phone);
+      if (!name) return back('A name, please.'); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return back('That email will not do.'); if (phone === null) return back('That phone number will not do.');
+      if (peopleOf(g).length >= GROUP_MAX) return back(`A group holds ${GROUP_MAX} at most.`);
+      if (email && db.prepare('SELECT 1 FROM people_group_members WHERE group_id=? AND lower(email)=?').get(g.id, email)) return back(`${name} is already in it.`);
+      db.prepare('INSERT INTO people_group_members (group_id, name, email, phone) VALUES (?,?,?,?)').run(g.id, name, email || null, phone || null); return back(`${name} is in ${g.name}.`);
+    }
+    if (req.params.act === 'remove') { db.prepare('DELETE FROM people_group_members WHERE id=? AND group_id=?').run(Math.floor(Number(b.person) || 0), g.id); return back('Taken out.'); }
+    if (req.params.act === 'rename') { const name = String(b.name || '').trim().slice(0, 80); if (!name) return back('A name, please.'); db.prepare('UPDATE people_groups SET name=? WHERE id=?').run(name, g.id); return back('Renamed.'); }
+    if (req.params.act === 'delete') { if (String(b.sure) !== '1') return back('Tick the box to let it go.'); db.prepare('DELETE FROM people_group_members WHERE group_id=?').run(g.id); db.prepare('DELETE FROM people_groups WHERE id=?').run(g.id); return res.redirect('/account/groups?ok=' + encodeURIComponent(`${g.name} is let go.`)); }
+    res.sendStatus(404);
+  });
   app.post('/account/deliveries/:id/members', (req, res) => {
     const { m, d } = mine(req, req.params.id); if (!m) return res.sendStatus(401); if (!d) return res.sendStatus(404);
     if (!isPrivate(d)) db.prepare("UPDATE deliveries SET door='invited' WHERE id=?").run(d.id);
@@ -615,7 +685,8 @@ ${asked ? `<p class="dv-lede">Asked. ${esc(first(m.name))} will see it and let y
 ${isPrivate(d) ? `<h2 class="dvd-h2" id="people">Who is inside <span>${ppl.filter(p => p.status === 'in').length} in${ppl.some(p => p.status === 'asked') ? ` · ${ppl.filter(p => p.status === 'asked').length} asking` : ''}</span></h2>
 ${made ? `<div class="grp-made"><p><b>${esc(first(made.name))} is invited.</b>${made.email ? ` A letter has gone to ${esc(made.email)}.` : ''}</p><p class="dvd-link"><input readonly value="${esc(inviteLink(made))}" onclick="this.select()"></p><p class="grp-acts"><a class="buy-btn" href="${esc(inviteSms(made, d, m))}">Text it${made.phone ? ` to ${esc(made.phone)}` : ''}</a> <button type="button" class="dvd-b" data-copy="${esc(inviteLink(made))}"><span>Copy link</span></button></p></div>` : ''}
 <ul class="grp-list">${ppl.map(p => `<li class="grp-${p.status}"><b>${esc(p.name)}</b><span>${esc(p.email || p.phone || '')}</span><span>${p.status === 'asked' ? 'Asking to come in' : p.invited_by === 'client' ? 'The client' : p.invited_by === 'join' ? 'Joined by the link' : p.invited_by === 'maker' ? 'Invited by you' : 'Invited by a member'}${p.visits ? ` · ${p.visits} visit${p.visits === 1 ? '' : 's'}` : ''}</span><span class="grp-la">${p.status === 'asked' ? `<form method="post" action="/account/deliveries/${d.id}/members/${p.id}/let"><button class="buy-btn">Let in</button></form>` : `<a class="link" href="${esc(inviteSms(p, d, m))}">Text</a> <button type="button" class="link" data-copy="${esc(inviteLink(p))}"><span>Copy link</span></button>`}${p.invited_by !== 'client' ? `<form method="post" action="/account/deliveries/${d.id}/members/${p.id}/out"><button class="link">${p.status === 'asked' ? 'No' : 'Take out'}</button></form>` : ''}</span></li>`).join('')}</ul>
-<form method="post" action="/account/deliveries/${d.id}/members" class="grp-f"><input name="name" required maxlength="120" placeholder="Their name"><input name="email" type="email" maxlength="160" placeholder="Their email (the house writes)"><input name="phone" type="tel" inputmode="tel" maxlength="24" placeholder="Or their phone (you text it)"><button class="buy-btn">Invite</button></form>` : ''}`;
+<form method="post" action="/account/deliveries/${d.id}/members" class="grp-f"><input name="name" required maxlength="120" placeholder="Their name"><input name="email" type="email" maxlength="160" placeholder="Their email (the house writes)"><input name="phone" type="tel" inputmode="tel" maxlength="24" placeholder="Or their phone (you text it)"><button class="buy-btn">Invite</button></form>` : ''}
+<div class="gps-al">${groupsOf(m).length ? `<form method="post" action="/account/deliveries/${d.id}/group" class="gps-alf"><label><span>Invite a group</span><select name="group" required><option value="">Choose…</option>${groupsOf(m).map(g => `<option value="${g.id}">${esc(g.name)} · ${g.n}</option>`).join('')}</select></label><button class="dvd-b">Invite them all</button></form>` : ''}${isPrivate(d) && ppl.filter(p => p.status === 'in').length > 1 ? `<form method="post" action="/account/groups" class="gps-alf"><input type="hidden" name="from" value="${d.id}"><label><span>Keep these people as a group</span><input name="name" required maxlength="80" placeholder="A name for them" value="${esc(d.title)}"></label><button class="dvd-b">Keep the group</button></form>` : ''} <a class="link" href="/account/groups">Your groups</a></div>`;
   }
   app.get('/deliver/:token', (req, res) => {
     const d = byToken.get(String(req.params.token)); if (!d) return res.sendStatus(404);
