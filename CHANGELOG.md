@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.106.2 · Crawlers kept to the front rooms · 2 December 2026
+
+- Marketing crawlers are asked to stay out of the house, and one that comes anyway is answered in a line.
+- Search engines are kept to each work's own page and the halls. People are answered as before.
+
+
 ## 1.106.1 · The Library, in the order made · 2 December 2026
 
 - In the Library, Date made now orders your whole archive by the day each photograph was made. Before, it only arranged the two hundred that had come in last, so a send of older work sat at the top whatever its dates.

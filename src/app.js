@@ -499,7 +499,18 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
   app.use((req, res, next) => { if (!req.path.startsWith('/studio')) res.set({ 'X-Robots-Tag': 'noai, noimageai', 'TDM-Reservation': '1', 'TDM-Policy': `${C.base}/terms` }); next(); });
   const AI_BOTS = ['GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'CCBot', 'ClaudeBot', 'anthropic-ai', 'Google-Extended', 'Applebot-Extended', 'PerplexityBot', 'Bytespider', 'Meta-ExternalAgent', 'Amazonbot', 'cohere-ai', 'Diffbot', 'ImagesiftBot', 'Omgilibot'];
   app.get('/robots.txt', (req, res, next) => C.staging ? res.type('text').send('User-agent: *\nDisallow: /\n') : next());
-  app.get('/robots.txt', (req, res) => res.type('text').send(`${AI_BOTS.map(b => `User-agent: ${b}\nDisallow: /`).join('\n\n')}\n\nUser-agent: *\nAllow: /img/*/thumb\nAllow: /img/*/screen\nDisallow: /img/\nDisallow: /w/*/background/\nDisallow: /open/*/take\nDisallow: /read/*.pdf\nDisallow: /w/*/frame\nDisallow: /w/*/d/\nDisallow: /feedback\nDisallow: /easel/\nDisallow: /d/\nDisallow: /k/\nDisallow: /studio\nDisallow: /buy/\nAllow: /\n\nSitemap: ${C.base}/sitemap.xml\n`));
+  // (2 Dec, #288) The crawlers that index for a marketing tool, not for people looking: nothing here is theirs to walk.
+  // On the 2nd of the month the house had answered 84 GB, most of it to crawlers walking every work's side rooms.
+  const SEO_BOTS = ['SemrushBot', 'SemrushBot-BA', 'SemrushBot-SI', 'SiteAuditBot', 'AhrefsBot', 'AhrefsSiteAudit', 'MJ12bot', 'DotBot', 'DataForSeoBot', 'BLEXBot', 'Barkrowler', 'serpstatbot', 'SeekportBot', 'ZoominfoBot', 'PetalBot', 'YandexBot', 'Baiduspider', 'Sogou', 'megaindex', 'linkdexbot', 'rogerbot', 'SEOkicks', 'trendictionbot', 'ImagesiftBot', 'Timpibot', 'AwarioBot', 'Scrapy', 'python-requests'];
+  // A work's side rooms (its life, deed, claim, licence, frame, bench, the ask) are for a person who is at the work;
+  // a search engine is given the work's own page and the halls, once.
+  // One that comes anyway is answered in a line, not a page: it is not a person, and a page costs the house 24 KB each.
+  // A heavy door keeps its own count of the crawlers it turns away (src/heavy.js), so those paths pass through.
+  const SEO_RE = new RegExp('(' + SEO_BOTS.map(b => b.replace(/[-.]/g, '\\$&')).join('|') + ')', 'i');
+  app.use((req, res, next) => { if (req.path === '/robots.txt' || !SEO_RE.test(req.get('user-agent') || '') || (app.locals.heavy && app.locals.heavy.kindOf && app.locals.heavy.kindOf(req.path))) return next(); res.status(403).set({ 'Cache-Control': 'public, max-age=86400', 'X-Robots-Tag': 'noindex' }).type('text').send('This house is not walked by marketing crawlers. See /robots.txt\n'); });
+  const SIDE = ['/w/*/life', '/w/*/deed', '/w/*/claim', '/w/*/object', '/w/*/stood', '/m/*/*/claim', '/license/', '/bench/', '/registry/o/*/dossier.pdf', '/offline', '/api/'];
+  // (the open API stays open to whoever calls it by name: Allow below)
+  app.get('/robots.txt', (req, res) => res.type('text').send(`${AI_BOTS.concat(SEO_BOTS.filter(b => !AI_BOTS.includes(b))).map(b => `User-agent: ${b}\nDisallow: /`).join('\n\n')}\n\nUser-agent: *\nCrawl-delay: 5\nAllow: /api/v1\n${SIDE.map(x => `Disallow: ${x}`).join('\n')}\nAllow: /img/*/thumb\nAllow: /img/*/screen\nDisallow: /img/\nDisallow: /w/*/background/\nDisallow: /open/*/take\nDisallow: /read/*.pdf\nDisallow: /w/*/frame\nDisallow: /w/*/d/\nDisallow: /feedback\nDisallow: /easel/\nDisallow: /d/\nDisallow: /k/\nDisallow: /studio\nDisallow: /buy/\nAllow: /\n\nSitemap: ${C.base}/sitemap.xml\n`));
   // Every public page, so search engines find the collection, each work, its life and the public rooms.
   app.get('/sitemap.xml', (req, res) => {
     const u = p => `<url><loc>${C.base}${p}</loc></url>`;
