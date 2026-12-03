@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.106.1 · The Library, in the order made · 2 December 2026
+
+- In the Library, Date made now orders your whole archive by the day each photograph was made. Before, it only arranged the two hundred that had come in last, so a send of older work sat at the top whatever its dates.
+- Older and Newer walk by the day made. Date in is unchanged: what came into the vault last, first.
+
+
 ## 1.106.0 · Deliver a send, to a group · 2 December 2026
 
 - A send in the Library has Deliver it: a new album opens with that send's photographs already selected and its name filled in. Untick any you would keep back.

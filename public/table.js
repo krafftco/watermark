@@ -39,7 +39,7 @@
   function paintMore() { if (!more) return; more.hidden = !(D.paged && (D.older || D.newer)); olderB.disabled = !D.older; newerB.disabled = !D.newer; }
   function load(at) {
     if (!D.paged) { render(); return; }
-    var p = new URLSearchParams(); if (F.flag !== 'all') p.set('flag', F.flag); if (F.stars) p.set('stars', F.stars); if (F.pub !== 'all') p.set('pub', F.pub); if (F.q) p.set('q', F.q); if (batch0) p.set('batch', batch0);
+    var p = new URLSearchParams(); if (F.flag !== 'all') p.set('flag', F.flag); if (F.stars) p.set('stars', F.stars); if (F.pub !== 'all') p.set('pub', F.pub); if (F.q) p.set('q', F.q); if (batch0) p.set('batch', batch0); if (F.sort === 'in') p.set('o', 'in');
     if (at) Object.keys(at).forEach(function (k) { p.set(k, at[k]); });
     var my = ++seq; root.setAttribute('aria-busy', 'true');
     fetch('/account/table.json?' + p.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) {
@@ -52,7 +52,7 @@
   root.querySelector('[data-lib-flags]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.flag = b.getAttribute('data-f'); load(); });
   root.querySelector('[data-lib-stars]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.stars = +b.getAttribute('data-s'); load(); });
   root.querySelector('[data-lib-pub]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.pub = b.getAttribute('data-p'); load(); });
-  var sortG = root.querySelector('[data-lib-sort]'); if (sortG) sortG.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.sort = b.getAttribute('data-o'); try { localStorage.setItem('wm_lib_sort', F.sort); } catch (x) { /* not kept */ } render(); });
+  var sortG = root.querySelector('[data-lib-sort]'); if (sortG) sortG.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.sort = b.getAttribute('data-o'); try { localStorage.setItem('wm_lib_sort', F.sort); } catch (x) { /* not kept */ } load(); });
   var qIn = root.querySelector('[data-lib-q]'); var qT; qIn.addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(function () { F.q = qIn.value.trim(); load(); }, D.paged ? 350 : 120); });
   // The tiles.
   function stars(n) { var s = ''; for (var i = 1; i <= 5; i++) s += '<i' + (i <= n ? ' class="on"' : '') + '>★</i>'; return s; }
@@ -275,5 +275,5 @@
     items.push({ t: 'No stars', k: '0', run: function () { act({ do: 'stars', stars: '0' }); } }, { sep: true }, { t: 'Select everything shown', k: (/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl ') + 'A', run: all }, { t: 'Select nothing', k: 'Esc', run: none });
     var p = window.WMMenu.at(e, tl); window.WMMenu.open(p[0], p[1], items, tl);
   });
-  render();
+  if (F.sort === 'in' && !batch0) load(); else render(); // (#286) what came in last is its own page of the archive, asked of the house
 })();
