@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.108.2 · Lighter counting · 3 December 2026
+
+- The house's visitor counts over a week and a month, which had grown slow to work out, are now worked out at most every half hour. Today's figures stay current.
+
 ## 1.108.1 · A steadier house · 3 December 2026
 
 - The house had grown slow, and saving a photograph on a phone could fail with "could not be fetched". The house's own counting was taking too much of the database; it now paces itself.
