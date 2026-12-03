@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.106.8 · Who is here · 3 December 2026
+
+- The Studio can read who is here by what they did: who brought work in, who signed in and brought nothing, and who only typed an address at the door.
+- An account opened at the door, never proven and never used, can be cleared from Accounts. An account with a proven address, or with a single work in it, is never touched.
+
 ## 1.106.6 · The Watermark side, in an album · 2 December 2026
 
 - In an album, the Watermark side of a photograph now opens that photograph's own record: who made it, the day it was made, its number and fingerprint, its place on the register, and what the album lets you do with it. Before, a photograph that was not on view led on to a different one.
