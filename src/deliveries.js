@@ -73,8 +73,8 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
     if (SI && b) { const ids = db.prepare('SELECT work_id FROM delivery_works WHERE delivery_id=? LIMIT 5000').all(d.id).map(r => r.work_id); const got = SI.mineIn(b, ids); if (got.size) mineS = db.prepare(`SELECT slug FROM works WHERE id IN (${[...got].map(() => '?').join(',')}) LIMIT 5000`).all(...got).map(r => r.slug); }
     const by = byLine(d); const gw = G && !kk.guests && G.shownOf(d).length ? G.walkOf(d, view) : null;
     // (#203) the guests' walk: their pictures may be hearted, downloaded and shared as the album allows; prints, Keep it, a licence and the full file are the photographer's alone
-    if (kk.guests) return { base, back: base, title: `From the guests · ${d.title}`, caps: { download: !!can.download, full: false, keep: false, social: !!can.social, pass: !!can.pass, ask: false }, instax: false, hearts, print: {}, mine: mineS, signed: !!(b && b.email), as: b && b.email ? b.email : '', msg: can.pass ? { title: d.title, text: `${d.title}, photographs by ${m.name} and the guests`, url: `${C.base}/a/${sh}` } : null, by, add: can.add ? `${base}/add` : null };
-    return { base, back: base, title: d.title, caps: { download: !!can.download, full: !!can.full, keep: !!can.keep, social: !!can.social, pass: !!can.pass, ask: !!can.ask }, instax: !view, hearts, print, mine: mineS, signed: !!(b && b.email), as: b && b.email ? b.email : '', msg: can.pass ? { title: d.title, text: `${d.title}, photographs by ${m.name}`, url: `${C.base}/a/${sh}` } : null, by, add: can.add ? `${base}/add` : null, guests: gw };
+    if (kk.guests) return { base, back: base, title: `From the guests · ${d.title}`, caps: { download: !!can.download, full: false, keep: false, social: !!can.social, pass: !!can.pass, ask: false }, instax: false, rec: false, hearts, print: {}, mine: mineS, signed: !!(b && b.email), as: b && b.email ? b.email : '', msg: can.pass ? { title: d.title, text: `${d.title}, photographs by ${m.name} and the guests`, url: `${C.base}/a/${sh}` } : null, by, add: can.add ? `${base}/add` : null };
+    return { base, back: base, title: d.title, caps: { download: !!can.download, full: !!can.full, keep: !!can.keep, social: !!can.social, pass: !!can.pass, ask: !!can.ask }, instax: !view, rec: true, hearts, print, mine: mineS, signed: !!(b && b.email), as: b && b.email ? b.email : '', msg: can.pass ? { title: d.title, text: `${d.title}, photographs by ${m.name}`, url: `${C.base}/a/${sh}` } : null, by, add: can.add ? `${base}/add` : null, guests: gw };
   };
   const live = d => d.status === 'open' && !(d.expires_at && new Date(d.expires_at) < new Date());
   const url = d => `${C.base}/deliver/${d.token}`;
@@ -591,6 +591,29 @@ ${asked ? `<p class="dv-lede">Asked. ${esc(first(m.name))} will see it and let y
   });
   // Ask to license one: the request goes to the maker, who answers as for any request.
   const ASK_USES = [['commercial', 'For a company'], ['editorial', 'In a story'], ['wall', 'On a wall'], ['campaign', 'In a campaign'], ['other', 'Something else']];
+  // (2 Dec, #297) The Watermark side of a photograph in an album (Will: "in delivery we should be able to access the
+  // Watermark side… right now it goes to another photo"). The plate's toggle opened the public record, and a work not on
+  // view is sent on from there to the next public picture. In an album the toggle opens this: the photograph's record
+  // as the album sees it (who made it, when and where, its number, its fingerprint, its place on the register, and what
+  // this album lets this person do), for whoever may see the album; nothing of the market, and no public page is needed.
+  const REG_OF = slug => { try { return db.prepare("SELECT seq, at FROM ledger WHERE type='work.registered' AND subject=? ORDER BY seq LIMIT 1").get(slug) || null; } catch (e) { return null; } };
+  const dayOf = v => { const t = v ? new Date(String(v).replace(' ', 'T')) : null; return t && !isNaN(t) ? t.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''; };
+  app.get(['/a/:share/:slug/record', '/deliver/:token/:slug/record'], (req, res) => {
+    const d = albumOf(req); if (!d || !live(d)) return res.sendStatus(404);
+    const view = !!req.params.share, can = capsOf(req, d, view); if (!can.see) return res.redirect(view ? `/a/${d.share_token}` : `/deliver/${d.token}`); // the album's own door says who may come in
+    const row = worksOf(d).find(x => x.slug === String(req.params.slug)); if (!row) return res.sendStatus(404);
+    const w = db.prepare('SELECT id, slug, title, place, taken_at, created_at, camera, lens, width, height, accession, sha256, status, vaulted, maker_id FROM works WHERE id=?').get(row.id);
+    const m = db.prepare('SELECT * FROM makers WHERE id=?').get(w.maker_id), sh = shareOf(d), base = view ? `/a/${sh}` : `/deliver/${d.token}`;
+    const back = `${view ? `/wander?in=album:${encodeURIComponent(sh)}` : `/wander?in=delivery:${encodeURIComponent(d.token)}`}&at=${encodeURIComponent(w.slug)}`;
+    const reg = REG_OF(w.slug);
+    const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+    const may = [can.download ? 'download it' : '', can.full ? 'take the full-size file' : '', can.keep ? 'keep it in your gallery' : '', can.social ? 'share it with its credit' : '', can.ask ? 'ask to license it' : ''].filter(Boolean);
+    res.set('Cache-Control', 'private, no-store');
+    res.send(withToken(V.layout({ title: `${tidy(w.title)} · The record · ${d.title}`, bare: true, body: `<main class="dv dv-one arec"><a class="dv-back" href="${esc(back)}">${I.back || ''}<span>Back to the photograph</span></a><img class="dv-big" src="/img/${esc(w.slug)}/screen" alt="${esc(tidy(w.title))}"><section class="grp-dc arec-c"><p class="k">Watermark · the record</p><h1>${esc(tidy(w.title))}</h1><p class="dv-lede">A photograph by ${esc(m.name)}, in &ldquo;${esc(d.title)}&rdquo;. The copyright is ${esc(first(m.name))}'s.</p>
+<dl class="arec-f">${fact('Made', esc(dayOf(w.taken_at)))}${fact('Place', esc(w.place || ''))}${fact('Camera', esc([w.camera, w.lens].filter(Boolean).join(', ')))}${fact('Size', w.width && w.height ? `${Number(w.width).toLocaleString('en-US')} &times; ${Number(w.height).toLocaleString('en-US')} pixels` : '')}${fact('Number', esc(w.accession || ''))}${fact('Fingerprint', w.sha256 ? `<code title="${esc(w.sha256)}">${esc(String(w.sha256).slice(0, 16))}&hellip;</code>` : '')}${fact('On the register', reg ? `Entry ${Number(reg.seq).toLocaleString('en-US')}${dayOf(reg.at) ? `, ${esc(dayOf(reg.at))}` : ''}` : '')}${fact('The original', Number(w.vaulted) === 0 ? '' : `Held in the vault${dayOf(w.created_at) ? ` since ${esc(dayOf(w.created_at))}` : ''}`)}</dl>
+<p class="arec-may">${may.length ? `In this album you may ${esc(may.length > 1 ? may.slice(0, -1).join(', ') + ' and ' + may[may.length - 1] : may[0])}. Any other use is ${esc(first(m.name))}'s to grant.` : `This album is for looking. Any use is ${esc(first(m.name))}'s to grant.`}</p>
+<p class="arec-a"><a class="buy-btn" href="${esc(back)}">Back to the photograph</a>${can.ask ? `<a href="${esc(base)}/${esc(w.slug)}/ask">Ask to license it</a>` : ''}${w.status === 'held' ? `<a href="/m/${esc(V.makerSlug(m))}/${esc(w.slug)}">Its public record</a>` : ''}</p></section></main>` }), carry(d, view)));
+  });
   app.get(['/a/:share/:slug/ask', '/deliver/:token/:slug/ask'], (req, res) => {
     const d = albumOf(req); if (!d || !live(d)) return res.sendStatus(404);
     const view = !!req.params.share, can = capsOf(req, d, view), base = view ? `/a/${d.share_token}` : `/deliver/${d.token}`; if (!can.see || !can.ask) return res.sendStatus(403);
