@@ -136,11 +136,14 @@ function mountIIIF(app, { db, V, C, registerWork, studioOnly, fetchImpl, images,
   // A feed for one artist names its kind by its category (Paintings…, Drawings…, a codex or notebook).
   const kindOfJob = job => job && job.artist ? (/drawing|codex|notebook|sketch/i.test(job.name || job.url || '') ? 'drawing' : /print|etching|woodcut|lithograph/i.test(job.name || job.url || '') ? 'print' : 'painting') : undefined;
   async function take(it, job, man = { label: '', meta: [] }) {
-    if (db.prepare('SELECT 1 FROM works WHERE source_url=?').get(it.id)) return { skipped: true };
+    // (#290) A work already in is skipped, unless its only copy was lost (never vaulted, off view for it): then the item is
+    // fetched again, and registerWork brings the same file home to its record (the same bytes; a different file is refused).
+    const lostOne = db.prepare('SELECT vaulted, status, sha256, slug FROM works WHERE source_url=?').get(it.id); if (lostOne && !(Number(lostOne.vaulted) === 0 && lostOne.status === 'restoring')) return { skipped: true };
     const tmp = path.join(stage, `feed-${job.id || 0}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`);
     try {
         if (it.file) fs.copyFileSync(it.file, tmp); // a file already on the house's disk (an inbox)
         else { const r = await fetchPicture(it.image); if (!r.ok) throw new Error(`image ${r.status}`); fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer())); }
+        if (lostOne && require('crypto').createHash('sha256').update(fs.readFileSync(tmp)).digest('hex') !== lostOne.sha256) throw new Error(`the source's file is no longer the one ${lostOne.slug} was made from`);
         const title = cleanTitle(it.label || man.label || 'Untitled').slice(0, 160);
         const caption = [it.summary, ...it.meta.filter(x => !/^(place|location|date|year)$/i.test(x.label)).slice(0, 6).map(x => `${x.label}: ${x.value}`)].filter(Boolean).join(' · ').slice(0, 1200) || null;
         const artistMeta = it.meta.find(x => /^(artist|creator|maker|author)$/i.test(x.label)); const artist = job.artist ? { name: job.artist } : it.artist || (artistMeta ? { name: artistMeta.value } : null);

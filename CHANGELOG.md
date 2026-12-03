@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.106.3 · The vault first · 2 December 2026
+
+- An original is in the vault before its record is made, always. Three imported works had been left waiting and were lost to a restart; they are off view until their files are brought in again.
+- An import that meets a work whose file was lost fetches it again, and the same file comes home to its record.
+
+
 ## 1.106.2 · Crawlers kept to the front rooms · 2 December 2026
 
 - Marketing crawlers are asked to stay out of the house, and one that comes anyway is answered in a line.

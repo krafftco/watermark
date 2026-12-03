@@ -223,6 +223,7 @@ function createApp(cfg = {}) {
   const unvaulted = () => new Set(db.prepare('SELECT original_file FROM works WHERE vaulted=0').all().map(r => r.original_file));
   let vaulting = false;
   const vaultState = { lastError: null, lastErrorAt: null, lastOkAt: null, lost: [] }; // told on /healthz `vault`
+  const lostSaid = new Set(); // (#290) a lost original is written to the log once a process, not every thirty seconds
   async function vaultPending() {
     if (vaulting || store.kind !== 's3') return; vaulting = true;
     try {
@@ -235,7 +236,7 @@ function createApp(cfg = {}) {
           // is gone, and the work goes off view for conservation with the finding, never a 500 on its picture.
           const inBucket = await store.size('originals/' + w.original_file).catch(() => null);
           if (inBucket && (!w.bytes || inBucket === w.bytes)) { db.prepare('UPDATE works SET vaulted=1 WHERE id=?').run(w.id); continue; }
-          lost.push(w.slug); console.error('[vault] unvaulted original missing on disk', w.slug);
+          lost.push(w.slug); if (!lostSaid.has(w.slug)) { lostSaid.add(w.slug); console.error('[vault] unvaulted original missing on disk', w.slug, '(said once; /healthz and the digest keep the list)'); }
           if (app.locals.conservation && w.status !== 'restoring') try { app.locals.conservation.offView(w, ['The original is not on disk and never reached the vault; the file must be brought in again.']); } catch (e) { /* told on /healthz */ }
           continue;
         }
@@ -438,7 +439,10 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
     const dest = path.join(originals, slug + ext);
     // A file staged on another disk (e.g. /tmp beside a mounted volume) can't be renamed across; copy it.
     try { fs.renameSync(file, dest); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.copyFileSync(file, dest); fs.unlinkSync(file); }
-    const vaultLater = store.kind === 's3' && !cfg.vaultNow && process.env.VAULT_NOW !== '1'; // VAULT_NOW=1 (a house without a disk): the original is in the bucket before the record is made; // the copy to the bucket follows in the background (vaultPending)
+    // (2 Dec, #290) The vault first, always: the original is in the bucket before the record is made, whatever the host's
+    // settings say. It had been a setting (VAULT_NOW=1, 9 Nov), and three originals that waited on a box without a disk were
+    // lost to a restart. Waiting is now the exception, asked for by name (VAULT_LATER=1, or cfg.vaultLater in a test).
+    const vaultLater = store.kind === 's3' && (cfg.vaultLater || process.env.VAULT_LATER === '1') && !cfg.vaultNow && process.env.VAULT_NOW !== '1'; // VAULT_NOW=1 (a house without a disk): the original is in the bucket before the record is made; // the copy to the bucket follows in the background (vaultPending)
     if (!vaultLater) await store.put('originals/' + path.basename(dest), dest, /\.png$/.test(ext) ? 'image/png' : /\.tiff?$/.test(ext) ? 'image/tiff' : 'image/jpeg');
     db.prepare(`INSERT INTO works (maker_id,slug,title,caption,place,taken_at,camera,lens,width,height,original_file,sha256,source_url,vaulted,vault_on)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(owner.id, slug, title, caption || null, place || null, info.taken_at, info.camera, info.lens, info.width, info.height, path.basename(dest), info.sha256, source_url || null, vaultLater ? 0 : 1, vaultLater ? IN.ME : null);
