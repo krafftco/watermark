@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.106.4 · The picture, whole, sooner · 2 December 2026
+
+- In Wander the title and the buttons leave the picture sooner after you arrive, and fade slowly. A touch, a key or the pointer brings them back at once.
+
+
 ## 1.106.2 · Crawlers kept to the front rooms · 2 December 2026
 
 - Marketing crawlers are asked to stay out of the house, and one that comes anyway is answered in a line.

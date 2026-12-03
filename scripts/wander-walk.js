@@ -72,7 +72,7 @@ async function walk(name, opts, phone) {
   const stillBefore = await p.evaluate(() => document.querySelector('.st').classList.contains('st-still'));
   await p.waitForTimeout(6600);
   const still = await p.evaluate(() => document.querySelector('.st').classList.contains('st-still'));
-  ok(5, still, name, 'after six seconds still the chrome is still up');
+  ok(5, still, name, 'after a still wait the chrome is still up');
   if (phone) await p.touchscreen.tap(50, 300); else await p.mouse.move(100, 300);
   await p.waitForTimeout(700);
   const woke = await p.evaluate(() => !document.querySelector('.st').classList.contains('st-still'));
