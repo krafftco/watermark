@@ -9,6 +9,9 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 - An original is in the vault before its record is made, always. Three imported works had been left waiting and were lost to a restart; they are off view until their files are brought in again.
 - An import that meets a work whose file was lost fetches it again, and the same file comes home to its record.
+## 1.106.4 · The picture, whole, sooner · 2 December 2026
+
+- In Wander the title and the buttons leave the picture sooner after you arrive, and fade slowly. A touch, a key or the pointer brings them back at once.
 
 
 ## 1.106.2 · Crawlers kept to the front rooms · 2 December 2026
