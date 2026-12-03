@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.106.7 · About, read to its end · 2 December 2026
+
+- In Wander, the right side (About) scrolls again, by the wheel and by a finger. It had stopped in newer browsers.
+
 ## 1.106.6 · The Watermark side, in an album · 2 December 2026
 
 - In an album, the Watermark side of a photograph now opens that photograph's own record: who made it, the day it was made, its number and fingerprint, its place on the register, and what the album lets you do with it. Before, a photograph that was not on view led on to a different one.
