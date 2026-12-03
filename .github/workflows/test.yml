@@ -167,6 +167,8 @@ jobs:
       - run: NODE_ENV=test node test/librarysort.js
       # Date made across the whole archive (#286): the first page is the most recently made; Older and Newer walk by the day made.
       - run: NODE_ENV=test node test/librarymade.js
+      # The Watermark side in an album (#297): the photograph's own record, never another work; back to the same photograph.
+      - run: NODE_ENV=test node test/albumrecord.js
       # Crawlers (#288): marketing crawlers out in a line; search engines to a work's own page; people as before.
       - run: NODE_ENV=test node test/crawlers.js
       # The Library's three places (#272): Just in lists each send; a send opens on exactly its works; On view is what is public.

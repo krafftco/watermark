@@ -6223,3 +6223,6 @@ main .sqh{display:block;color:inherit}
 .st .st-i .st-eye{display:none}
 .st-plate .st-life i{display:none}
 .st-plate .st-life:not(:has(b)){display:none}
+/* (2 Dec, #297) The record of a photograph in an album: its facts in two columns, quiet. */
+.arec .dv-big{max-height:52svh}.arec-c{width:100%}.arec-f{margin:22px 0 18px;border-top:1px solid rgba(242,239,233,.14)}.arec-f div{display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:12px;padding:10px 0;border-bottom:1px solid rgba(242,239,233,.14)}.arec-f dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a39d92}.arec-f dd{margin:0;color:#f2efe9;font-size:15px;line-height:1.4}.arec-f code{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#d9d4ca}
+.arec-may{color:#c9c3b8;font-size:15px;line-height:1.5;margin:0 0 20px}.arec-a{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}.arec-a a:not(.buy-btn){color:#f2efe9;text-underline-offset:4px;font-size:14px}
