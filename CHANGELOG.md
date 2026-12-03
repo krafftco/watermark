@@ -9,6 +9,9 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 - The Studio can read who is here by what they did: who brought work in, who signed in and brought nothing, and who only typed an address at the door.
 - An account opened at the door, never proven and never used, can be cleared from Accounts. An account with a proven address, or with a single work in it, is never touched.
+## 1.106.7 · About, read to its end · 2 December 2026
+
+- In Wander, the right side (About) scrolls again, by the wheel and by a finger. It had stopped in newer browsers.
 
 ## 1.106.6 · The Watermark side, in an album · 2 December 2026
 

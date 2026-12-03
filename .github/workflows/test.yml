@@ -159,6 +159,8 @@ jobs:
       - run: NODE_ENV=test node test/folderswander.js
       # The tab bar in Wander on a phone (#235): away on arrival and when still, back on a tap.
       - run: NODE_ENV=test node test/wanderbar.js
+      # Wander's right side scrolls to its end (#299), by the wheel and by a finger.
+      - run: NODE_ENV=test node test/sidescroll.js
       # A name goes to a page, a page is a header and a grid, a double-tap is the Hat, a pinch opens Study (#248).
       - run: NODE_ENV=test node test/names.js
       # Installed on a phone told a short window (the Duo, 28 Nov): nothing is pushed past the window; the bar stays in reach.
