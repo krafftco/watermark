@@ -169,6 +169,10 @@ jobs:
       - run: NODE_ENV=test node test/librarymade.js
       # The Watermark side in an album (#297): the photograph's own record, never another work; back to the same photograph.
       - run: NODE_ENV=test node test/albumrecord.js
+      # The vault first (#290): in the bucket before the record; a loss said once; a lost import comes home from its source.
+      - run: NODE_ENV=test node test/vaultfirst.js
+      # Reading the agreement (#294): for every use the license page shows, with rights added.
+      - run: NODE_ENV=test node test/agreementread.js
       # Crawlers (#288): marketing crawlers out in a line; search engines to a work's own page; people as before.
       - run: NODE_ENV=test node test/crawlers.js
       # The Library's three places (#272): Just in lists each send; a send opens on exactly its works; On view is what is public.

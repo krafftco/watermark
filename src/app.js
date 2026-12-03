@@ -223,6 +223,7 @@ function createApp(cfg = {}) {
   const unvaulted = () => new Set(db.prepare('SELECT original_file FROM works WHERE vaulted=0').all().map(r => r.original_file));
   let vaulting = false;
   const vaultState = { lastError: null, lastErrorAt: null, lastOkAt: null, lost: [] }; // told on /healthz `vault`
+  const lostSaid = new Set(); // (#290) a lost original is written to the log once a process, not every thirty seconds
   async function vaultPending() {
     if (vaulting || store.kind !== 's3') return; vaulting = true;
     try {
@@ -235,7 +236,7 @@ function createApp(cfg = {}) {
           // is gone, and the work goes off view for conservation with the finding, never a 500 on its picture.
           const inBucket = await store.size('originals/' + w.original_file).catch(() => null);
           if (inBucket && (!w.bytes || inBucket === w.bytes)) { db.prepare('UPDATE works SET vaulted=1 WHERE id=?').run(w.id); continue; }
-          lost.push(w.slug); console.error('[vault] unvaulted original missing on disk', w.slug);
+          lost.push(w.slug); if (!lostSaid.has(w.slug)) { lostSaid.add(w.slug); console.error('[vault] unvaulted original missing on disk', w.slug, '(said once; /healthz and the digest keep the list)'); }
           if (app.locals.conservation && w.status !== 'restoring') try { app.locals.conservation.offView(w, ['The original is not on disk and never reached the vault; the file must be brought in again.']); } catch (e) { /* told on /healthz */ }
           continue;
         }
@@ -438,7 +439,10 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
     const dest = path.join(originals, slug + ext);
     // A file staged on another disk (e.g. /tmp beside a mounted volume) can't be renamed across; copy it.
     try { fs.renameSync(file, dest); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.copyFileSync(file, dest); fs.unlinkSync(file); }
-    const vaultLater = store.kind === 's3' && !cfg.vaultNow && process.env.VAULT_NOW !== '1'; // VAULT_NOW=1 (a house without a disk): the original is in the bucket before the record is made; // the copy to the bucket follows in the background (vaultPending)
+    // (2 Dec, #290) The vault first, always: the original is in the bucket before the record is made, whatever the host's
+    // settings say. It had been a setting (VAULT_NOW=1, 9 Nov), and three originals that waited on a box without a disk were
+    // lost to a restart. Waiting is now the exception, asked for by name (VAULT_LATER=1, or cfg.vaultLater in a test).
+    const vaultLater = store.kind === 's3' && (cfg.vaultLater || process.env.VAULT_LATER === '1') && !cfg.vaultNow && process.env.VAULT_NOW !== '1'; // VAULT_NOW=1 (a house without a disk): the original is in the bucket before the record is made; // the copy to the bucket follows in the background (vaultPending)
     if (!vaultLater) await store.put('originals/' + path.basename(dest), dest, /\.png$/.test(ext) ? 'image/png' : /\.tiff?$/.test(ext) ? 'image/tiff' : 'image/jpeg');
     db.prepare(`INSERT INTO works (maker_id,slug,title,caption,place,taken_at,camera,lens,width,height,original_file,sha256,source_url,vaulted,vault_on)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(owner.id, slug, title, caption || null, place || null, info.taken_at, info.camera, info.lens, info.width, info.height, path.basename(dest), info.sha256, source_url || null, vaultLater ? 0 : 1, vaultLater ? IN.ME : null);
@@ -1962,13 +1966,17 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     if (!w || w.status !== 'held') return res.sendStatus(404);
     const rules = R.parse(w.rules);
     let u = priced(q.use.get(maker.id, String(req.query.use || 'commercial')), w);
-    if (!u || !offered(rules, u.key, w)) { const on = q.uses.all(maker.id).filter(x => offered(rules, x.key, w)); u = (on.find(x => x.key !== 'social') || on[0] || null) && priced(on.find(x => x.key !== 'social') || on[0], w); } // the first use on offer
+    // (2 Dec, #294) The agreement can be read for any use the license page shows (`listed`), not only one that can be
+    // paid for this minute (`offered`): a use the maker must be asked about (a sitter's word, a master short of the
+    // size) still has its words, and a person reads them before asking. Until now those answered 404 and the page's
+    // "Read the agreement" opened on nothing.
+    if (!u || !listed(rules, u.key, w)) { const on = q.uses.all(maker.id).filter(x => listed(rules, x.key, w)); u = (on.find(x => x.key !== 'social') || on[0] || null) && priced(on.find(x => x.key !== 'social') || on[0], w); } // the first use shown
     if (!u) return res.sendStatus(404);
     const t = K.terms({ use: u, add: [].concat(req.query.add || []), extras: [].concat(req.query.x || []), never: rules.never, base: u.price_cents, transfer: rules.transfer || null, ...askedOf(req.query) });
     if (u.price_cents === 0 && t.price === 0 && !t.ask) t.credit = true; // (#184) a use the maker asks only credit for
     // (#183) The one statement for these answers, for the license page to show before anything is pressed (src/holds.js).
     if (req.query.holds) return res.send(require('./holds').block({ use: u, t, maker: maker.name, edition: !!w.edition_size, will: true }));
-    const sections = contractFor(w, maker, u, t, { price: t.price != null && !t.ask ? V.money(t.price) : null });
+    const sections = contractFor(w, maker, u, t, { price: t.price != null && !t.ask && offered(rules, u.key, w) ? V.money(t.price) : null }); // no price is written into a use that must be asked for
     res.send(req.query.frag ? V.contractBody(sections) : V.contractPage({ sections, w, maker, u, t, preview: true }));
   });
   app.get('/c/:ref/contract', (req, res) => {

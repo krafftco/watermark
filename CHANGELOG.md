@@ -9,6 +9,20 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 - In an album, the Watermark side of a photograph now opens that photograph's own record: who made it, the day it was made, its number and fingerprint, its place on the register, and what the album lets you do with it. Before, a photograph that was not on view led on to a different one.
 - The way back returns to the same photograph.
+## 1.106.5 · The agreement, read before you ask · 2 December 2026
+
+- Read the agreement now opens for every use a work offers, with whatever rights you add, including a use the maker must be asked about. Before, those opened on nothing.
+
+
+## 1.106.4 · The picture, whole, sooner · 2 December 2026
+
+- In Wander the title and the buttons leave the picture sooner after you arrive, and fade slowly. A touch, a key or the pointer brings them back at once.
+
+
+## 1.106.3 · The vault first · 2 December 2026
+
+- An original is in the vault before its record is made, always. Three imported works had been left waiting and were lost to a restart; they are off view until their files are brought in again.
+- An import that meets a work whose file was lost fetches it again, and the same file comes home to its record.
 
 
 ## 1.106.2 · Crawlers kept to the front rooms · 2 December 2026

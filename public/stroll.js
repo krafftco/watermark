@@ -661,8 +661,10 @@
   // The chrome on a phone (Will, 18 Oct: the buttons must not take the picture for long; everything there the moment
   // it is wanted). Arriving shows the plate alone (title, maker) for ARR; the acts stay away until a tap calls them,
   // for TAP; moving on sends everything away at once. A swipe never wakes the chrome; only a tap does.
-  var TOUCH = matchMedia('(pointer:coarse)').matches, ARR = 2600, TAP = 4000;
-  var stillT = null, lineT = null, STILL = TOUCH ? ARR : 6000, LINE = 20000, arrivals = [], sitting = false, sitT = null, SIT = 90000;
+  // (2 Dec, #292; Will: "the text on the screen doesn't stay too long … we want people to view the work whole"): the
+  // words are up for a breath on arriving (1.6 s on a phone, 2.6 s at a desk, where it was 2.6 and 6), then go slowly.
+  var TOUCH = matchMedia('(pointer:coarse)').matches, ARR = 1600, TAP = 4000;
+  var stillT = null, lineT = null, STILL = TOUCH ? ARR : 2600, LINE = 20000, arrivals = [], sitting = false, sitT = null, SIT = 90000;
   function firstLine(g) { var t = String(g || '').split(/\n{2,}/)[0]; var m = t.match(/^.{20,180}?[.!?](?=\s|$)/); return (m ? m[0] : t.slice(0, 160)).trim(); }
   // Over the chrome (21 Oct, Will: the buttons did weird things under the cursor): while the pointer rests on the rail or
   // the top bar the chrome never fades, so a button is where the hand left it.
