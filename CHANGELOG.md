@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.106.7 · About, read to its end · 2 December 2026
+
+- In Wander, the right side (About) scrolls again, by the wheel and by a finger. It had stopped in newer browsers.
+
+
 ## 1.106.5 · The agreement, read before you ask · 2 December 2026
 
 - Read the agreement now opens for every use a work offers, with whatever rights you add, including a use the maker must be asked about. Before, those opened on nothing.
