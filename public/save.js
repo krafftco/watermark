@@ -135,12 +135,30 @@
     if (!isFile(a)) return;
     stop(e);
     ui(); act = null; btn.textContent = 'Save to Photos'; line.textContent = 'Preparing the photograph…'; btn.disabled = true; sheet.hidden = false;
-    fetch(a.href, { credentials: 'same-origin' }).then(function (r) {
-      if (r.status === 410) throw new Error('used');
-      if (!r.ok) throw new Error('http ' + r.status);
-      return r.blob().then(function (b) { return new File([b], nameFrom(r, a), { type: (b.type || 'image/jpeg').split(';')[0] }); });
-    }).then(function (f) { pending = f; line.textContent = 'Ready.'; btn.disabled = false; return share(f, false); })
-      .catch(function (err) { line.textContent = err && err.message === 'used' ? 'Every download on this license has been used. Your license page can add more.' : 'The file could not be fetched just now. Try again in a moment.'; btn.disabled = true; });
+    // (3 Dec, #309) In a browser the file was asked for once, and "one moment" from a busy house (429/503), or a
+    // connection dropped on the way, ended in "could not be fetched". It now waits and asks again as the app does, and
+    // when it truly cannot, the button asks again on a tap instead of going dead.
+    var href = a.href;
+    var ask = function (n) {
+      return fetch(href, { credentials: 'same-origin' }).then(function (r) {
+        if ((r.status === 429 || r.status === 503 || r.status === 502 || r.status === 504) && n < 8) { line.textContent = 'One moment: the house is busy. It will try again by itself.'; return wait(Math.min(15, Math.max(1, +r.headers.get('retry-after') || 4)) * 1000).then(function () { return ask(n + 1); }); }
+        if (r.status === 410) throw new Error('used');
+        if (r.status === 401 || r.status === 403) throw new Error('shut');
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.blob().then(function (b) { return new File([b], nameFrom(r, a), { type: (b.type || 'image/jpeg').split(';')[0] }); });
+      }, function (e) { if (n < 2) return wait(1500).then(function () { return ask(n + 1); }); throw e; });
+    };
+    var go = function () {
+      act = null; btn.textContent = 'Save to Photos'; line.textContent = 'Preparing the photograph…'; btn.disabled = true;
+      ask(0).then(function (f) { pending = f; line.textContent = 'Ready.'; btn.disabled = false; return share(f, false); })
+        .catch(function (err) {
+          var k = err && err.message;
+          if (k === 'used') { line.textContent = 'Every download on this license has been used. Your license page can add more.'; btn.disabled = true; return; }
+          if (k === 'shut') { line.textContent = 'This file is not open to you here. Sign in again and it will be.'; btn.disabled = true; return; }
+          line.textContent = 'The house did not send the file this time.'; btn.textContent = 'Try again'; btn.disabled = false; act = go;
+        });
+    };
+    go();
   }, true);
   // Pages that hand a file over by themselves (after paying) leave it to the visitor's tap on a phone.
   window.__WM_NO_AUTO_DL = true;
