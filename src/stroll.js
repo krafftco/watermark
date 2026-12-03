@@ -203,9 +203,11 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
     // the album's photographs, held or kept back, in the album's order, for as long as the link is live.
     if (key.startsWith('delivery:')) return app.locals.deliveries && app.locals.deliveries.set ? app.locals.deliveries.set(key.slice(9)) : null;
     if (key.startsWith('album:')) return app.locals.deliveries && app.locals.deliveries.set ? app.locals.deliveries.set(key.slice(6), true, req) : null;
+    if (key.startsWith('myseries:')) return app.locals.makerSeries ? app.locals.makerSeries.set(req, key.slice(9)) : null; // (3 Dec) a maker's own series: theirs alone, the archive's works too
     return setOf(key);
   }
   const isDelivery = key => /^(delivery|album):/.test(String(key || ''));
+  const offToo = key => isDelivery(key) || /^myseries:/.test(String(key || '')); // sets that hold works not on view: an album, and a maker's own series (which answers to its maker alone)
   const carried = (j, tq) => (tq && j ? Object.assign({}, j, { img: j.img + tq, thumb: j.thumb + tq }) : j);
   async function inSet(req, key, { seen = [], at = '', n = PAGE } = {}) {
     const v = mine(req, key); if (!v || !v.works.length) return null;
@@ -214,11 +216,12 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
     const out = [];
     for (let k = 1; k <= slugs.length && out.length < n; k++) { const sl = slugs[(i + k) % slugs.length]; if (!not.has(sl) && sl !== at) { out.push(sl); not.add(sl); } }
     // One question for the page's few (it was one a slug), set back in the set's order.
-    const got = out.length ? await adb.all(`SELECT * FROM works WHERE slug IN (${out.map(() => '?').join(',')}) AND ${isDelivery(key) ? "status IN ('held','hidden')" : "status='held'"}`, ...out) : [];
+    const got = out.length ? await adb.all(`SELECT * FROM works WHERE slug IN (${out.map(() => '?').join(',')}) AND ${offToo(key) ? "status IN ('held','hidden')" : "status='held'"}`, ...out) : [];
     // (#198) An album's pictures carry its own address (?token=); in any other set a work off view shows only to those it is for.
     const OV = app.locals.offView, tq = isDelivery(key) && v.via ? '?token=' + encodeURIComponent(v.via) : '';
     const bySlug = new Map(got.map(w => [w.slug, w])); const rows = out.map(sl => bySlug.get(sl)).filter(Boolean).filter(w => tq || !OV || !OV.off(w) || OV.may(req, w));
-    return { label: v.label, href: v.href, n: slugs.length, via: v.via || null, files: v.files || null, has: new Set(slugs), tq, items: rows.map(w => carried(wanderJSON(w, req), tq)) };
+    const mineOwn = /^myseries:/.test(String(key || '')); // the Watermark side of a work in the maker's own series is the maker's own page for it
+    return { label: v.label, href: v.href, n: slugs.length, via: v.via || null, files: v.files || null, has: new Set(slugs), tq, items: rows.map(w => { const it = carried(wanderJSON(w, req), tq); if (mineOwn && it) it.rec = `/account/works/${encodeURIComponent(w.slug)}`; return it; }) };
   }
   app.get('/api/stroll', async (req, res) => {
     const seen = String(req.query.seen || '').split(',').filter(Boolean);
@@ -488,7 +491,7 @@ ${ways.length ? `<nav class="wnx" aria-label="Ways on from this work">${ways.sli
     const q = String(req.query.q || '').trim().slice(0, 60); let maker = String(req.query.maker || '').slice(0, 60);
     const key = String(keyIn || req.query.in || '').slice(0, 80);
     const atSlug = atIn || req.query.at;
-    let at = atSlug ? await (isDelivery(key) ? adb.get("SELECT * FROM works WHERE slug=? AND status IN ('held','hidden')", String(atSlug)) : adb.get("SELECT * FROM works WHERE slug=? AND status='held'", String(atSlug))) : null;
+    let at = atSlug ? await (offToo(key) ? adb.get("SELECT * FROM works WHERE slug=? AND status IN ('held','hidden')", String(atSlug)) : adb.get("SELECT * FROM works WHERE slug=? AND status='held'", String(atSlug))) : null;
     // The readers' feed (Will, 27 Oct): Wander, for words. One passage a screen, on the paper.
     if (key === 'shelf') { const CP = app.locals.commonplace; let items = []; try { items = CP ? CP.passages([], 6) : []; } catch (e) { console.error('[shelf]', e.message); /* (#126) the shelf never fails Wander: the room opens without it */ } res.set('Cache-Control', 'private, no-store'); return res.send(strollPage({ items, set: { key, label: 'The shelf', href: '/library', n: 0, via: null }, I, front, shelf: true })); }
     const set = key ? await inSet(req, key, { at: at ? at.slug : '', n: 6 }) : null;
@@ -514,6 +517,7 @@ ${ways.length ? `<nav class="wnx" aria-label="Ways on from this work">${ways.sli
     // the card is the picture itself; the page opens on it alone, in the dark, and the chrome comes after.
     const giftLine = gift ? `${gift.from ? `${gift.from} found this for you.` : 'Someone found this for you.'}` : '';
     const giftNote = gift && gift.note ? gift.note : '';
+    if (set && /^myseries:/.test(key)) for (const it of items) if (it && it.slug && !it.rec) it.rec = `/account/works/${encodeURIComponent(it.slug)}`; // the work opened at, as the rest of the maker's own series
     if (album && album.rec) for (const it of items) it.rec = `${album.base}/${it.slug}/record`; // (#297) in an album the toggle opens the album's own record of the photograph
     res.send(strollPage({ items, q: set ? '' : q, maker: mk ? { name: mk.name, slug: V.makerSlug(mk) } : null, set: set ? { key, label: (as && as.label) || set.label, href: (as && as.href) || set.href, n: set.n, via: set.via || null, files: set.files || null, album } : null, I , front, share: sh, gift: gift ? { from: gift.from || '', line: giftLine, note: giftNote, token: gift.token || '' } : null, me: meFirst(req), arrived }));
   }

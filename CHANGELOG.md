@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.108.0 · Series · 3 December 2026
+
+- A maker can now gather work into a series: a named body of work, in chapters, in an order. Select photographs in the Library and add them to a series from the menu, or begin one under Library → Series.
+- A photograph can be in more than one series, and nothing moves in the archive. A series is the maker's alone.
+- Look through it opens the series in Wander, in its order, with work from the archive as well as work on view.
+
 ## 1.106.6 · The Watermark side, in an album · 2 December 2026
 
 - In an album, the Watermark side of a photograph now opens that photograph's own record: who made it, the day it was made, its number and fingerprint, its place on the register, and what the album lets you do with it. Before, a photograph that was not on view led on to a different one.
