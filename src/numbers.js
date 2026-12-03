@@ -75,7 +75,7 @@ function mountNumbers(app, { db, cfg = {} }) {
   const get = db.prepare('SELECT at, v FROM kept_numbers WHERE k=?');
   const put = db.prepare('INSERT INTO kept_numbers (k, at, v) VALUES (?,?,?) ON CONFLICT(k) DO UPDATE SET at=excluded.at, v=excluded.v');
   // One statement: the kept answer and when it was made, or null.
-  function read(k) { const r = get.get(k); if (!r) return null; try { const at = Number(r.at); return { at, v: JSON.parse(r.v), fresh: Date.now() - at < FRESH }; } catch (e) { return null; } }
+  function read(k) { const r = get.get(k); if (!r) return null; try { const at = Number(r.at); return { at, v: JSON.parse(r.v), fresh: Date.now() - at < Math.max(FRESH, 3 * 20 * ((last && last.ms) || 0)) }; } catch (e) { return null; } }
   const keep = (k, v) => { put.run(k, Date.now(), JSON.stringify(v)); };
   // The worker's round: the rollups, then each answer, each on its own so one fault does not stop the rest.
   let running = false, last = null;
@@ -95,8 +95,14 @@ function mountNumbers(app, { db, cfg = {} }) {
     console.log(`[numbers] made in ${last.ms} ms: ${done.join(', ')}${failed.length ? ' · failed: ' + failed.join(', ') : ''}`);
     return last;
   }
-  if (!cfg.noTimers && ROLE.worker) { setTimeout(makeAll, 30e3).unref(); setInterval(makeAll, EVERY).unref(); }
-  app.locals.numbers = { read, makeAll, keep, last: () => last, FRESH, EVERY };
+  // (3 Dec, #309) The round paces itself. It ran every EVERY whatever it cost; on the live house a round had grown to
+  // a minute of heavy reading (the visits log, swollen by a week of crawlers), every five minutes, and every other
+  // statement in the house waited behind it. The next round now starts no sooner than EVERY after the last one ended,
+  // and no sooner than twenty times as long as the last one took: the numbers take a twentieth of the database at most.
+  const gap = () => Math.max(EVERY, 20 * ((last && last.ms) || 0));
+  const round = () => { try { makeAll(); } catch (e) { console.error('[numbers]', String(e && e.message || e).slice(0, 200)); } setTimeout(round, gap()).unref(); };
+  if (!cfg.noTimers && ROLE.worker) setTimeout(round, 30e3).unref();
+  app.locals.numbers = { read, makeAll, keep, last: () => last, FRESH, EVERY, gap };
   return app.locals.numbers;
 }
 

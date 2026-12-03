@@ -177,6 +177,8 @@ jobs:
       - run: NODE_ENV=test node test/makerseries.js
       # The door, swept (#303): accounts never proven and never used are cleared; people stay; the Studio reads who is here.
       - run: NODE_ENV=test node test/doorsweep.js
+      # A steadier house (#309): the save sheet is patient in a phone's browser; the numbers' round paces itself.
+      - run: NODE_ENV=test node test/savepatient.js
       # The vault first (#290): in the bucket before the record; a loss said once; a lost import comes home from its source.
       - run: NODE_ENV=test node test/vaultfirst.js
       # Reading the agreement (#294): for every use the license page shows, with rights added.

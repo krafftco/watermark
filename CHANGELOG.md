@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.108.1 · A steadier house · 3 December 2026
+
+- The house had grown slow, and saving a photograph on a phone could fail with "could not be fetched". The house's own counting was taking too much of the database; it now paces itself.
+- Saving on a phone waits out a busy moment and asks again by itself. If it still cannot, the button asks again on a tap.
+
 ## 1.108.0 · Series · 3 December 2026
 
 - A maker can now gather work into a series: a named body of work, in chapters, in an order. Select photographs in the Library and add them to a series from the menu, or begin one under Library → Series.
