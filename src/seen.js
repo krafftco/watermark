@@ -63,7 +63,7 @@ function mountSeen(app, { db, V, imageOf, makerOf, isStudio, fetchImpl = (...a) 
       for (const { id } of ids) {
         const w = db.prepare('SELECT id, slug, original_file, maker_id, seen_words FROM works WHERE id=?').get(id); if (!w || w.seen_words) continue;
         if (app.locals.spend && !app.locals.spend.ok('seen')) break;
-        try { if (await read(w)) n++; } catch (e) { if (app.locals.spend && app.locals.spend.heard && app.locals.spend.heard(e, 'seen')) break; console.error('[seen]', w.slug, e.message); if (/\b(401|403|429)\b/.test(e.message)) break; }
+        try { if (await read(w)) n++; } catch (e) { if (app.locals.spend && app.locals.spend.heard && app.locals.spend.heard(e, 'seen')) break; console.error('[seen]', w.slug, e.message); if (/^seen (400|401|403|404|429|5\d\d)\b/.test(e.message)) break; }
         if (!app.locals.noTimers) await new Promise(r => setTimeout(r, 800));
       }
     } finally { running = false; }
