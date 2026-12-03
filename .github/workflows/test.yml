@@ -165,6 +165,8 @@ jobs:
       - run: NODE_ENV=test node test/vhgap.js
       # The Library's order (29 Nov): by the day made, or what came in last, first; the choice kept on the device.
       - run: NODE_ENV=test node test/librarysort.js
+      # Date made across the whole archive (#286): the first page is the most recently made; Older and Newer walk by the day made.
+      - run: NODE_ENV=test node test/librarymade.js
       # The Library's three places (#272): Just in lists each send; a send opens on exactly its works; On view is what is public.
       - run: NODE_ENV=test node test/libraryplaces.js
       # The walk through one send (#272): seen whole first, then chosen one at a time, ending on a wall.

@@ -57,10 +57,29 @@ function mountTable(app, { db, V, C, images, originalPath, makerOf, KINDS }) {
       (SELECT COUNT(*) FROM stood s WHERE s.work_id=w.id) AS seen, (SELECT COALESCE(SUM(s.seconds),0) FROM stood s WHERE s.work_id=w.id) AS secs,
       (SELECT COUNT(*) FROM applause a WHERE a.work_id=w.id) AS hats, (SELECT COUNT(*) FROM bravos b WHERE b.work_id=w.id) AS bravos`;
   const byDate = (a, b) => String(b.taken_at || b.created_at || '').localeCompare(String(a.taken_at || a.created_at || '')) || b.id - a.id;
+  const MADE = 'COALESCE(w.taken_at, w.created_at)';
+  try { db.exec('CREATE INDEX IF NOT EXISTS works_maker_made ON works (maker_id, (COALESCE(taken_at, created_at)) DESC, id DESC)'); } catch (e) { console.error('[library] the index by day made was not laid:', e.message); } // (#286) the Library's order, read in order
+  const cursor = v => { const x = String(v || ''), i = x.lastIndexOf('~'); if (i < 1) return null; const id = Math.floor(Number(x.slice(i + 1))), k = x.slice(0, i).slice(0, 40); return id > 0 && /^[0-9T:. Z+-]+$/.test(k) ? { k, id } : null; };
+  const curOf = w => `${w.taken_at || w.created_at || ''}~${w.id}`;
+  function byMade(m, f, at, q) {
+    const conds = [f.base], args = [m.id, ...f.args];
+    for (const t of at.toks) { conds.push(`${DP.WORDS} LIKE ?`); args.push(`%${t}%`); }
+    const after = cursor(q.after), before = after ? null : cursor(q.before);
+    if (before) { conds.push(`(${MADE} < ? OR (${MADE} = ? AND w.id < ?))`); args.push(before.k, before.k, before.id); }
+    if (after) { conds.push(`(${MADE} > ? OR (${MADE} = ? AND w.id > ?))`); args.push(after.k, after.k, after.id); }
+    const rows = db.prepare(`SELECT ${COLS} FROM works w WHERE ${conds.join(' AND ')} ORDER BY ${MADE} ${after ? 'ASC' : 'DESC'}, w.id ${after ? 'ASC' : 'DESC'} LIMIT ${DP.PAGE + 1}`).all(...args);
+    const more = rows.length > DP.PAGE; if (more) rows.length = DP.PAGE;
+    if (after) rows.reverse();
+    const first = rows[0], last = rows[rows.length - 1];
+    return { rows, newer: first && (after ? more : !!before) ? curOf(first) : null, older: last && (after ? true : more) ? curOf(last) : null };
+  }
   // One page of the maker's Library: { works, total, older, newer, paged }.
   function page(m, q = {}) {
     const f = filters(q), at = DP.where(q);
-    const pg = DP.page(db, { cols: COLS, base: f.base, params: [m.id, ...f.args], at });
+    // (2 Dec, #286) Date made is asked of the house across the whole archive, not laid over a page of what came in last:
+    // the page is the 200 most recently made, and Older and Newer walk by the day made (a keyset on the day and the id).
+    const made = q.o !== 'in' && !q.batch;
+    const pg = made ? byMade(m, f, at, q) : DP.page(db, { cols: COLS, base: f.base, params: [m.id, ...f.args], at });
     const total = db.prepare("SELECT COUNT(*) n FROM works WHERE maker_id=? AND status IN ('held','hidden','restoring')").get(m.id).n;
     return { works: pg.rows.sort(byDate).map(w => shape(w, m)), total: Number(total), older: pg.older, newer: pg.newer, paged: Number(total) > DP.PAGE || !!(pg.older || pg.newer) };
   }
