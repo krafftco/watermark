@@ -30,7 +30,7 @@ let dir;
   const here = () => p.evaluate(() => { const a = document.querySelector('.lib-pl a[aria-current="page"]'); return a ? a.textContent.trim() : null; });
   // The archive is the Library as it was, with the three places named above it.
   await p.goto(base + '/account/table', { waitUntil: 'load' }); await p.waitForSelector('.lib-t');
-  assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('.lib-pl a')].map(a => a.textContent.trim())), ['Just in', 'The archive', 'On view']);
+  assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('.lib-pl a')].map(a => a.textContent.trim())), ['Just in', 'The archive', 'On view', 'Series']);
   assert.strictEqual(await here(), 'The archive'); assert.strictEqual((await order()).length, 5, 'the archive holds everything');
   // Just in: the sends, newest first.
   await p.click('.lib-pl a[href="/account/table?at=in"]'); await p.waitForSelector('.lib-b');

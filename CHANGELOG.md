@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.108.0 · Series · 3 December 2026
+
+- A maker can now gather work into a series: a named body of work, in chapters, in an order. Select photographs in the Library and add them to a series from the menu, or begin one under Library → Series.
+- A photograph can be in more than one series, and nothing moves in the archive. A series is the maker's alone.
+- Look through it opens the series in Wander, in its order, with work from the archive as well as work on view.
 ## 1.107.0 · Found by what is in it · 2 December 2026
 
 - The house now looks at each of a maker's photographs once and keeps a few plain words for what is in the frame: a bridge, rain, a red tie, black and white. The Library's search reads them, so a photograph can be found by describing it, even when it was never given a title.

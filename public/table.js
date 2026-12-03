@@ -130,6 +130,8 @@
   grid.addEventListener('touchcancel', function () { clearTimeout(swT); sw = null; }, { passive: true });
   // Acts: one POST for the selection, the tiles repainted, Undo offered.
   var busy = false; var last = null;
+  // (3 Dec) The selection, into a series: the choice of which is the house's page (/account/series/pick).
+  function toSeries() { var slugs = Array.from(sel); if (!slugs.length) return; var f = document.createElement('form'); f.method = 'post'; f.action = '/account/series/pick'; var i = document.createElement('input'); i.type = 'hidden'; i.name = 'slugs'; i.value = slugs.join(','); f.appendChild(i); document.body.appendChild(f); f.submit(); }
   function post(body) {
     var fd = new URLSearchParams(); Object.keys(body).forEach(function (k) { fd.append(k, body[k]); }); fd.append('json', '1');
     return fetch('/account/works/batch', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); });
@@ -270,6 +272,7 @@
     if (one) { items.push({ t: 'Look at it large', k: 'E', run: function () { loupe(one.slug); } }, { t: 'Open its record', k: '↵', href: '/account/works/' + encodeURIComponent(one.slug) }, { t: 'What the house sees', href: '/account/works/' + encodeURIComponent(one.slug) + '/seen' }); if (one.status === 'public') items.push({ t: 'See it as a visitor does', href: '/w/' + encodeURIComponent(one.slug), blank: true }, { t: 'Copy its link', run: function () { window.WMMenu.copy(location.origin + '/w/' + one.slug, function () { toast('The link is copied.'); }); } }); items.push({ sep: true }); }
     if (anyPriv) items.push({ t: 'Put ' + these + ' on view', run: publish });
     if (anyPub) items.push({ t: 'Take ' + these + ' off view, into the archive', run: function () { act({ do: 'hide' }); } });
+    items.push({ sep: true }, { t: 'Add ' + these + ' to a series', run: toSeries });
     items.push({ sep: true }, { t: 'Pick', k: 'P', run: function () { act({ do: 'flag', flag: 'pick' }); } }, { t: 'Reject', k: 'X', run: function () { act({ do: 'flag', flag: 'reject' }); } }, { t: 'Clear the flag', k: 'U', run: function () { act({ do: 'flag', flag: 'none' }); } }, { sep: true });
     [5, 4, 3, 2, 1].forEach(function (s) { items.push({ t: '★★★★★'.slice(0, s), k: String(s), run: function () { act({ do: 'stars', stars: String(s) }); } }); });
     items.push({ t: 'No stars', k: '0', run: function () { act({ do: 'stars', stars: '0' }); } }, { sep: true }, { t: 'Select everything shown', k: (/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl ') + 'A', run: all }, { t: 'Select nothing', k: 'Esc', run: none });
