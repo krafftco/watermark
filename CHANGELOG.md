@@ -9,7 +9,10 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 - In Wander, the right side (About) scrolls again, by the wheel and by a finger. It had stopped in newer browsers.
 
+## 1.106.6 · The Watermark side, in an album · 2 December 2026
 
+- In an album, the Watermark side of a photograph now opens that photograph's own record: who made it, the day it was made, its number and fingerprint, its place on the register, and what the album lets you do with it. Before, a photograph that was not on view led on to a different one.
+- The way back returns to the same photograph.
 ## 1.106.5 · The agreement, read before you ask · 2 December 2026
 
 - Read the agreement now opens for every use a work offers, with whatever rights you add, including a use the maker must be asked about. Before, those opened on nothing.
