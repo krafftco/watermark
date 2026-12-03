@@ -24,7 +24,7 @@
     if (F.flag === 'pick' && w.flag !== 'pick') return false; if (F.flag === 'reject' && w.flag !== 'reject') return false; if (F.flag === 'unflagged' && w.flag) return false;
     if (F.stars && (w.stars || 0) < F.stars) return false;
     if (F.pub === 'private' && w.status !== 'private') return false; if ((F.pub === 'public' || F.pub === 'weak') && w.status !== 'public') return false;
-    if (F.q) { var q = F.q.toLowerCase(); if ((w.title + ' ' + w.place + ' ' + w.accession + ' ' + w.at).toLowerCase().indexOf(q) < 0) return false; }
+    if (F.q) { var q = F.q.toLowerCase(); var hay = (w.title + ' ' + w.place + ' ' + w.accession + ' ' + w.at + ' ' + (w.words || '')).toLowerCase(); if (q.split(/\s+/).some(function (t) { return t && hay.indexOf(t) < 0; })) return false; }
     return true;
   }
   function paintFilters() {
@@ -267,7 +267,7 @@
     var picked = Array.from(sel).map(function (s) { return bySlug[s]; }).filter(Boolean), n = picked.length, one = n === 1 ? picked[0] : null, these = n === 1 ? 'it' : 'these ' + n;
     var anyPriv = picked.some(function (w) { return w.status !== 'public'; }), anyPub = picked.some(function (w) { return w.status === 'public'; });
     var items = [];
-    if (one) { items.push({ t: 'Look at it large', k: 'E', run: function () { loupe(one.slug); } }, { t: 'Open its record', k: '↵', href: '/account/works/' + encodeURIComponent(one.slug) }); if (one.status === 'public') items.push({ t: 'See it as a visitor does', href: '/w/' + encodeURIComponent(one.slug), blank: true }, { t: 'Copy its link', run: function () { window.WMMenu.copy(location.origin + '/w/' + one.slug, function () { toast('The link is copied.'); }); } }); items.push({ sep: true }); }
+    if (one) { items.push({ t: 'Look at it large', k: 'E', run: function () { loupe(one.slug); } }, { t: 'Open its record', k: '↵', href: '/account/works/' + encodeURIComponent(one.slug) }, { t: 'What the house sees', href: '/account/works/' + encodeURIComponent(one.slug) + '/seen' }); if (one.status === 'public') items.push({ t: 'See it as a visitor does', href: '/w/' + encodeURIComponent(one.slug), blank: true }, { t: 'Copy its link', run: function () { window.WMMenu.copy(location.origin + '/w/' + one.slug, function () { toast('The link is copied.'); }); } }); items.push({ sep: true }); }
     if (anyPriv) items.push({ t: 'Put ' + these + ' on view', run: publish });
     if (anyPub) items.push({ t: 'Take ' + these + ' off view, into the archive', run: function () { act({ do: 'hide' }); } });
     items.push({ sep: true }, { t: 'Pick', k: 'P', run: function () { act({ do: 'flag', flag: 'pick' }); } }, { t: 'Reject', k: 'X', run: function () { act({ do: 'flag', flag: 'reject' }); } }, { t: 'Clear the flag', k: 'U', run: function () { act({ do: 'flag', flag: 'none' }); } }, { sep: true });

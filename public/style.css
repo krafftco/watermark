@@ -6226,3 +6226,5 @@ main .sqh{display:block;color:inherit}
 .st .st-i .st-eye{display:none}
 .st-plate .st-life i{display:none}
 .st-plate .st-life:not(:has(b)){display:none}
+/* (2 Dec, #301) What the house sees: the maker's page for a photograph's finding words. */
+.seenp .dv-big{max-height:46svh}.seenp-c{width:100%}.seenp-f{display:grid;gap:10px;margin-top:18px}.seenp-f label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a39d92}.seenp-f textarea{width:100%;background:#15130f;color:#f2efe9;border:1px solid #3a3631;border-radius:4px;padding:12px;font:400 15px/1.5 var(--sans);resize:vertical}.seenp-f textarea:focus{outline:2px solid #d9bc7c;outline-offset:2px}.seenp-f .buy-btn{justify-self:start}.seenp-ok{color:#c9c3b8;font-size:14px;margin:0}

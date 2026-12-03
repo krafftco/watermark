@@ -50,20 +50,26 @@ function mountTable(app, { db, V, C, images, originalPath, makerOf, KINDS }) {
     return list.map(i => { const c = by.get(i.id) || {}; return { id: i.id, label: i.label || 'Unnamed', place: i.place || '', n: i.n || 0, held: Number(c.held) || 0, failed: Number(c.failed) || 0, day: dayOf(i.created_at), open: !i.finished_at, thumbs: strip.all(i.id, m.id).map(r => r.slug) }; });
   }
   const placesNav = (at, m) => `<nav class="lib-pl" aria-label="The Library’s places"><a href="/account/table?at=in"${at === 'in' ? ' aria-current="page"' : ''}>Just in</a><a href="/account/table"${at === '' ? ' aria-current="page"' : ''}>The archive</a><a href="/account/table?at=view"${at === 'view' ? ' aria-current="page"' : ''}>On view</a></nav>`;
-  const shape = (w, m) => ({ stand: m && app.locals.stands ? app.locals.stands.brief(w, m) : null, id: w.id, slug: w.slug, title: tidy(w.title), place: w.place || '', status: w.status === 'held' ? 'public' : w.status === 'hidden' ? 'private' : w.status, stars: w.stars || 0, curated: !!w.curated, flag: w.flag || null, kind: w.kind || 'photograph', w: w.width || 0, h: w.height || 0, at: (w.taken_at || w.created_at || '').slice(0, 10), taken: w.taken_at || null, accession: w.accession || '', sold: w.sold || 0, merit: merit(w), seen: w.seen || 0, hats: w.hats || 0, bravos: w.bravos || 0 });
-  const COLS = `w.id, w.slug, w.title, w.place, w.status, w.stars, w.curated, w.flag, w.kind, w.width, w.height, w.taken_at, w.created_at, w.accession,
+  const shape = (w, m) => ({ words: w.words || '', stand: m && app.locals.stands ? app.locals.stands.brief(w, m) : null, id: w.id, slug: w.slug, title: tidy(w.title), place: w.place || '', status: w.status === 'held' ? 'public' : w.status === 'hidden' ? 'private' : w.status, stars: w.stars || 0, curated: !!w.curated, flag: w.flag || null, kind: w.kind || 'photograph', w: w.width || 0, h: w.height || 0, at: (w.taken_at || w.created_at || '').slice(0, 10), taken: w.taken_at || null, accession: w.accession || '', sold: w.sold || 0, merit: merit(w), seen: w.seen || 0, hats: w.hats || 0, bravos: w.bravos || 0 });
+  const COLS = `w.id, w.slug, w.title, w.place, w.status, w.stars, w.curated, w.flag, w.kind, w.width, w.height, w.taken_at, w.created_at, w.accession, w.seen_words AS words,
       (SELECT COUNT(*) FROM licenses l WHERE l.work_id=w.id AND l.status IN ('active','expired') AND l.price_cents>0) AS sold,
       w.al_grade, w.created_at AS arrived, ${require('./stands').COLS('w')},
       (SELECT COUNT(*) FROM stood s WHERE s.work_id=w.id) AS seen, (SELECT COALESCE(SUM(s.seconds),0) FROM stood s WHERE s.work_id=w.id) AS secs,
       (SELECT COUNT(*) FROM applause a WHERE a.work_id=w.id) AS hats, (SELECT COUNT(*) FROM bravos b WHERE b.work_id=w.id) AS bravos`;
   const byDate = (a, b) => String(b.taken_at || b.created_at || '').localeCompare(String(a.taken_at || a.created_at || '')) || b.id - a.id;
   const MADE = 'COALESCE(w.taken_at, w.created_at)';
+  // (#301) A word finds a work by what is written on it, and, in a living maker's own archive, by what the house saw in
+  // it (`works.seen_words`). A museum's desk keeps to the written words: its list is read through the search index, which does
+  // not hold the seen words (a second index is the next step, with Find's).
+  const wordCond = m => (m && m.kind === 'maker'
+    ? { sql: `(${DP.WORDS} LIKE ? OR lower(coalesce(w.seen_words,'')) LIKE ?)`, args: t => [`%${t}%`, `%${t}%`] }
+    : { sql: `${DP.WORDS} LIKE ?`, args: t => [`%${t}%`] });
   try { db.exec('CREATE INDEX IF NOT EXISTS works_maker_made ON works (maker_id, (COALESCE(taken_at, created_at)) DESC, id DESC)'); } catch (e) { console.error('[library] the index by day made was not laid:', e.message); } // (#286) the Library's order, read in order
   const cursor = v => { const x = String(v || ''), i = x.lastIndexOf('~'); if (i < 1) return null; const id = Math.floor(Number(x.slice(i + 1))), k = x.slice(0, i).slice(0, 40); return id > 0 && /^[0-9T:. Z+-]+$/.test(k) ? { k, id } : null; };
   const curOf = w => `${w.taken_at || w.created_at || ''}~${w.id}`;
   function byMade(m, f, at, q) {
     const conds = [f.base], args = [m.id, ...f.args];
-    for (const t of at.toks) { conds.push(`${DP.WORDS} LIKE ?`); args.push(`%${t}%`); }
+    for (const t of at.toks) { const c = wordCond(m); conds.push(c.sql); args.push(...c.args(t)); }
     const after = cursor(q.after), before = after ? null : cursor(q.before);
     if (before) { conds.push(`(${MADE} < ? OR (${MADE} = ? AND w.id < ?))`); args.push(before.k, before.k, before.id); }
     if (after) { conds.push(`(${MADE} > ? OR (${MADE} = ? AND w.id > ?))`); args.push(after.k, after.k, after.id); }
@@ -79,7 +85,10 @@ function mountTable(app, { db, V, C, images, originalPath, makerOf, KINDS }) {
     // (2 Dec, #286) Date made is asked of the house across the whole archive, not laid over a page of what came in last:
     // the page is the 200 most recently made, and Older and Newer walk by the day made (a keyset on the day and the id).
     const made = q.o !== 'in' && !q.batch;
-    const pg = made ? byMade(m, f, at, q) : DP.page(db, { cols: COLS, base: f.base, params: [m.id, ...f.args], at });
+    let pg;
+    if (made) pg = byMade(m, f, at, q);
+    else if (at.toks.length && m.kind === 'maker') { const c = wordCond(m); pg = DP.page(db, { cols: COLS, base: [f.base, ...at.toks.map(() => c.sql)].join(' AND '), params: [m.id, ...f.args, ...at.toks.flatMap(t => c.args(t))], at: { ...at, toks: [] } }); }
+    else pg = DP.page(db, { cols: COLS, base: f.base, params: [m.id, ...f.args], at });
     const total = db.prepare("SELECT COUNT(*) n FROM works WHERE maker_id=? AND status IN ('held','hidden','restoring')").get(m.id).n;
     return { works: pg.rows.sort(byDate).map(w => shape(w, m)), total: Number(total), older: pg.older, newer: pg.newer, paged: Number(total) > DP.PAGE || !!(pg.older || pg.newer) };
   }
