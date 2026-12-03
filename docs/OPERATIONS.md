@@ -101,6 +101,8 @@ The promotion walks what it promoted (#66): its push, made with the workflow's o
 - GitHub → the repository → Settings → Secrets and variables → Actions → Variables → New: `HOUSE_URL` = `https://watermark.world`. The watch, the live walk and the promotion read it. Check: the next `watch` run is green.
 - Back out: put `BASE_URL` back on all three and delete `HOUSE_URL`.
 
+Done 2 Dec 2026, about 23:17 ET (Will, Render): `BASE_URL` and `OLD_HOSTS=none` on the scribe, the worker and the website; read from his browser afterwards: the home page's canonical address, the sitemap and the open API all name `watermark.world`, two copies up. `HOUSE_URL` could not be set from the CTO's session (the Actions settings are closed to it), so from 1.106.5 the workflows' own default is `https://watermark.world`; the variable, if ever set, still wins.
+
 **7. The old address sends people on.** Render → `watermark` → Environment: `OLD_HOSTS` = `watermark.krafftco.com,www.watermark.world`. (The same value on the worker and the scribe keeps the three alike; only the website acts on it.)
 - Check: `curl -sI 'https://watermark.krafftco.com/wander?at=x'` answers `308` with `location: https://watermark.world/wander?at=x`; `curl -sI https://www.watermark.world/` answers 308 to the bare name; an album link from an old letter opens the album; `curl -s https://watermark.krafftco.com/healthz` still answers 200 itself. A picture address on the old name may answer with the picture from the edge and no redirect; that is expected.
 - Back out: `OLD_HOSTS` = `none`.
@@ -148,3 +150,7 @@ The promotion walks what it promoted (#66): its push, made with the workflow's o
 2. An outside uptime monitor (30-second checks, a text to Will).
 3. The second cut of the queue: hand-pressed jobs (a document, a read-aloud) to the worker.
 4. A second web instance behind the edge once the disk is gone.
+
+## The firewall at the edge (2 Dec 2026)
+
+Will switched on AWS WAF for the CloudFront distribution `EUW7MFQLDRUTK` (the wrkfullerton account, CloudFront → the distribution → Security): core protections, rate limiting (300 requests per address per five minutes) and SQL protections, **all in monitor mode**: they count and refuse no one. Layer 7 DDoS protection is off. Why: #288 (the month's bandwidth spent on crawlers in two days). Still to do: read a day of counts on that Security tab, choose a rate a person in Wander never reaches, and take monitor mode off the rate rule. Back out: Security → Enable/Disable protections → Do not enable.
