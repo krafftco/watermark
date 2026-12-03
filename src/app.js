@@ -1461,6 +1461,8 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./committee').mountCommittee(app, { db, V, C, ledger, mail, studioOnly, isStudio, buyerOf, makerOf: req => app.locals.accounts.makerOf(req) }); // the committees: the Front Door (who hangs) and the Walls (what stays)
   // Titles set in title case, once, for what is already held (the maker's wording kept in title_given).
   if (ROLE.chores) try { const n = require('./titles').retitle(db); if (n) console.log('[titles] set in title case:', n); } catch (e) { console.error('[titles]', e.message); }
+  // (2 Dec, #301) What the house sees: plain words for each photograph, for finding only (src/seen.js).
+  require('./seen').mountSeen(app, { db, V, isStudio, makerOf: req => app.locals.accounts.makerOf(req), imageOf: w => app.locals.imageOf(w), fetchImpl: cfg.fetchImpl });
   // Look closer: a guide written by AI on every photograph, which the maker can correct, approve or hide.
   require('./closer').mountCloser(app, { db, C, studioOnly, isStudio, makerOf: app.locals.accounts.makerOf, ledger, V,
     imageOf: async w => fs.promises.readFile(await images.derivativeOf(() => originalPath(w), cache, w.slug, 'screen')) });

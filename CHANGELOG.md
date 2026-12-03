@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.107.0 · Found by what is in it · 2 December 2026
+
+- The house now looks at each of a maker's photographs once and keeps a few plain words for what is in the frame: a bridge, rain, a red tie, black and white. The Library's search reads them, so a photograph can be found by describing it, even when it was never given a title.
+- The words are for finding only. Nobody else sees them, and they never say who anyone is.
+- A maker can read the words for any photograph and correct them: right-click it in the Library, What the house sees. A maker's own words are never written over.
+
+
 ## 1.106.8 · Who is here · 3 December 2026
 
 - The Studio can read who is here by what they did: who brought work in, who signed in and brought nothing, and who only typed an address at the door.
