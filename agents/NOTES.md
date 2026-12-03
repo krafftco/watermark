@@ -414,4 +414,89 @@ The CTO session keeps it honest.
 - The vault's page takes JPEG, TIFF and PNG; the server's raw door (src/raw.js) is for the arrivals a DNG reaches by other roads. The page names a raw file by its extension and leaves it out (`RAW` in account-views.js upload).
 - A walk in a browser: `.lib-tk` (a tile's tick) is under the picture for Playwright's pointer; `dispatchEvent('click')` on it selects. An album's `share_token` is made when its desk page is first opened.
 - A test house has no Stripe: `/w/:slug` offers no print there (editions.js `canSell`), so prove an offer with test/firstsale.js's stub.
+- (#253) `scripts/first-ten.js` starts at `/` and presses its way to her page; run it with `CHROME=/opt/pw-browsers/chromium-1243/real/chrome-linux64/chrome PW=<clone>/node_modules/playwright SHOTS=<dir>` (about a minute). A locator for a link that is in the page twice, once hidden, needs `:visible`: `.first()` waits on the hidden one until it times out. In its emulated phone the bar was showing on Wander's arrival; the walk touches the picture only if it is away.
+- (#253) The vault page's closing words are written by its inline script (`told(...)`), not by the server: read the three `[data-told]` spans in a browser. An image with `max-height:100%` in a `display:grid` box needs the track made definite (`grid-template:minmax(0,1fr)/minmax(0,1fr)`), or an upright picture overflows.
 
+## The shelf's passages (#126)
+- Wander's shelf reads `passages` (kept paragraphs, 48 a book at most) and `passage_marks` (one line a book: how many,
+  the book's stamp). `app.locals.commonplace.gather()` is the worker's round that fills them; a test house has no
+  timers, so a test that shelves a book calls `gather()` before it asks the shelf for it. A book whose body changes
+  must move `updated_at` (the stamp): the shelf drops its passages until the next round reads it again.
+- The gate's fixture carries 400 shelf books (`BIG_BOOKS`, `BIG_BOOK_KB`): `BIG_BOOKS=200 BIG_BOOK_KB=1000` is a
+  library of whole books (200 MB of text; the build is 1.6 GB on disk, the move to Postgres a few minutes). A desk
+  that lists texts will show in the gate when you add books: that is the fixture working, not your change.
+- SQLite reads a row's overflow pages to reach a column that sits after `body` (`updated_at`, `subscribers_only`);
+  Postgres does not open the body for them. A time on SQLite for a texts statement that never names `body` can
+  still grow with the book's size; judge those on Postgres (BIG_PG).
+
+## Backups and the drill (#162)
+- The vault has two roads: `put`/`get` hold the object whole (masters, small things); `putFile`/`readStream` are streams
+  in the same sealed format (`WMV1`, nonce, body, tag), for the database's copies. What `readStream` passes on is proven
+  only at its end (the tag): write it to a file and trust the file after the pipeline resolves, never before.
+- A bucket takes a stream in parts of `VAULT_PART_MB` (16; 5 in `test/backup.js`). The stand-in clients in `test/s3.js`
+  and `test/vault.js` know no part commands; `test/backup.js` has one that does.
+- A drill is a `backup_runs` line from its start (`step='begun'`, `ok=0`) and is updated when it ends. A reader that
+  asks "did the last drill fail" must allow for one under way (`summary().drill.running`).
+- The drill never begins unless the scratch restore is known to fit on the database server (`room()` in backup.js).
+  A server not on the test's machine (CI's container, Render) needs `DRILL_MIN_FREE_MB`; CI's `postgres` job sets it,
+  `test/backup.js` sets its own. A smoke run against a remote Postgres without it fails at "the drill restores".
+- The drill is due only after a copy made in the night (`drillDue(now, { copied })`); nothing starts one by the clock.
+- Memory in a test: the kernel's high-water mark (`resourceUsage().maxRSS`) of a child begins at its parent's size.
+  Sample `process.memoryUsage().rss` inside the child instead.
+- `test/backup.js` writes about four times `BACKUP_TEST_MB` (256) to TMPDIR and, on Postgres, as much again on the
+  server. A full-size run (660 MB) wants 5 GB free; this machine had 3.6 GB on 27 Nov and it was not run.
+- Wander's sides (#241): the left is Where next, the right is About; both come from `/stroll/side/:slug` (`like`, `who`).
+  Find's index is kept a minute under test: after seeding call `app.locals.findIndexDirty()` or the ways are empty. On a
+  phone the edge tabs are hidden (the tab bar is there), so a test opens a side with touches; a `TouchEvent` dispatched on
+  the picture works, and the shield is under `.st-arr` on arrival, so tap the picture first. `scripts/wander-walk.js` is
+  not in CI: run it against a seeded house (`WALK_BASE`); a house of flat-colour fixtures with no prices fails its 2 (on
+  the desk) and 7 for the fixtures' sake, before and after any change.
+- Wander's rooms (#238): the open Wander's address is `/wander?at=<slug>` and so is an arrival at a museum's work. The
+  server reads a bare `at=` at an institution's work as an arrival in that museum; `all=1` says "the open Wander, at
+  this picture" and `sessionStorage.wm_open` (public/stroll.js) is how a reload in the open Wander stays open. A test
+  that reloads the open Wander at a museum's work in the same tab lands on `all=1`; a fresh tab lands in the museum.
+- `WANDER_PAST_SHARE=0` gives the open Wander as it was before #238 (one pool, institutions' graded works in it).
+  `test/museumwander.js` sets `WANDER_POOL_MAX=16` so sixty works are "a museum larger than a pool".
+- The local Postgres (/var/lib/wmpg) had no schema in `wmtest` on 28 Nov: `scripts/sql-check.js` there reports every
+  table missing. Boot the house against it once first, or leave the check to CI's `postgres` job.
+- On an emulated phone Wander's top bar has no Find (`.st-top [data-find-open]` is display:none); Find is on the tab
+  bar, which is pressable only on the first screen's five seconds or after a tap on the picture (#235).
+
+## Where it stands (#254)
+- `src/stands.js` says the standard back to a maker and decides nothing. If you change what the open Wander draws (`editSql`, `hallSql`, `wall.sql`, the zone), change `of()` and `whole()` there in the same pull request, or the studio tells her something untrue; `test/stands.js` ends by asking the open Wander's own fragment whether it agrees.
+- A list that shows where a picture stands selects `require('./stands').COLS(alias)` beside status, stars, curated, width and height; `frick` is asked as a flag (`frick_down`), never whole.
+- A work's record (`/account/works/:slug`) hides every `<h2>` section under `data-desk-tabs` but the open tab: what must always be seen goes above the tabs.
+- The local Postgres's log path in the notes is a file, not a folder: start it with `-l /var/lib/wmpg/data/start.log`.
+
+## A page's header and grid; Wander's Hat and Study (#248)
+- `src/grid.js` is the squares for `/m/:slug` and `/art/:slug` on a phone (≤700px; a desk never shows `.sqh`). The page's
+  own sections follow `.sqh` as siblings and are hidden by `.sqh-js[data-view="works"] ~ *`: anything added to those
+  pages after the header is behind About on a phone without further work; anything that must show above the squares
+  goes inside `head()`. A link to a part of the page (`#writings`) switches to About by itself (public/pagegrid.js).
+- The keyset is (curated, stars, id) descending, asked in two range steps after a cursor (the cursor's own grade by
+  `id<?`, then `(curated, stars) < (?, ?)`), LIMIT 31 for a page of 30. Measured on 200,000 rows in SQLite: one statement
+  with ORs gathers and sorts everything below the cursor; one three-column row value scans from the top (26 ms).
+  A new order needs its own index and its own cursor; never OFFSET (a museum holds tens of thousands).
+- A browser keeps the foot in view when squares are added above it (scroll anchoring), so one scroll to the very end
+  can ask for two pages: assert "more loaded", not an exact count, and prove the page size at the door (`/grid/…`).
+- Wander's picture does not zoom. A test that wants zoom goes to Study (`/easel/:slug`: pointer events and wheel on
+  `[data-ez-stage]`); in Wander a pinch is a navigation (wait for the URL, never read the page after the pinch).
+  A double-tap is two `pointerup`s within 320 ms and 40 px; it POSTs `/w/:slug/applaud`, so a walk against a real house
+  takes its hat back on the rail (scripts/wander-walk.js does).
+- The flourish (`.st-hat-fly`) rises as it fades: measure it within 30 px across and up to 160 px above the finger.
+## Folders and Save (#250)
+- Save in Wander is `/hang/add` with `hang=wander`: the person's wall "From my wandering" (`hangs`), not a table of its
+  own. A stranger gets a `buyers` row by cookie on the first Save (`hangs.ensure`); nobody is asked to sign in.
+- A folder (`save_folders`, `save_folder_works`, src/folders.js) is private: every route begins with `own(req, id)`.
+  A private set in Wander is asked through `walk.list(key, req)`; `list(key)` without a request answers null for
+  `folder:` and for a wall with `public=0`. Do not cache a private set by its key.
+- Node's `fetch` writes its own `sec-fetch-mode`; a test that wants the house's page for a 404 sends
+  `sec-fetch-dest: document` as test/breaks.js does.
+- On a phone the sheet's × lies under Save: after a held press the lifting finger's click lands on the sheet. Presses
+  in the first 700 ms after a hold are ignored (public/stroll.js `fldAt`). In a browser test measure a control after
+  the page settles or use `page.tap(selector)`; a box measured right after a form's redirect was stale.
+- (#249) Discover's grid: Playwright's Chromium does not keep pages in the back/forward cache, so `page.goBack()` is a
+  fresh load with `navigation.type === 'back_forward'`; that is the path public/grid.js restores on. An
+  IntersectionObserver whose target sits above a tall footer is skipped by a jump to the foot of the page: give its
+  rootMargin room above as well as below. Under test `shared.get` builds afresh each call, so anything laid at random
+  needs a name (`v`) and a memory of its own if two requests must agree.

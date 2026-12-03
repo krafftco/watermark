@@ -29,7 +29,7 @@ The promotion walks what it promoted (#66): its push, made with the workflow's o
 | Mon–Fri 06:30 | the promotion, then the live walk | GitHub |
 | every 10 min | the watch: origin and edge, four doors | GitHub |
 | daily 03:00 | the nightly backup (BACKUP_HOUR 7 UTC) | the worker |
-| Sunday 03:00 | the restore drill | the worker |
+| Sunday 03:00 | the restore drill, after the night's copy; also any night after one that failed or was not run, or when none has passed in a week. Never in the day | the worker |
 | daily 02:30 | the import fire drill | GitHub |
 | daily 08:00 | the digest to the house (DIGEST_HOUR 13 UTC) | the worker |
 | Friday 09:00 | the makers' Friday letters | the worker |
@@ -55,6 +55,7 @@ The promotion walks what it promoted (#66): its push, made with the workflow's o
 - A bad deploy: `scripts/rollback.sh` (revert HEAD and push), or Render → Rollback to the previous deploy.
 - Closed for the moment (Studio → Launch) answers every write 503 for a move or a restore; GET pages keep serving.
 - Backups: Studio → Back office → Backups; by hand `node scripts/restore.js`.
+- The restore drill (#162, 27 Nov): the latest copy is fetched back as a stream (unsealed, unzipped and fingerprinted on its way to the worker's disk, never held whole), restored into a scratch database on the same server, its register compared with the live one and verified, and the scratch database dropped. It begins by itself only after a copy made in the night (the four hours from `BACKUP_HOUR`; `DRILL_NIGHT_HOURS`); a copy made in the day, or a drill overdue, waits for the next night. Studio → Backups → "Restore drill now" runs at once. **The room**: the drill restores a second copy of the database onto the live server, and a full disk there stops the house, so the drill never begins unless that copy is known to fit: one and a half times the database's size (`DRILL_ROOM_FACTOR`) must be free on the database server. A server this house cannot measure (Render's) has its room vouched for by a person: **`DRILL_MIN_FREE_MB` on the service that runs the chores, set to the free room read on the database's own page**; the house takes off what the database has grown since it first saw that number, so set it again after the server's disk is made larger. Without it, or with too little, the drill is recorded "not run" at the step "room" with the numbers (health: `backup.drill.notRun`), the house is written to, and it is asked again the next night; nothing is fetched and nothing made on the server. A scratch database left by a drill whose process ended (`wm_drill_…`, no one connected) is dropped by the next drill. The copy unzipped must also fit on the worker's own disk. `pg_restore` is allowed `DRILL_RESTORE_MIN` (45). A failure is one line under Runs with its step, its seconds and its words, the same on `/healthz` (`backup.drill`: `ok`, `step`, `secs`, `error`, `passed`), a letter to the house, and the alarm; it is tried again after the next night's copy. `backup.stale` is true when no good copy was made in 26 hours (`backupStale`) or no drill has passed in `DRILL_STALE_DAYS` (8; `drillStale`). A line that stays "begun, not finished" is a drill whose process was ended under it: read the worker's log at that minute. The worker logs `[drill] …` when one passes and `[drill] failed at <step>: …` when one does not.
 
 ## Moving the house's address
 
@@ -99,6 +100,8 @@ The promotion walks what it promoted (#66): its push, made with the workflow's o
 - Check: `curl -s https://watermark.world/sitemap.xml | head -c 400` names `watermark.world`. Sign in at the new address with the email code. Open a work and an album. On an iPhone, a work's price shows Apple Pay (if not, Stripe → Settings → Payments → Payment method domains → `watermark.world` → verify). Studio → Masters: add one picture (the vault's door from the new origin). A real phone, start to finish.
 - GitHub → the repository → Settings → Secrets and variables → Actions → Variables → New: `HOUSE_URL` = `https://watermark.world`. The watch, the live walk and the promotion read it. Check: the next `watch` run is green.
 - Back out: put `BASE_URL` back on all three and delete `HOUSE_URL`.
+
+Done 2 Dec 2026, about 23:17 ET (Will, Render): `BASE_URL` and `OLD_HOSTS=none` on the scribe, the worker and the website; read from his browser afterwards: the home page's canonical address, the sitemap and the open API all name `watermark.world`, two copies up. `HOUSE_URL` could not be set from the CTO's session (the Actions settings are closed to it), so from 1.106.5 the workflows' own default is `https://watermark.world`; the variable, if ever set, still wins.
 
 **7. The old address sends people on.** Render → `watermark` → Environment: `OLD_HOSTS` = `watermark.krafftco.com,www.watermark.world`. (The same value on the worker and the scribe keeps the three alike; only the website acts on it.)
 - Check: `curl -sI 'https://watermark.krafftco.com/wander?at=x'` answers `308` with `location: https://watermark.world/wander?at=x`; `curl -sI https://www.watermark.world/` answers 308 to the bare name; an album link from an old letter opens the album; `curl -s https://watermark.krafftco.com/healthz` still answers 200 itself. A picture address on the old name may answer with the picture from the edge and no redirect; that is expected.
@@ -147,3 +150,7 @@ The promotion walks what it promoted (#66): its push, made with the workflow's o
 2. An outside uptime monitor (30-second checks, a text to Will).
 3. The second cut of the queue: hand-pressed jobs (a document, a read-aloud) to the worker.
 4. A second web instance behind the edge once the disk is gone.
+
+## The firewall at the edge (2 Dec 2026)
+
+Will switched on AWS WAF for the CloudFront distribution `EUW7MFQLDRUTK` (the wrkfullerton account, CloudFront → the distribution → Security): core protections, rate limiting (300 requests per address per five minutes) and SQL protections, **all in monitor mode**: they count and refuse no one. Layer 7 DDoS protection is off. Why: #288 (the month's bandwidth spent on crawlers in two days). Still to do: read a day of counts on that Security tab, choose a rate a person in Wander never reaches, and take monitor mode off the rate rule. Back out: Security → Enable/Disable protections → Do not enable.

@@ -17,7 +17,7 @@
 //    chain), 3,000 artists, 2,000 collectors, 8,000 licences, three view rows a work, half a stood row a work, 20,000
 //    notes, notices, 40 rooms of 30,000 places, three volumes (one of 945 pages, as Leonardo's), 300 albums, letters,
 //    a month of hits at three a work (pages, API, pictures, bots), fixity and conditions rows for every work (several
-//    for a share), 150 texts and a book of 1,566 numbered notes (the reader's whole-book page). Deterministic: no random numbers;
+//    for a share), 150 texts, a shelf of 400 books and a book of 1,566 numbered notes (the reader's whole-book page). Deterministic: no random numbers;
 //    dates are relative to today. Builds in about ten seconds on the workers' machine (printed: `built in`).
 // 2. The worker's round (`worker`): what the worker builds ahead for the website (shared.js), built once, as on live.
 // 3. The walk (`walk`): the house as the website (ROLE=web, NODE_ENV=production), every room once, one at a time, as
@@ -80,9 +80,9 @@ const ALLOW = [
   // 20 Nov (#116): the fixture gained a month of the visit log (3 M hits), four books of 1–2 MB and the read budget.
   // Measured on SQLite on the workers' machine. (/publishing read 6.9 MB until next's reading.js change; the numbers desk
   // over `hits` 11.9 s at 30 days until #114/#120, #125.)
-  { room: 'visitor /wander?in=shelf', budget: 'read', max: 52000000, issue: 126 }, // 41,243,832: every book's body
-  { room: 'visitor /bookshop', budget: 'read', max: 8700000, issue: 127 }, // 6,884,681
-  { room: 'studio /studio/library', budget: 'read', max: 8700000, issue: 127 }, // 6,901,863
+  // 27 Nov (#126): the fixture gained a shelf of 400 books of 20 KB (555 texts), so what grows with books shows.
+  { room: 'studio /studio/library', budget: 'read', max: 19000000, issue: 127 }, // 15,201,081 (6,901,863 before the shelf)
+  { room: 'studio /studio/reading', budget: 'read', max: 7600000, issue: 232 }, // 6,016,846: the held titles asked 270 times
   { room: 'museum /account/sheets', budget: 'read', max: 10000000, issue: 96 }, // 7,972,307
 ];
 
@@ -98,9 +98,9 @@ const ALLOW_PG = [
   { room: 'studio /studio/fixity', budget: 'stmtMs', max: 450, issue: 128, sql: 'FROM fixity' }, // 143
   { room: 'studio /studio', budget: 'stmtMs', max: 400, issue: 129 }, // 131: the month's most viewed
   { room: 'visitor /house', budget: 'stmtMs', max: 600, issue: 130 }, // 196
-  { room: 'visitor /wander?in=shelf', budget: 'read', max: 52000000, issue: 126 }, // 41,243,832
-  { room: 'visitor /bookshop', budget: 'read', max: 8700000, issue: 127 }, // 6,884,681
-  { room: 'studio /studio/library', budget: 'read', max: 8700000, issue: 127 }, // 6,901,863
+  // 27 Nov (#126): the fixture gained a shelf of 400 books of 20 KB (555 texts), so what grows with books shows.
+  { room: 'studio /studio/library', budget: 'read', max: 19000000, issue: 127 }, // 15,201,081 (6,901,863 before the shelf)
+  { room: 'studio /studio/reading', budget: 'read', max: 7600000, issue: 232 }, // 6,016,846: the held titles asked 270 times
 ];
 
 // ---------------------------------------------------------------------------------------------------------------- build
@@ -199,8 +199,10 @@ function build(dir) {
         const mkw = db.prepare('SELECT MIN(id) a FROM works WHERE maker_id=?').get(M).a;
         db.exec(R(9000, `INSERT INTO delivery_works (delivery_id, work_id, pos, ref) SELECT ${d0} + (g % 300), CASE WHEN g % 300 < 20 THEN ${mkw} + ((g / 300) * 13) % 400 ELSE ${lo.a} + (g * 11) % ${W} END, g / 300, 'r' || g FROM s`));
       });
+      // Months are counted from the first of the month: from the 29th, nine months back is the 29th of February, which
+      // a year without one turns into March, and two letters landed in one month (seen 29 Nov 2026, UTC).
       step('letters', () => {
-        db.exec(R(20000, `INSERT INTO letters (buyer_id, month, sent_at) SELECT ${b0} + (g % 2000), strftime('%Y-%m', date('now', '-' || (g / 2000) || ' month')), datetime('now', '-' || (g / 2000) || ' month') FROM s`));
+        db.exec(R(20000, `INSERT INTO letters (buyer_id, month, sent_at) SELECT ${b0} + (g % 2000), strftime('%Y-%m', date('now', 'start of month', '-' || (g / 2000) || ' month')), datetime('now', 'start of month', '-' || (g / 2000) || ' month') FROM s`));
         const l0 = db.prepare('SELECT MIN(id) a FROM licenses').get().a;
         db.exec(R(5000, `INSERT INTO wall_letters (license_id, at) SELECT ${l0} + g, datetime('now', '-' || (g % 100) || ' day') FROM s`));
       });
@@ -236,6 +238,12 @@ function build(dir) {
         // Live holds the Leonardo notebooks (about 1.5 MB of text) and other whole books: four of 1 to 2 MB here.
         const big = db.prepare("INSERT INTO texts (slug, kind, title, author, body, public, status, source, terms, created_at, updated_at) VALUES (?, 'book', ?, 'An author of the past', ?, 1, 'held', 'https://example.org/big', 'Public domain.', datetime('now'), datetime('now'))");
         [1.0, 1.3, 1.6, 2.0].forEach((mb, i) => { const para = `A long paragraph of a whole book, number ${i + 1}, written out as the source has it, plainly and at length, so the body is the size of a real one. `; const out = []; let n = 0, k = 0; while (n < mb * 1048576) { const ch = k % 40 === 0 ? `\n\n## Chapter ${k / 40 + 1}\n\n` : '\n\n'; out.push(ch + para + para); n += ch.length + para.length * 2; k++; } big.run(`big-book-${i + 1}`, `A Whole Book ${i + 1}`, out.join('')); });
+        // (#126, 27 Nov; live: Wander's shelf read whole books to choose a paragraph, 8.5 s on the thread) A shelf of
+        // books, so a statement that grows with books shows: BIG_BOOKS (400) of BIG_BOOK_KB (20) each, forty chapters,
+        // every paragraph one the shelf could show. `BIG_BOOKS=200 BIG_BOOK_KB=1000` is a library of whole books.
+        const NB = process.env.BIG_BOOKS != null ? +process.env.BIG_BOOKS : 400, KB = +process.env.BIG_BOOK_KB || 20;
+        const shelfBook = db.prepare("INSERT INTO texts (slug, kind, title, author, body, public, status, source, terms, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, 'held', 'https://example.org/shelf', 'Public domain.', datetime('now'), datetime('now'))");
+        db.transaction(() => { for (let b = 1; b <= NB; b++) { const out = []; let n = 0, k = 0; const per = Math.max(1, Math.ceil(KB * 1024 / 300 / 40)); while (n < KB * 1024) { const ch = k % per === 0 ? `## Chapter ${k / per + 1}\n\n` : ''; const para = `Paragraph ${k + 1} of shelf book ${b} stands whole on its own, begins like a sentence and ends like one, and runs to about the length a reader copies out into a commonplace book, neither a line nor a page, so the shelf has something true to show for every book that stands on it.`; out.push(ch + para); n += ch.length + para.length + 2; k++; } shelfBook.run(`shelf-book-${b}`, b % 5 === 0 ? 'essay' : 'book', `A Shelf Book ${b}`, `Author, Shelf ${b % 40}`, out.join('\n\n')); } })();
       });
     })();
     // The register: one entry a work, chained and signed as the house does it.
@@ -282,6 +290,8 @@ function worker(dir) {
   const built = []; const t = Date.now();
   for (let i = 0; i < 40; i++) { const t1 = Date.now(); const k = app.locals.shared.round(); if (!k) break; built.push(`${k} ${Date.now() - t1} ms`); }
   // (#114) the worker's round of the numbers, so the walk finds the desk, the digest and the agents' desk open on the kept answer
+  // (#126) the worker's round of the shelf: every book read once, here, and its passages kept for the website
+  if (app.locals.commonplace && app.locals.commonplace.gather) { const t1 = Date.now(); let books = 0, kept = 0; for (let i = 0; i < 400; i++) { const g = app.locals.commonplace.gather(); books += g.books; kept += g.kept; if (!g.more) break; } built.push(`passages ${Date.now() - t1} ms (${books} books read, ${kept} passages kept)`); }
   if (app.locals.numbers) { const n = app.locals.numbers.makeAll(); built.push(`numbers ${n.ms} ms${n.failed.length ? ' (failed: ' + n.failed.join(', ') + ')' : ''}`); }
   console.log('@@' + JSON.stringify({ ms: Date.now() - t, built }));
   process.exit(0);
@@ -408,6 +418,9 @@ async function walk(dir) {
   const one = sql => db.prepare(sql).get();
   const mk = one("SELECT * FROM makers WHERE handle='mk'"), museum = one("SELECT * FROM makers WHERE handle='museum-a'");
   const mkb = one(`SELECT * FROM buyers WHERE id=${mk.buyer_id}`);
+  // (#250) A folder at its fullest for the maker's own row: 1,200 works on view, its page, Wander in it, You's cover and the sheet's list.
+  const fld = Number(db.prepare("INSERT INTO save_folders (buyer_id, name) VALUES (?, 'A full folder')").run(mkb.id).lastInsertRowid);
+  db.prepare("INSERT INTO save_folder_works (folder_id, work_id) SELECT ?, id FROM works WHERE status='held' ORDER BY id DESC LIMIT 1200").run(fld);
   // the Studio's cookie, by its own door
   const r0 = await fetch(base + '/studio/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: base }, body: 'password=pw' });
   const studio = (r0.headers.getSetCookie() || []).map(c => c.split(';')[0]).filter(c => /^wm_s=/.test(c)).join('; ');
@@ -425,10 +438,19 @@ async function walk(dir) {
     // Wander by the same words. Each is a visitor's path: no statement over the line, no walk of the collection.
     ...['the harbour by maker 12', 'paris 1962', 'study of a river 1960s', '"still life with lemons" kyoto', 'photographs in lisbon', 'artist 7 at museum a', 'BH.4242', 'WM-2026-000001', 'window in kyoto xyzzyq', 'kyoto zzzzqq blorp', 'vienna 1066', 'harbuor lisbon', 'zzzzqq'].map(q => `/api/find?q=${encodeURIComponent(q)}`),
     `/find?q=${encodeURIComponent('the harbour by maker 12 xyzzyq')}`, '/find?q=zzzzqq+blorp', `/api/stroll?n=8&q=${encodeURIComponent('the harbour by maker 12')}`, `/api/stroll?n=8&q=${encodeURIComponent('paris 1960s')}`, `/wander?q=${encodeURIComponent('street evening in rome')}`,
+    // (#238) A museum's own Wander, at the museum's size: the room by name, a page of its feed, and the door that
+    // arrives at one of its works with no room named; and Find's opening state, which lists the museums first.
+    `/wander?maker=${V.makerSlug ? V.makerSlug(museum) : museum.handle}`, `/api/stroll?n=8&maker=${museum.handle}`, `/wander?at=${w("SELECT slug FROM works WHERE maker_id=" + museum.id + " AND status='held' AND vol_page IS NULL ORDER BY id LIMIT 1")}`, '/api/find',
+    // (#248) The squares under a page's header: the door's first page for a maker, a museum and an artist, and a page
+    // deep in the museum by its cursor (ungraded works: curated 0, stars 0, below an id in the middle of its wall).
+    `/grid/maker/${mkSlug}?json=1`, `/grid/maker/${V.makerSlug ? V.makerSlug(museum) : museum.handle}?json=1`, `/grid/maker/${V.makerSlug ? V.makerSlug(museum) : museum.handle}?json=1&after=0.0.${(one('SELECT id FROM works WHERE maker_id=' + museum.id + " AND status='held' ORDER BY id LIMIT 1 OFFSET 30000") || { id: 1 }).id}`, '/grid/artist/artist-7?json=1',
+    // (#249) Discover's grid: a page well down the list (the list itself is built ahead by the worker's round, from
+    // Wander's pools), and a page of a list this process never had. /look, which carries the first page, is in DOORS.
+    '/look/grid?p=40', '/look/grid?v=gone&p=3',
   ];
   const people = [
     ['visitor', '', [...rooms(V.DOORS), ...extra]],
-    ['maker', `${makerCookie(mk)}; ${buyerCookie(mkb)}`, [...rooms(V.ROOMS.maker), ...rooms(V.ROOMS.yours), '/account/table?all=1']],
+    ['maker', `${makerCookie(mk)}; ${buyerCookie(mkb)}`, [...rooms(V.ROOMS.maker), ...rooms(V.ROOMS.yours), '/account/table?all=1', `/yours/folder/${fld}`, '/yours?k=folders', `/wander?in=folder:${fld}`, `/api/stroll?n=8&in=folder:${fld}`, '/api/folders?work=' + w('SELECT slug FROM works WHERE status=\'held\' ORDER BY id DESC LIMIT 1')]],
     ['museum', makerCookie(museum), [...rooms(V.ROOMS.institution), ...rooms(V.ROOMS.maker)]],
     // (#116) the numbers desk at every span, its json door and the digest, and the full /healthz
     ['studio', studio, [...rooms(V.ROOMS.house), ...rooms(V.ROOMS.maker), '/studio/trove?sort=unfinished', `/studio/volumes?show=open&pages=${one("SELECT id FROM volumes WHERE slug='codex-big'").id}`, '/volume/codex-big',

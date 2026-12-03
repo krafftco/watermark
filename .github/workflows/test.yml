@@ -155,6 +155,48 @@ jobs:
       - run: NODE_ENV=test node test/wayback.js
       # An album in Wander (PR #200): the order, the acts as the rules allow, the way back, the card, a stranger refused.
       - run: NODE_ENV=test node test/albumwander.js
+      # Folders on a phone (#250): Save, the confirmation, a held press, a new folder, the cover on You, the grid, remove, rename, delete.
+      - run: NODE_ENV=test node test/folderswander.js
+      # The tab bar in Wander on a phone (#235): away on arrival and when still, back on a tap.
+      - run: NODE_ENV=test node test/wanderbar.js
+      # Wander's right side scrolls to its end (#299), by the wheel and by a finger.
+      - run: NODE_ENV=test node test/sidescroll.js
+      # A name goes to a page, a page is a header and a grid, a double-tap is the Hat, a pinch opens Study (#248).
+      - run: NODE_ENV=test node test/names.js
+      # Installed on a phone told a short window (the Duo, 28 Nov): nothing is pushed past the window; the bar stays in reach.
+      - run: NODE_ENV=test node test/vhgap.js
+      # The Library's order (29 Nov): by the day made, or what came in last, first; the choice kept on the device.
+      - run: NODE_ENV=test node test/librarysort.js
+      # Date made across the whole archive (#286): the first page is the most recently made; Older and Newer walk by the day made.
+      - run: NODE_ENV=test node test/librarymade.js
+      # What the house sees (#301): finding words for a living maker's photographs; the Library finds by them; nobody is named.
+      - run: NODE_ENV=test node test/seen.js
+      # The Watermark side in an album (#297): the photograph's own record, never another work; back to the same photograph.
+      - run: NODE_ENV=test node test/albumrecord.js
+      # A maker's series (#305): works in chapters, in an order; looked through in Wander; the maker's alone.
+      - run: NODE_ENV=test node test/makerseries.js
+      # The door, swept (#303): accounts never proven and never used are cleared; people stay; the Studio reads who is here.
+      - run: NODE_ENV=test node test/doorsweep.js
+      # The vault first (#290): in the bucket before the record; a loss said once; a lost import comes home from its source.
+      - run: NODE_ENV=test node test/vaultfirst.js
+      # Reading the agreement (#294): for every use the license page shows, with rights added.
+      - run: NODE_ENV=test node test/agreementread.js
+      # Crawlers (#288): marketing crawlers out in a line; search engines to a work's own page; people as before.
+      - run: NODE_ENV=test node test/crawlers.js
+      # The Library's three places (#272): Just in lists each send; a send opens on exactly its works; On view is what is public.
+      - run: NODE_ENV=test node test/libraryplaces.js
+      # The walk through one send (#272): seen whole first, then chosen one at a time, ending on a wall.
+      - run: NODE_ENV=test node test/batchwalk.js
+      # A right click (#284): the house's menu in the Library, Just in and an album; an album renamed under its title.
+      - run: NODE_ENV=test node test/rightclick.js
+      # A maker's groups, and an album made from one send.
+      - run: NODE_ENV=test node test/groups.js
+      # Discover's grid on a phone (#249): three across, pages on scroll, no square twice, a square opens the open Wander, Back returns to it.
+      - run: NODE_ENV=test node test/discovergrid.js
+      # Wander's two sides on a phone (#241): where next, and about said once; the shield opens About at the record.
+      - run: NODE_ENV=test node test/wanderdoors.js
+      # A museum's Wander (#238): every door stays in the museum, its name shows, one press leaves; the open Wander's mix; Find's museums.
+      - run: NODE_ENV=test node test/museumwander.js
       # Guests add their own photographs (#203): the guest, the letter, the studio, the photographer's choice, the group, a stranger, a phone.
       - run: NODE_ENV=test node test/albumguests.js
   # The reach walk (#42): every control on every page pressable at iPad, phone and desk sizes, in both rotations.
@@ -238,6 +280,9 @@ jobs:
     env:
       DATABASE_URL: postgres://postgres:wm@localhost:5432/wm
       NODE_ENV: test
+      # (#162) The restore drill does not begin unless the scratch restore is known to fit on the database server. This
+      # server is a container whose disk the test cannot measure, so its room is vouched for here, as on Render.
+      DRILL_MIN_FREE_MB: '8000'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -262,4 +307,5 @@ jobs:
           run node test/smoke.js test/fixture.jpg
           run node scripts/sql-check.js
           psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/instances.js # (#123) two website copies (ROLE=web), one database; after sql-check, which reads the smoke's whole house (a web-only house lacks what the chores add, e.g. works.title_given)
-          for t in vault drop beta fee boot moma pricebook privatedesk pdday diskless commission nga statements numbers-shut pglimit manyhands ledgerwalk prepared onview market-rules finddb findask keptcopies albumguests; do psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/$t.js || exit 1; done
+          for t in vault drop beta fee boot moma pricebook privatedesk pdday diskless commission nga statements numbers-shut pglimit manyhands ledgerwalk prepared onview market-rules finddb findask keptcopies albumguests stands backup; do psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/$t.js || exit 1; done
+          for t in vault drop beta fee boot moma pricebook privatedesk pdday diskless commission nga statements numbers-shut pglimit manyhands ledgerwalk prepared onview market-rules finddb findask keptcopies albumguests folders backup; do psql "$DATABASE_URL" -qc "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" && run node test/$t.js || exit 1; done

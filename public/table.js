@@ -6,7 +6,12 @@
   var D = window.__LIB || { works: [] }; var works = D.works; var bySlug = {}; works.forEach(function (w) { bySlug[w.slug] = w; });
   var grid = root.querySelector('[data-lib-grid]'), bar = root.querySelector('[data-lib-bar]'), nEl = root.querySelector('[data-lib-n]');
   var sel = new Set(); var anchor = null; var cur = null; var shown = works.slice();
-  var F = { flag: 'all', stars: 0, pub: 'all', q: '' };
+  var F = { flag: 'all', stars: 0, pub: 'all', q: '', sort: 'made' };
+  // (29 Nov) The order: by the day made (as it was), or what came in last, first. A send of older work from Lightroom
+  // lands at the foot of 'date made'; 'just in' is where the maker finds it. The choice is kept on this device.
+  try { if (localStorage.getItem('wm_lib_sort') === 'in') F.sort = 'in'; } catch (e) { /* the default */ }
+  var batch0 = root.getAttribute('data-batch') || ''; if (root.getAttribute('data-pub') === 'public') F.pub = 'public'; // (#272) On view opens on what is public; a batch is asked for by its number
+  if (batch0) F.sort = 'in'; // a batch reads in the order it came in
   var f0 = root.getAttribute('data-f'); if (f0 === 'private') F.pub = 'private'; if (f0 === 'picks') F.flag = 'pick'; if (f0 === 'weak') F.pub = 'weak';
   var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   var auto = root.querySelector('[data-lib-auto]');
@@ -19,13 +24,14 @@
     if (F.flag === 'pick' && w.flag !== 'pick') return false; if (F.flag === 'reject' && w.flag !== 'reject') return false; if (F.flag === 'unflagged' && w.flag) return false;
     if (F.stars && (w.stars || 0) < F.stars) return false;
     if (F.pub === 'private' && w.status !== 'private') return false; if ((F.pub === 'public' || F.pub === 'weak') && w.status !== 'public') return false;
-    if (F.q) { var q = F.q.toLowerCase(); if ((w.title + ' ' + w.place + ' ' + w.accession + ' ' + w.at).toLowerCase().indexOf(q) < 0) return false; }
+    if (F.q) { var q = F.q.toLowerCase(); var hay = (w.title + ' ' + w.place + ' ' + w.accession + ' ' + w.at + ' ' + (w.words || '')).toLowerCase(); if (q.split(/\s+/).some(function (t) { return t && hay.indexOf(t) < 0; })) return false; }
     return true;
   }
   function paintFilters() {
     root.querySelectorAll('[data-lib-flags] button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-f') === F.flag); });
     root.querySelectorAll('[data-lib-stars] button').forEach(function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-s') === F.stars); });
     root.querySelectorAll('[data-lib-pub] button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-p') === F.pub); });
+    root.querySelectorAll('[data-lib-sort] button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-o') === F.sort); });
   }
   // (#81) A maker with more than a page (a museum of 60,000): the house holds one page here; a filter, a word, Older and
   // Newer ask it for the page that matches (/account/table.json), and the grid is laid again. Otherwise all is here.
@@ -33,7 +39,7 @@
   function paintMore() { if (!more) return; more.hidden = !(D.paged && (D.older || D.newer)); olderB.disabled = !D.older; newerB.disabled = !D.newer; }
   function load(at) {
     if (!D.paged) { render(); return; }
-    var p = new URLSearchParams(); if (F.flag !== 'all') p.set('flag', F.flag); if (F.stars) p.set('stars', F.stars); if (F.pub !== 'all') p.set('pub', F.pub); if (F.q) p.set('q', F.q);
+    var p = new URLSearchParams(); if (F.flag !== 'all') p.set('flag', F.flag); if (F.stars) p.set('stars', F.stars); if (F.pub !== 'all') p.set('pub', F.pub); if (F.q) p.set('q', F.q); if (batch0) p.set('batch', batch0); if (F.sort === 'in') p.set('o', 'in');
     if (at) Object.keys(at).forEach(function (k) { p.set(k, at[k]); });
     var my = ++seq; root.setAttribute('aria-busy', 'true');
     fetch('/account/table.json?' + p.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) {
@@ -46,6 +52,7 @@
   root.querySelector('[data-lib-flags]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.flag = b.getAttribute('data-f'); load(); });
   root.querySelector('[data-lib-stars]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.stars = +b.getAttribute('data-s'); load(); });
   root.querySelector('[data-lib-pub]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.pub = b.getAttribute('data-p'); load(); });
+  var sortG = root.querySelector('[data-lib-sort]'); if (sortG) sortG.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; F.sort = b.getAttribute('data-o'); try { localStorage.setItem('wm_lib_sort', F.sort); } catch (x) { /* not kept */ } load(); });
   var qIn = root.querySelector('[data-lib-q]'); var qT; qIn.addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(function () { F.q = qIn.value.trim(); load(); }, D.paged ? 350 : 120); });
   // The tiles.
   function stars(n) { var s = ''; for (var i = 1; i <= 5; i++) s += '<i' + (i <= n ? ' class="on"' : '') + '>★</i>'; return s; }
@@ -53,12 +60,12 @@
     var r = w.w && w.h ? (w.w / w.h) : 1.5;
     return '<figure class="lib-t' + (sel.has(w.slug) ? ' is-sel' : '') + (w.flag ? ' is-' + w.flag : '') + (w.status === 'public' ? ' is-pub' : '') + '" data-slug="' + w.slug + '" style="--r:' + r.toFixed(3) + '" tabindex="-1">' +
       '<span class="lib-im"><img src="/img/' + encodeURIComponent(w.slug) + '/thumb" alt="" loading="lazy" decoding="async" draggable="false"></span>' +
-      '<button type="button" class="lib-tk" data-lib-tk aria-label="Select" title="Select (or ⌘/shift-click)"></button>' + '<span class="lib-badges"><i class="lib-flag"></i>' + (w.status === 'public' ? '<i class="lib-pubdot" title="Public"></i>' : '') + (w.curated ? '<i class="lib-jewel" title="Curated">◆</i>' : '') + (w.sold ? '<i class="lib-sold" title="Collected ' + w.sold + '">' + w.sold + '</i>' : '') + '</span>' +
+      '<button type="button" class="lib-tk" data-lib-tk aria-label="Select" title="Select (or ⌘/shift-click)"></button>' + '<span class="lib-badges"><i class="lib-flag"></i>' + (w.status === 'public' ? '<i class="lib-pubdot' + (w.stand && /^(in|mature)$/.test(w.stand.k) ? ' lib-inw' : '') + '" title="' + esc(w.stand ? w.stand.t : 'Public') + '"></i>' : '') + (w.curated ? '<i class="lib-jewel" title="Curated">◆</i>' : '') + (w.sold ? '<i class="lib-sold" title="Collected ' + w.sold + '">' + w.sold + '</i>' : '') + '</span>' +
       '<figcaption><b>' + esc(w.title) + (F.pub === 'weak' ? ' <small class="lib-why">' + (w.seen ? w.seen + ' stood' : 'not yet seen') + (w.hats ? ' · ' + w.hats + ' hats' : '') + '</small>' : '') + '</b><span class="lib-st">' + stars(w.stars) + '</span></figcaption></figure>';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function render() {
-    shown = works.filter(matches); if (F.pub === 'weak') shown.sort(function (a, b) { return (a.merit || 0) - (b.merit || 0); }); paintFilters();
+    shown = works.filter(matches); if (F.pub === 'weak') shown.sort(function (a, b) { return (a.merit || 0) - (b.merit || 0); }); else if (F.sort === 'in') shown.sort(function (a, b) { return b.id - a.id; }); paintFilters();
     grid.innerHTML = shown.map(tile).join('');
     root.querySelector('[data-lib-empty]').hidden = shown.length > 0;
     root.querySelector('[data-lib-count]').textContent = D.paged ? shown.length + ' of ' + Number(D.total || 0).toLocaleString('en-US') : shown.length === works.length ? works.length + ' works' : shown.length + ' of ' + works.length;
@@ -123,11 +130,13 @@
   grid.addEventListener('touchcancel', function () { clearTimeout(swT); sw = null; }, { passive: true });
   // Acts: one POST for the selection, the tiles repainted, Undo offered.
   var busy = false; var last = null;
+  // (3 Dec) The selection, into a series: the choice of which is the house's page (/account/series/pick).
+  function toSeries() { var slugs = Array.from(sel); if (!slugs.length) return; var f = document.createElement('form'); f.method = 'post'; f.action = '/account/series/pick'; var i = document.createElement('input'); i.type = 'hidden'; i.name = 'slugs'; i.value = slugs.join(','); f.appendChild(i); document.body.appendChild(f); f.submit(); }
   function post(body) {
     var fd = new URLSearchParams(); Object.keys(body).forEach(function (k) { fd.append(k, body[k]); }); fd.append('json', '1');
     return fetch('/account/works/batch', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); });
   }
-  function apply(answer) { (answer.works || []).forEach(function (u) { var w = bySlug[u.slug]; if (!w) return; w.status = u.status; w.stars = u.stars; w.curated = u.curated; w.flag = u.flag; w.place = u.place; w.kind = u.kind; repaint(w); }); paintSel(); if (loupeSlug) loupePaint(); }
+  function apply(answer) { (answer.works || []).forEach(function (u) { var w = bySlug[u.slug]; if (!w) return; w.status = u.status; w.stars = u.stars; w.curated = u.curated; w.flag = u.flag; w.place = u.place; w.kind = u.kind; if ('stand' in u) w.stand = u.stand; repaint(w); }); paintSel(); if (loupeSlug) loupePaint(); }
   function act(body, undo) {
     if (busy) return; var slugs = Array.from(sel); if (!slugs.length) return; busy = true;
     var before = slugs.map(function (s) { var w = bySlug[s]; return { slug: s, status: w.status, stars: w.stars, flag: w.flag, place: w.place, kind: w.kind }; });
@@ -173,7 +182,7 @@
   var L = root.querySelector('[data-lib-loupe]'), Lim = root.querySelector('[data-lib-lim]'), loupeSlug = null;
   var selBefore = null;
   function loupe(slug) { if (!loupeSlug) selBefore = new Set(sel); loupeSlug = slug; cur = slug; zReset(); sel = new Set([slug]); paintSel(); loupePaint(); L.hidden = false; document.body.classList.add('lib-loupe-on'); }
-  function loupePaint() { var w = bySlug[loupeSlug]; if (!w) return; if (Lim.getAttribute('data-for') !== w.slug) { Lim.setAttribute('data-for', w.slug); Lim.src = '/img/' + encodeURIComponent(w.slug) + '/large'; } root.querySelector('[data-lib-lt]').textContent = w.title; root.querySelector('[data-lib-ll]').textContent = [w.place, w.at.slice(0, 4), w.status === 'public' ? 'Public' : 'Private', w.flag === 'pick' ? 'Pick' : w.flag === 'reject' ? 'Rejected' : ''].filter(Boolean).join(' · '); root.querySelector('[data-lib-lstars]').innerHTML = stars(w.stars); root.querySelector('[data-lib-lopen]').href = '/account/works/' + encodeURIComponent(w.slug); var i = idx(loupeSlug); var im2 = shown[i + 1]; if (im2) { var pre = new Image(); pre.src = '/img/' + encodeURIComponent(im2.slug) + '/large'; } }
+  function loupePaint() { var w = bySlug[loupeSlug]; if (!w) return; if (Lim.getAttribute('data-for') !== w.slug) { Lim.setAttribute('data-for', w.slug); Lim.src = '/img/' + encodeURIComponent(w.slug) + '/large'; } root.querySelector('[data-lib-lt]').textContent = w.title; root.querySelector('[data-lib-ll]').textContent = [w.place, w.at.slice(0, 4), w.status === 'public' ? 'Public' : 'Private', w.flag === 'pick' ? 'Pick' : w.flag === 'reject' ? 'Rejected' : ''].filter(Boolean).join(' · '); root.querySelector('[data-lib-lstars]').innerHTML = stars(w.stars); var Lw = root.querySelector('[data-lib-lw]'); if (Lw) Lw.textContent = w.stand ? w.stand.line : ''; root.querySelector('[data-lib-lopen]').href = '/account/works/' + encodeURIComponent(w.slug); var i = idx(loupeSlug); var im2 = shown[i + 1]; if (im2) { var pre = new Image(); pre.src = '/img/' + encodeURIComponent(im2.slug) + '/large'; } }
   function loupeClose() { loupeSlug = null; zReset(); L.hidden = true; document.body.classList.remove('lib-loupe-on'); if (selBefore) { sel = selBefore; selBefore = null; paintSel(); } }
   function loupeStep(d) { var i = idx(loupeSlug); var w = shown[i + d]; if (!w) return; loupe(w.slug); var el = grid.querySelector('[data-slug="' + w.slug + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }
   root.querySelector('[data-lib-lclose]').addEventListener('click', loupeClose);
@@ -251,5 +260,23 @@
     }
     if (e.getModifierState && e.getModifierState('CapsLock') !== auto.checked && (kl === 'capslock')) { auto.checked = !auto.checked; auto.dispatchEvent(new Event('change')); }
   });
-  render();
+  // (2 Dec) A right click on a photograph (or the Menu key on the one in hand) opens the house's menu: everything in it
+  // is what the Library already does by a button or a key, for the photograph under the pointer or for the selection.
+  grid.addEventListener('contextmenu', function (e) {
+    if (!window.WMMenu || (e.shiftKey && e.clientX)) return; if (e.clientX && window.matchMedia && matchMedia('(pointer: coarse)').matches) return;
+    var tl = e.target.closest && e.target.closest('.lib-t'); if (!tl && !e.clientX && cur) tl = grid.querySelector('[data-slug="' + cur + '"]'); if (!tl) return;
+    e.preventDefault(); var slug = tl.getAttribute('data-slug'); if (!sel.has(slug)) select(slug, 'one');
+    var picked = Array.from(sel).map(function (s) { return bySlug[s]; }).filter(Boolean), n = picked.length, one = n === 1 ? picked[0] : null, these = n === 1 ? 'it' : 'these ' + n;
+    var anyPriv = picked.some(function (w) { return w.status !== 'public'; }), anyPub = picked.some(function (w) { return w.status === 'public'; });
+    var items = [];
+    if (one) { items.push({ t: 'Look at it large', k: 'E', run: function () { loupe(one.slug); } }, { t: 'Open its record', k: '↵', href: '/account/works/' + encodeURIComponent(one.slug) }, { t: 'What the house sees', href: '/account/works/' + encodeURIComponent(one.slug) + '/seen' }); if (one.status === 'public') items.push({ t: 'See it as a visitor does', href: '/w/' + encodeURIComponent(one.slug), blank: true }, { t: 'Copy its link', run: function () { window.WMMenu.copy(location.origin + '/w/' + one.slug, function () { toast('The link is copied.'); }); } }); items.push({ sep: true }); }
+    if (anyPriv) items.push({ t: 'Put ' + these + ' on view', run: publish });
+    if (anyPub) items.push({ t: 'Take ' + these + ' off view, into the archive', run: function () { act({ do: 'hide' }); } });
+    items.push({ sep: true }, { t: 'Add ' + these + ' to a series', run: toSeries });
+    items.push({ sep: true }, { t: 'Pick', k: 'P', run: function () { act({ do: 'flag', flag: 'pick' }); } }, { t: 'Reject', k: 'X', run: function () { act({ do: 'flag', flag: 'reject' }); } }, { t: 'Clear the flag', k: 'U', run: function () { act({ do: 'flag', flag: 'none' }); } }, { sep: true });
+    [5, 4, 3, 2, 1].forEach(function (s) { items.push({ t: '★★★★★'.slice(0, s), k: String(s), run: function () { act({ do: 'stars', stars: String(s) }); } }); });
+    items.push({ t: 'No stars', k: '0', run: function () { act({ do: 'stars', stars: '0' }); } }, { sep: true }, { t: 'Select everything shown', k: (/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl ') + 'A', run: all }, { t: 'Select nothing', k: 'Esc', run: none });
+    var p = window.WMMenu.at(e, tl); window.WMMenu.open(p[0], p[1], items, tl);
+  });
+  if (F.sort === 'in' && !batch0) load(); else render(); // (#286) what came in last is its own page of the archive, asked of the house
 })();

@@ -31,6 +31,7 @@ function mountArrivals(app, { db, C, store, studioOnly, incoming, makerOf, takeW
     purpose TEXT NOT NULL DEFAULT 'master', place TEXT, kind TEXT, maker_id INTEGER, result TEXT)`);
   for (const [c, t] of [['purpose', "TEXT NOT NULL DEFAULT 'master'"], ['place', 'TEXT'], ['kind', 'TEXT'], ['artist', 'TEXT'], ['maker_id', 'INTEGER'], ['result', 'TEXT'], ['via', 'TEXT'], ['sha256', 'TEXT'], ['verified', 'INTEGER'], ['import_id', 'INTEGER'], ['replaces', 'TEXT'], ['host', 'TEXT']]) if (!db.prepare("SELECT 1 FROM pragma_table_info('arrivals') WHERE name=?").get(c)) db.exec(`ALTER TABLE arrivals ADD COLUMN ${c} ${t}`);
   db.exec('CREATE INDEX IF NOT EXISTS arrivals_status ON arrivals (status, id)');
+  db.exec('CREATE INDEX IF NOT EXISTS arrivals_import ON arrivals (import_id)'); // (#272) a batch's works, asked by the Library
   fs.mkdirSync(incoming, { recursive: true });
   const direct = !!(store.kind === 's3' && store.multipart);
   const partSize = PART_MB * 1024 * 1024;
@@ -65,6 +66,7 @@ function mountArrivals(app, { db, C, store, studioOnly, incoming, makerOf, takeW
     // The fingerprint taken on the computer (29 Oct): kept with the arrival and checked against the bytes that land.
     const sha = /^[0-9a-f]{64}$/.test(String(req.body.sha256 || '')) ? String(req.body.sha256) : null;
     let imp = +req.body.import_id || null; if (imp) { const I = IM.byId(imp); if (!I || I.by !== who) imp = null; }
+    if (imp && IM.add) IM.add(imp, name, size); // an open import (a send from Lightroom) learns its files as they start
     // Ask before sending: bytes the house already holds are not sent again, at any scale. The answer is recorded as an
     // arrival, so the import that asked counts it.
     if (sha) {

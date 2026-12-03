@@ -223,6 +223,7 @@ function createApp(cfg = {}) {
   const unvaulted = () => new Set(db.prepare('SELECT original_file FROM works WHERE vaulted=0').all().map(r => r.original_file));
   let vaulting = false;
   const vaultState = { lastError: null, lastErrorAt: null, lastOkAt: null, lost: [] }; // told on /healthz `vault`
+  const lostSaid = new Set(); // (#290) a lost original is written to the log once a process, not every thirty seconds
   async function vaultPending() {
     if (vaulting || store.kind !== 's3') return; vaulting = true;
     try {
@@ -235,7 +236,7 @@ function createApp(cfg = {}) {
           // is gone, and the work goes off view for conservation with the finding, never a 500 on its picture.
           const inBucket = await store.size('originals/' + w.original_file).catch(() => null);
           if (inBucket && (!w.bytes || inBucket === w.bytes)) { db.prepare('UPDATE works SET vaulted=1 WHERE id=?').run(w.id); continue; }
-          lost.push(w.slug); console.error('[vault] unvaulted original missing on disk', w.slug);
+          lost.push(w.slug); if (!lostSaid.has(w.slug)) { lostSaid.add(w.slug); console.error('[vault] unvaulted original missing on disk', w.slug, '(said once; /healthz and the digest keep the list)'); }
           if (app.locals.conservation && w.status !== 'restoring') try { app.locals.conservation.offView(w, ['The original is not on disk and never reached the vault; the file must be brought in again.']); } catch (e) { /* told on /healthz */ }
           continue;
         }
@@ -438,7 +439,10 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
     const dest = path.join(originals, slug + ext);
     // A file staged on another disk (e.g. /tmp beside a mounted volume) can't be renamed across; copy it.
     try { fs.renameSync(file, dest); } catch (e) { if (e.code !== 'EXDEV') throw e; fs.copyFileSync(file, dest); fs.unlinkSync(file); }
-    const vaultLater = store.kind === 's3' && !cfg.vaultNow && process.env.VAULT_NOW !== '1'; // VAULT_NOW=1 (a house without a disk): the original is in the bucket before the record is made; // the copy to the bucket follows in the background (vaultPending)
+    // (2 Dec, #290) The vault first, always: the original is in the bucket before the record is made, whatever the host's
+    // settings say. It had been a setting (VAULT_NOW=1, 9 Nov), and three originals that waited on a box without a disk were
+    // lost to a restart. Waiting is now the exception, asked for by name (VAULT_LATER=1, or cfg.vaultLater in a test).
+    const vaultLater = store.kind === 's3' && (cfg.vaultLater || process.env.VAULT_LATER === '1') && !cfg.vaultNow && process.env.VAULT_NOW !== '1'; // VAULT_NOW=1 (a house without a disk): the original is in the bucket before the record is made; // the copy to the bucket follows in the background (vaultPending)
     if (!vaultLater) await store.put('originals/' + path.basename(dest), dest, /\.png$/.test(ext) ? 'image/png' : /\.tiff?$/.test(ext) ? 'image/tiff' : 'image/jpeg');
     db.prepare(`INSERT INTO works (maker_id,slug,title,caption,place,taken_at,camera,lens,width,height,original_file,sha256,source_url,vaulted,vault_on)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(owner.id, slug, title, caption || null, place || null, info.taken_at, info.camera, info.lens, info.width, info.height, path.basename(dest), info.sha256, source_url || null, vaultLater ? 0 : 1, vaultLater ? IN.ME : null);
@@ -499,7 +503,18 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
   app.use((req, res, next) => { if (!req.path.startsWith('/studio')) res.set({ 'X-Robots-Tag': 'noai, noimageai', 'TDM-Reservation': '1', 'TDM-Policy': `${C.base}/terms` }); next(); });
   const AI_BOTS = ['GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'CCBot', 'ClaudeBot', 'anthropic-ai', 'Google-Extended', 'Applebot-Extended', 'PerplexityBot', 'Bytespider', 'Meta-ExternalAgent', 'Amazonbot', 'cohere-ai', 'Diffbot', 'ImagesiftBot', 'Omgilibot'];
   app.get('/robots.txt', (req, res, next) => C.staging ? res.type('text').send('User-agent: *\nDisallow: /\n') : next());
-  app.get('/robots.txt', (req, res) => res.type('text').send(`${AI_BOTS.map(b => `User-agent: ${b}\nDisallow: /`).join('\n\n')}\n\nUser-agent: *\nAllow: /img/*/thumb\nAllow: /img/*/screen\nDisallow: /img/\nDisallow: /w/*/background/\nDisallow: /open/*/take\nDisallow: /read/*.pdf\nDisallow: /w/*/frame\nDisallow: /w/*/d/\nDisallow: /feedback\nDisallow: /easel/\nDisallow: /d/\nDisallow: /k/\nDisallow: /studio\nDisallow: /buy/\nAllow: /\n\nSitemap: ${C.base}/sitemap.xml\n`));
+  // (2 Dec, #288) The crawlers that index for a marketing tool, not for people looking: nothing here is theirs to walk.
+  // On the 2nd of the month the house had answered 84 GB, most of it to crawlers walking every work's side rooms.
+  const SEO_BOTS = ['SemrushBot', 'SemrushBot-BA', 'SemrushBot-SI', 'SiteAuditBot', 'AhrefsBot', 'AhrefsSiteAudit', 'MJ12bot', 'DotBot', 'DataForSeoBot', 'BLEXBot', 'Barkrowler', 'serpstatbot', 'SeekportBot', 'ZoominfoBot', 'PetalBot', 'YandexBot', 'Baiduspider', 'Sogou', 'megaindex', 'linkdexbot', 'rogerbot', 'SEOkicks', 'trendictionbot', 'ImagesiftBot', 'Timpibot', 'AwarioBot', 'Scrapy', 'python-requests'];
+  // A work's side rooms (its life, deed, claim, licence, frame, bench, the ask) are for a person who is at the work;
+  // a search engine is given the work's own page and the halls, once.
+  // One that comes anyway is answered in a line, not a page: it is not a person, and a page costs the house 24 KB each.
+  // A heavy door keeps its own count of the crawlers it turns away (src/heavy.js), so those paths pass through.
+  const SEO_RE = new RegExp('(' + SEO_BOTS.map(b => b.replace(/[-.]/g, '\\$&')).join('|') + ')', 'i');
+  app.use((req, res, next) => { if (req.path === '/robots.txt' || !SEO_RE.test(req.get('user-agent') || '') || (app.locals.heavy && app.locals.heavy.kindOf && app.locals.heavy.kindOf(req.path))) return next(); res.status(403).set({ 'Cache-Control': 'public, max-age=86400', 'X-Robots-Tag': 'noindex' }).type('text').send('This house is not walked by marketing crawlers. See /robots.txt\n'); });
+  const SIDE = ['/w/*/life', '/w/*/deed', '/w/*/claim', '/w/*/object', '/w/*/stood', '/m/*/*/claim', '/license/', '/bench/', '/registry/o/*/dossier.pdf', '/offline', '/api/'];
+  // (the open API stays open to whoever calls it by name: Allow below)
+  app.get('/robots.txt', (req, res) => res.type('text').send(`${AI_BOTS.concat(SEO_BOTS.filter(b => !AI_BOTS.includes(b))).map(b => `User-agent: ${b}\nDisallow: /`).join('\n\n')}\n\nUser-agent: *\nCrawl-delay: 5\nAllow: /api/v1\n${SIDE.map(x => `Disallow: ${x}`).join('\n')}\nAllow: /img/*/thumb\nAllow: /img/*/screen\nDisallow: /img/\nDisallow: /w/*/background/\nDisallow: /open/*/take\nDisallow: /read/*.pdf\nDisallow: /w/*/frame\nDisallow: /w/*/d/\nDisallow: /feedback\nDisallow: /easel/\nDisallow: /d/\nDisallow: /k/\nDisallow: /studio\nDisallow: /buy/\nAllow: /\n\nSitemap: ${C.base}/sitemap.xml\n`));
   // Every public page, so search engines find the collection, each work, its life and the public rooms.
   app.get('/sitemap.xml', (req, res) => {
     const u = p => `<url><loc>${C.base}${p}</loc></url>`;
@@ -1442,9 +1457,12 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./ready').mountReady(app, { db, V, C, ledger, mail, studioOnly, makerOf: req => app.locals.accounts.makerOf(req) }); // ready to hang: the two floors, the review room, the edit wanders
   require('./museums').mountMuseums(app, { db, C, V, studioOnly }); // a museum for everyone (29 Oct): the open door, the limited wall, the halls earned, following
   require('./own').mountOwn(app, { db, V, C, ledger, stripe, buyerOf, makerOf: req => app.locals.accounts.makerOf(req), isStudio, studioOnly, registerWork }); // you already own it: the deed, /own, the open door, the Office one tap, said simply
+  require('./doorsweep').mountDoorSweep(app, { db, ledger, studioOnly }); // (3 Dec) who is here, and the door swept of accounts never proven and never used
   require('./committee').mountCommittee(app, { db, V, C, ledger, mail, studioOnly, isStudio, buyerOf, makerOf: req => app.locals.accounts.makerOf(req) }); // the committees: the Front Door (who hangs) and the Walls (what stays)
   // Titles set in title case, once, for what is already held (the maker's wording kept in title_given).
   if (ROLE.chores) try { const n = require('./titles').retitle(db); if (n) console.log('[titles] set in title case:', n); } catch (e) { console.error('[titles]', e.message); }
+  // (2 Dec, #301) What the house sees: plain words for each photograph, for finding only (src/seen.js).
+  require('./seen').mountSeen(app, { db, V, isStudio, makerOf: req => app.locals.accounts.makerOf(req), imageOf: w => app.locals.imageOf(w), fetchImpl: cfg.fetchImpl });
   // Look closer: a guide written by AI on every photograph, which the maker can correct, approve or hide.
   require('./closer').mountCloser(app, { db, C, studioOnly, isStudio, makerOf: app.locals.accounts.makerOf, ledger, V,
     imageOf: async w => fs.promises.readFile(await images.derivativeOf(() => originalPath(w), cache, w.slug, 'screen')) });
@@ -1455,6 +1473,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./loans').mountLoans(app, { db, V, C, store, isStudio, ledger, makerOf: app.locals.accounts.makerOf }); // the loan desk between museums (3 Nov)
   require('./speech').mountSpeech(app, { db, C, store, closerOf: w => app.locals.closerOf(w) });
   require('./notify').mountNotify(app, { db, C, ledger, V, mk, makerOf: req => app.locals.accounts.makerOf(req), buyerOf });
+  require('./stands').mountStands(app, { db, V }); // where it stands (#254): a maker is told where her work is, and once when a picture enters the open Wander
   // Signing in with a passkey: the collection follows the collector to every device.
   const auth = require('./auth').mountAuth(app, { db, C, buyerOf, setBuyer, ledger, V, makerOf: app.locals.accounts.makerOf, setMaker: app.locals.accounts.setMaker });
   // Signing in by email: a six-digit code or the link in the message; the same email opens a maker's room.
@@ -1950,13 +1969,17 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     if (!w || w.status !== 'held') return res.sendStatus(404);
     const rules = R.parse(w.rules);
     let u = priced(q.use.get(maker.id, String(req.query.use || 'commercial')), w);
-    if (!u || !offered(rules, u.key, w)) { const on = q.uses.all(maker.id).filter(x => offered(rules, x.key, w)); u = (on.find(x => x.key !== 'social') || on[0] || null) && priced(on.find(x => x.key !== 'social') || on[0], w); } // the first use on offer
+    // (2 Dec, #294) The agreement can be read for any use the license page shows (`listed`), not only one that can be
+    // paid for this minute (`offered`): a use the maker must be asked about (a sitter's word, a master short of the
+    // size) still has its words, and a person reads them before asking. Until now those answered 404 and the page's
+    // "Read the agreement" opened on nothing.
+    if (!u || !listed(rules, u.key, w)) { const on = q.uses.all(maker.id).filter(x => listed(rules, x.key, w)); u = (on.find(x => x.key !== 'social') || on[0] || null) && priced(on.find(x => x.key !== 'social') || on[0], w); } // the first use shown
     if (!u) return res.sendStatus(404);
     const t = K.terms({ use: u, add: [].concat(req.query.add || []), extras: [].concat(req.query.x || []), never: rules.never, base: u.price_cents, transfer: rules.transfer || null, ...askedOf(req.query) });
     if (u.price_cents === 0 && t.price === 0 && !t.ask) t.credit = true; // (#184) a use the maker asks only credit for
     // (#183) The one statement for these answers, for the license page to show before anything is pressed (src/holds.js).
     if (req.query.holds) return res.send(require('./holds').block({ use: u, t, maker: maker.name, edition: !!w.edition_size, will: true }));
-    const sections = contractFor(w, maker, u, t, { price: t.price != null && !t.ask ? V.money(t.price) : null });
+    const sections = contractFor(w, maker, u, t, { price: t.price != null && !t.ask && offered(rules, u.key, w) ? V.money(t.price) : null }); // no price is written into a use that must be asked for
     res.send(req.query.frag ? V.contractBody(sections) : V.contractPage({ sections, w, maker, u, t, preview: true }));
   });
   app.get('/c/:ref/contract', (req, res) => {
@@ -2393,6 +2416,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   app.locals.opening = require('./opening').mountOpening(app, { db, C, V, mail, buyerOf, isStudio });
   require('./stand').mountStand(app, { db, V, C, ledger, originalPath, makerOf: req => app.locals.accounts.makerOf(req) }); // the stand (31 Oct): sell on the spot
   require('./deliveries').mountDeliveries(app, { db, C, V, I: require('./icons'), mail, ledger, grant, nextRef, mk, q, makerOf: req => app.locals.accounts.makerOf(req), isStudio, originalPath, images, cache, marked, fileName, buyerOf, setBuyer });
+  require('./makerseries').mountMakerSeries(app, { db, V, I: require('./icons'), makerOf: req => app.locals.accounts.makerOf(req), isStudio }); // (3 Dec) a maker's series: works in chapters, in an order; the maker's alone
   require('./sitters').mountSitters(app, { db, C, V, mail, ledger, grant, nextRef, q, makerOf: req => app.locals.accounts.makerOf(req), isStudio, buyerOf, setBuyer }); // the sitter: pictures of you, by your own word
   app.locals.clients = require('./clients').mountClients(app, { db, C, V, ledger, grant, nextRef, mk, q, images, originalPath, cache, studioOnly, isStudio, stripe });
   app.get('/studio/fixity', studioOnly, (req, res) => res.send(S.fixity({ sum: app.locals.archive.summary(), failing: db.prepare("SELECT w.slug, w.title, w.accession, f.checked_at, f.note FROM works w JOIN fixity f ON f.id=(SELECT MAX(id) FROM fixity WHERE work_id=w.id) WHERE f.ok=0").all(), ok: req.query.ok || null })));
@@ -2410,8 +2434,10 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./guests').mountGuests(app, { db, C, V, mail, buyerOf, ledger }); // the guests of the house (26 Oct): a private gallery opened to the people its owner names
   require('./looking').mountLooking(app, { db, C, buyerOf, mail, fetchImpl: cfg.fetchImpl });
   require('./walk').mountWalk(app, { db, V, SERIES: require('./series') });
+  require('./grid').mountGrid(app, { db, V }); // (#248) a page is a header and a grid: a maker's, a museum's, an artist's
   require('./frame').mountFrame(app, { db, C, V, stripe, buyerOf, ledger, pocket: app.locals.pocket, nextRef, grant, SERIES: require('./series'), collectUse: w => { if (!w) return null; const m = mk(w); const u = q.uses.all(m.id).find(x => x.key === 'social'); return u && u.price_cents > 0 && offered(R.parse(w.rules), 'social', w) ? u : null; } });
   require('./hangs').mountHangs(app, { db, C, V, stripe, buyerOf, setBuyer, ledger, pocket: app.locals.pocket, mk, isStudio, houseMaker: () => db.prepare('SELECT * FROM makers WHERE id=?').get(maker.id) });
+  require('./folders').mountFolders(app, { db, V, buyerOf }); // (#250) folders: a name for some of what a person saved, theirs alone
   require('./tours').mountTours(app, { db, C, V, store, buyerOf, ledger, isStudio });
   require('./notebook').mountNotebook(app, { db, C, V, store, buyerOf, makerOf: req => app.locals.accounts.makerOf(req), isStudio, ledger }); // notes, voice, and Kept: /yours/kept, /account/held // a guide's voice on a wall: /tour/:slug, /guides
   require('./shows').mountShows(app, { db, V, isStudio, ledger }); // the show: a curator's choice from an artist's whole catalogue (5 Nov)
@@ -2811,7 +2837,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const rooms = db.prepare('SELECT c.*, EXISTS(SELECT 1 FROM collection_works cw WHERE cw.collection_id=c.id AND cw.work_id=?) AS has FROM collections c ORDER BY sort, id').all(w.id);
     const views = db.prepare("SELECT host, kind, SUM(count) n, MIN(day) first, MAX(day) last FROM views WHERE work_id=? GROUP BY host, kind ORDER BY n DESC").all(w.id);
     const studio = !req.path.startsWith('/account');
-    res.send(S.workTerms({ editionsBlock: app.locals.editionsBlock ? app.locals.editionsBlock(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}`) : '', objectBlock: (app.locals.darkroom ? app.locals.darkroom.door(w) : '') + OB.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/object`) + (app.locals.art ? app.locals.art.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/art`) : '') + (app.locals.clearance ? app.locals.clearance.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/clearance`) : '') + (app.locals.sitters ? app.locals.sitters.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/sitter`) : '') + (app.locals.companies ? app.locals.companies.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/company`) : '') + (app.locals.onview ? app.locals.onview.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/onview`, req.query.ov) : ''), zoneBlock: zone.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/zone`) + (app.locals.wall ? app.locals.wall.block(w, `/studio/works/${encodeURIComponent(w.slug)}/wall`, { studio }) : ''), makerName: mk(w).name, reply: w.status === 'held' && !studio ? `${C.base}/license/${w.slug}` : null, rooms, views, w, rules: R.parse(w.rules), uses: q.uses.all(mk(w).id), NEVER: R.NEVER, seen, lic, seals, notice: req.query.ok, base: deskBase(req), studio }));
+    res.send(S.workTerms({ editionsBlock: app.locals.editionsBlock ? app.locals.editionsBlock(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}`) : '', objectBlock: (app.locals.darkroom ? app.locals.darkroom.door(w) : '') + OB.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/object`) + (app.locals.art ? app.locals.art.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/art`) : '') + (app.locals.clearance ? app.locals.clearance.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/clearance`) : '') + (app.locals.sitters ? app.locals.sitters.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/sitter`) : '') + (app.locals.companies ? app.locals.companies.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/company`) : '') + (app.locals.onview ? app.locals.onview.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/onview`, req.query.ov) : ''), zoneBlock: zone.block(w, `${deskBase(req)}/${encodeURIComponent(w.slug)}/zone`) + (app.locals.wall && (studio || !(app.locals.stands && app.locals.stands.of(w, mk(w)))) ? app.locals.wall.block(w, `/studio/works/${encodeURIComponent(w.slug)}/wall`, { studio }) : ''), standBlock: !studio && app.locals.stands ? app.locals.stands.block(w, mk(w)) : '', makerName: mk(w).name, reply: w.status === 'held' && !studio ? `${C.base}/license/${w.slug}` : null, rooms, views, w, rules: R.parse(w.rules), uses: q.uses.all(mk(w).id), NEVER: R.NEVER, seen, lic, seals, notice: req.query.ok, base: deskBase(req), studio }));
   }
   app.get('/studio/works/:slug', studioOnly, (req, res) => { const w = q.work.get(req.params.slug); if (!w) return res.sendStatus(404); workDesk(req, res, w); });
   app.get('/account/works/:slug', (req, res) => { const w = q.work.get(req.params.slug); if (!w) return res.sendStatus(404); if (!mayEdit(req, w)) return res.redirect('/signin?next=' + encodeURIComponent(req.originalUrl)); workDesk(req, res, w); });

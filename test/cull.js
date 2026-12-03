@@ -22,6 +22,8 @@ const { createApp } = require('../src/app');
   // right, without the word: refused; with it: on view, on the register
   let a = await sayTo({ slug: slugs[0], to: 'show' }); assert.equal(a.ok, false); assert.equal(a.msg, 'attest');
   a = await sayTo({ slug: slugs[0], to: 'show', attest: '1' }); assert.ok(a.ok && a.status === 'public');
+  assert.deepEqual(a.counts, { undecided: 3, private: 3, public: 1, all: 4 }, 'the answer carries the sets as they now stand (#253)');
+  assert.ok(t.includes(`data-page="/m/${house.handle}"`) && t.includes('data-cll-n="public"') && t.includes('>See your page</a>'), 'the room knows the way to her page (#253)');
   assert.equal(db.prepare('SELECT status FROM works WHERE slug=?').get(slugs[0]).status, 'held');
   assert.ok(db.prepare("SELECT 1 FROM ledger WHERE type='work.published' AND subject=?").get(slugs[0]), 'told on the register');
   // left on a hidden work: stays hidden, and is decided

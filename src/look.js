@@ -56,7 +56,8 @@ ${cents.length ? `<h2 class="met-h" id="centuries">By century</h2>${cents.map(([
   // "you need to be able to find books, artist profiles, all sorts of things"). One search that finds everything;
   // the ways in (by artist, place, time, medium, museum; on view, just arrived, the public domain, living makers,
   // longest stood before); then walls chosen for discovery, each a row of large tiles on the dark, every tile a
-  // record and a way into Wander at that work in that set. Nothing ranked by engagement, no infinite grid, no tags.
+  // record and a way into Wander at that work in that set. Nothing ranked by engagement, no tags. (28 Nov, #249: an
+  // endless grid now stands under the rows; see gridBuild below.)
   const esc2 = esc; const img = (slug, size = 'screen') => `/img/${encodeURIComponent(slug)}/${size}`;
   const all = (sql, ...a) => { try { return db.prepare(sql).all(...a); } catch (e) { return []; } };
   const dates = a => (a.born && a.died ? `${a.born}–${a.died}` : a.died ? `d. ${a.died}` : a.born ? `b. ${a.born}` : '');
@@ -101,7 +102,7 @@ ${cents.length ? `<h2 class="met-h" id="centuries">By century</h2>${cents.map(([
       if (buckets.length) rows.push({ k: 'time', id: 'time', title: 'In time', tiles: buckets.map(x => ({ href: x.cen ? `/wander?in=century:${x.y}` : `/wander?in=decade:${x.y}`, img: img(x.cover), title: x.cen ? cname(x.y) : `The ${x.y}s`, line: `${x.n} work${x.n === 1 ? '' : 's'}` })) }); }
     if ((ix.kinds || []).length >= 2) rows.push({ k: 'mediums', id: 'mediums', title: 'Mediums', tiles: ix.kinds.slice(0, 12).map(k => ({ href: k.href, img: k.img ? k.img.replace('/thumb', '/screen') : null, title: k.name, line: `${k.n} work${k.n === 1 ? '' : 's'}` })) });
     if ((ix.places || []).length) rows.push({ k: 'places', id: 'places', title: 'Places', tiles: ix.places.slice(0, 16).map(p => ({ href: `/wander?in=place:${encodeURIComponent(p.name)}`, img: img(p.cover), title: p.name, line: `${p.n} work${p.n === 1 ? '' : 's'}` })) });
-    const museums = (ix.museums || []).filter(x => !x.known && !/the public domain/i.test(x.name)); if (museums.length) rows.push({ k: 'museums', id: 'museums', title: 'Museums', href: '/museums', tiles: museums.slice(0, 12).map(x => ({ href: x.href, img: x.img ? x.img.replace('/thumb', '/screen') : null, title: x.name, line: `${x.n.toLocaleString('en-US')} works` })) });
+    const museums = (ix.museums || []).filter(x => !x.known && !/the public domain/i.test(x.name)); if (museums.length) rows.push({ k: 'museums', id: 'museums', title: 'Museums', href: '/museums', tiles: museums.slice(0, 12).map(x => ({ href: x.stroll || x.href, img: x.img ? x.img.replace('/thumb', '/screen') : null, title: x.name, line: `${x.n.toLocaleString('en-US')} works` })) });
     // The shelf, the turntable, the bill.
     const books = all("SELECT t.slug, t.title, t.author, t.kind, w.slug AS cover FROM texts t LEFT JOIN works w ON w.id=t.cover_work_id WHERE t.status='held' AND t.public=1 AND (t.body IS NOT NULL OR t.plates IS NOT NULL) ORDER BY t.edition='jewel' DESC, t.id LIMIT 14"); // the editions of the house, then the canon as it was shelved; never the newest feed first
     if (books.length) rows.push({ k: 'books', id: 'books', title: 'The Library', href: '/library', tiles: books.map(t => ({ href: `/read/${t.slug}`, img: t.cover ? img(t.cover) : null, html: t.cover ? null : R.cloth(t), title: tidy(t.title), line: byName(t.author) || 'A book', book: true })) });
@@ -110,13 +111,72 @@ ${cents.length ? `<h2 class="met-h" id="centuries">By century</h2>${cents.map(([
     if (recs.length && !quiet) rows.push({ k: 'records', id: 'records', title: 'The Listening Room', href: '/listening', tiles: recs.map(r => ({ href: `/listening/${r.slug}`, img: r.cover_slug ? img(r.cover_slug) : r.cover_url || `/listening/${encodeURIComponent(r.slug)}/label.svg`, title: tidy(r.title), line: `${r.performer || r.composer || ''}${r.year ? ' · ' + r.year : ''}`, disc: true })) });
     const films = all("SELECT slug, title, filmmaker, poster_slug, poster_url FROM films WHERE status='showing' ORDER BY id DESC LIMIT 8");
     if (films.length && !quiet) rows.push({ k: 'films', id: 'films', title: 'The Screening Room', href: '/screening', tiles: films.map(f => ({ href: `/screening/${f.slug}`, img: f.poster_slug ? img(f.poster_slug) : f.poster_url, title: tidy(f.title), line: f.filmmaker || '' })) });
+    // (28 Nov, Will: a newcomer must reach the museums and the masters at once) the artists and the museums stand right under the collections.
+    { const first = ['collections', 'artists', 'museums']; rows.sort((x, y) => (first.indexOf(x.k) < 0 ? 9 : first.indexOf(x.k)) - (first.indexOf(y.k) < 0 ? 9 : first.indexOf(y.k))); }
     const WAYS = [['/art', 'By artist', !!(art && art.n)], ['#places', 'By place', (ix.places || []).length > 0], ['#time', 'In time', rows.some(r => r.k === 'time')], ['#mediums', 'By medium', rows.some(r => r.k === 'mediums')], ['#museums', 'By museum', rows.some(r => r.k === 'museums')], ['/collectors', 'On view', rows.some(r => r.k === 'onview')], ['/wander?in=arrived', 'Just arrived', rows.some(r => r.k === 'arrived')], ['/wander?in=open', 'The public domain', !!db.prepare(`SELECT 1 FROM works w WHERE ${SAFE} AND w.open IN ('pd','cc0','cc-by','cc-by-sa') LIMIT 1`).get()], ['/pieces', 'The pieces', !!(app.locals.openPrints && app.locals.openPrints.PIECE && db.prepare(`SELECT 1 FROM works w WHERE ${SAFE} AND w.open IN ('pd','cc0','cc-by','cc-by-sa') AND MAX(w.width, w.height) >= ? LIMIT 1`).get(app.locals.openPrints.PIECE.long_in * +(process.env.OPEN_PRINT_PPI || 150)))], ['/wander?in=living', 'Living makers', true], ['/wander?in=stood', 'Longest stood before', rows.some(r => r.k === 'stood')], ['/library', 'Books', books.length > 0], ['/listening', 'Records', recs.length > 0 && !quiet]].filter(x => x[2]);
     const head = `<header class="dsc-h"><p class="k">Discover</p><h1>What would you like to see?</h1>
 <form class="dsc-s" action="/find" method="get" data-find-form><span class="dsc-ic">${require('./icons').find || ''}</span><input type="search" name="q" placeholder="A work, an artist, a book, a place, a year, a word" aria-label="Find anything in the house" autocomplete="off" enterkeyhint="search" data-dsc-q><button class="buy-btn">Find</button></form>
 <nav class="dsc-ways" aria-label="Ways in">${WAYS.map(([h, t]) => `<a href="${esc2(h)}">${esc2(t)}</a>`).join('')}</nav></header>`;
-    return `<div class="dsc">${head}<div class="rws rws-dsc" data-rws>${rows.map(r => `<section class="rw" id="${esc2(r.id)}" data-rw><header class="rw-h"><h2>${esc2(r.title)}</h2>${r.href ? `<a href="${esc2(r.href)}">All</a>` : ''}</header><div class="rw-s" data-rw-s>${r.tiles.map(R.tile).join('')}</div></section>`).join('')}</div><script src="/static/rows.js?v=${esc2(V.VER)}" defer></script><script>(function(){var i=document.querySelector('[data-dsc-q]');if(!i)return;i.addEventListener('focus',function(){if(window.WMFind){WMFind.open({mode:'page',q:i.value});i.blur();}});})();</script></div>`;
+    return `<div class="dsc">${head}<div class="rws rws-dsc" data-rws>${rows.map(r => `<section class="rw" id="${esc2(r.id)}" data-rw><header class="rw-h"><h2>${esc2(r.title)}</h2>${r.href ? `<a href="${esc2(r.href)}">All</a>` : ''}</header><div class="rw-s" data-rw-s>${r.tiles.map(R.tile).join('')}</div></section>`).join('')}</div><!--sqg--><script src="/static/rows.js?v=${esc2(V.VER)}" defer></script><script>(function(){var i=document.querySelector('[data-dsc-q]');if(!i)return;i.addEventListener('focus',function(){if(window.WMFind){WMFind.open({mode:'page',q:i.value});i.blur();}});})();</script></div>`;
   }
   const byName = a => { const x = String(a || '').trim(); const m = x.match(/^([^,]+),\s*([^,(]+)(.*)$/); return m ? `${m[2].trim()} ${m[1].trim()}` : x; };
+  // The grid (Will, 28 Nov, #249: "search on top, things to thumb through below, tap in, swipe on"). Under the rows,
+  // an endless grid of squares, three across on a phone: the living makers' edit with the museums' and the public
+  // domain's works set among it by the open Wander's own share (WANDER_PAST_SHARE). Nothing is asked of the
+  // collection for it: the order is laid from the two pools the open Wander already has built ahead (`wander-pool`,
+  // `wander-past`: the edit, the hall rule, the wall standard, nothing mature), as a list of ids kept by `shared`
+  // (`discover-grid`, ten minutes; the worker's in a split house). A page is GRID_PAGE ids of that list and one
+  // statement, by id: slug and title, and only what is still held, for everyone, not kept back and not taken off
+  // the walls since the list was laid. A list has a name (`v`); a visitor's scroll stays in the list it began in
+  // while this process remembers it (the last four), and the page's script drops any square it already shows.
+  // Nothing is counted on a square, and nothing about the visitor shapes the order.
+  const GRID_PAGE = 24, GRID_MS = 600e3, GRIDS = new Map();
+  const gradeOf = r => (r.curated ? 4 : r.stars >= 4 ? 3 : r.stars >= 3 ? 1.5 : 1) * (0.5 + Math.random()); // Wander's own weights: the best first, with a little chance in it
+  function gridBuild() {
+    const S = app.locals.shared; const share = Number(app.locals.wanderPastShare) || 0;
+    let live = [], past = [];
+    try { live = S.get('wander-pool') || []; } catch (e) { live = []; }
+    if (share) try { past = S.get('wander-past') || []; } catch (e) { past = []; }
+    const laid = rows => rows.map(r => ({ id: Number(r.id), k: gradeOf(r) })).sort((x, y) => y.k - x.k).map(x => x.id);
+    const L = laid(live), P = laid(past), ids = [], had = new Set();
+    const put = id => { if (id != null && !had.has(id)) { had.add(id); ids.push(id); } };
+    // A page at a time, as Wander lays a page: the past's share of it, set evenly through it; where one side has run
+    // out, the other carries on.
+    const k = Math.round(GRID_PAGE * share), at = new Set(Array.from({ length: k }, (_, j) => Math.floor((j + 1) * GRID_PAGE / (k + 1))));
+    while (L.length || P.length) for (let i = 0; i < GRID_PAGE && (L.length || P.length); i++) put((at.has(i) || !L.length) && P.length ? P.shift() : L.shift());
+    return { v: Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), ids };
+  }
+  if (app.locals.shared) app.locals.shared.register('discover-grid', { ms: GRID_MS, build: gridBuild });
+  // The list asked for by name if this process still has it, else the one now standing.
+  function gridOf(v) {
+    if (v && GRIDS.has(v)) return GRIDS.get(v);
+    const g = app.locals.shared.get('discover-grid');
+    if (!GRIDS.has(g.v)) { GRIDS.set(g.v, g); if (GRIDS.size > 4) GRIDS.delete(GRIDS.keys().next().value); }
+    return g;
+  }
+  const square = w => `<a class="sqg-t" href="/wander?at=${encodeURIComponent(w.slug)}&amp;all=1" data-s="${esc(w.slug)}"><img src="/img/${encodeURIComponent(w.slug)}/thumb" alt="${esc(tidy(w.title) || 'Untitled')}" width="300" height="300" loading="lazy" decoding="async" draggable="false"></a>`;
+  // One page: { v, p, next, html }. Past the end of a list that has been laid again since, the new one from its top.
+  function gridPage(v, p) {
+    let g = gridOf(v);
+    if (p * GRID_PAGE >= g.ids.length && p > 0) { const now = gridOf(''); if (now.v !== g.v) { g = now; p = 0; } }
+    const ids = g.ids.slice(p * GRID_PAGE, (p + 1) * GRID_PAGE);
+    if (!ids.length) return { v: g.v, p, next: null, html: '' };
+    const a = ids.concat(Array(GRID_PAGE - ids.length).fill(-1));
+    const rows = db.prepare("SELECT w.id, w.slug, w.title FROM works w WHERE w.id IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) AND w.status='held' AND COALESCE(w.zone,'all')='all' AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.wall,'')<>'off' LIMIT 24").all(...a);
+    const by = new Map(rows.map(w => [Number(w.id), w]));
+    return { v: g.v, p, next: (p + 1) * GRID_PAGE < g.ids.length ? p + 1 : null, html: ids.map(i => by.get(i)).filter(Boolean).map(square).join('') };
+  }
+  // The grid as Discover carries it: the first page in the page itself, the rest asked for as one scrolls (public/grid.js).
+  function gridSection() {
+    if (!app.locals.shared) return '';
+    const g = gridPage('', 0); if (!g.html) return '';
+    return `<section class="sqg-w" id="walls" aria-labelledby="sqg-h" data-sqg data-v="${esc(g.v)}" data-next="${g.next == null ? '' : g.next}"><h2 class="sqg-h" id="sqg-h">On the walls</h2><a class="skip" href="#sqg-end">Past the pictures</a><div class="sqg" data-sqg-g>${g.html}</div><p class="sqg-more" data-sqg-more><a href="/wander" data-sqg-on>Wander</a><button type="button" data-sqg-again hidden>More</button></p><span id="sqg-end" tabindex="-1"></span><script src="/static/grid.js?v=${esc(V.VER)}" defer></script></section>`;
+  }
+  app.get('/look/grid', (req, res) => {
+    const p = Math.max(0, Math.min(100000, parseInt(req.query.p, 10) || 0));
+    let out; try { out = gridPage(String(req.query.v || '').slice(0, 24), p); } catch (e) { console.error('[grid]', e.message.split('\n')[0]); out = { v: '', p, next: null, html: '' }; }
+    res.set('Cache-Control', 'private, max-age=60'); res.json(out);
+  });
   if (app.locals.shared) app.locals.shared.register('discover', { ms: 300e3, build: () => ({ body: discover({ query: {}, cookies: {}, headers: {} }) }) });
   app.get('/look', (req, res) => {
     const q = String(req.query.q || '').trim(); if (q) return res.redirect(302, `/find?q=${encodeURIComponent(q)}`);
@@ -127,7 +187,8 @@ ${cents.length ? `<h2 class="met-h" id="centuries">By century</h2>${cents.map(([
     // The rows are the same for everyone; kept five minutes (9 Nov: two seconds to build, once a minute and for every signed-in visit).
     const KEEP = process.env.NODE_ENV === 'test' ? 0 : 300e3;
     bcache = { body: app.locals.shared ? app.locals.shared.get('discover').body : discover(req) }; // (9 Nov) built ahead by the worker in a split house
-    const html = V.layout({ title: 'Discover · Watermark', path: '/look', desc: 'Find anything in the house: works, artists, books, records, places, museums, movements, years.', body: bcache.body });
+    let grid = ''; try { grid = gridSection(); } catch (e) { console.error('[grid]', e.message.split('\n')[0]); } // (#249) the rows never wait on the grid
+    const html = V.layout({ title: 'Discover · Watermark', path: '/look', desc: 'Find anything in the house: works, artists, books, records, places, museums, movements, years.', body: bcache.body.replace('<!--sqg-->', () => grid) });
     if (stranger) dcache = { at: Date.now(), ixAt, html };
     res.send(html);
   });

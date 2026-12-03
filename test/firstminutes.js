@@ -55,5 +55,12 @@ const { createApp } = require('../src/app');
   html = await page(roland, '/account/upload'); assert.ok(/id="aFolder" webkitdirectory/.test(html) && !/a folder&rsquo;s worth/.test(html) && /was left out: it is a raw file\. Export it from your edit as a full-size JPEG or TIFF/.test(html) && /Under 12 MP: held/.test(html), 'the vault’s page');
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => /aFiles/.test(s)); assert.equal(inline.length, 1); new Function('return async function(){' + inline[0] + '}'); // and its script parses
 
+  // (#253) When the upload ends: what happened, what a visitor sees, the next thing, a sentence each, and one button, to the cull.
+  for (const k of ['happened', 'visitor', 'next']) assert.equal(html.split(`data-told="${k}"`).length - 1, 1, `the vault says ${k} once`);
+  const doneBlock = html.slice(html.indexOf('id="aDone"'), html.indexOf('</div>', html.indexOf('id="aDone"')));
+  assert.equal(doneBlock.split('class="buy-btn"').length - 1, 1, 'one next thing'); assert.ok(/<a class="buy-btn" id="aNext" href="\/account\/cull">Choose what to show<\/a>/.test(doneBlock) && /data-onview="\d+"/.test(doneBlock), 'and it leads to putting work on view');
+  // (#253) A stranger's You: the press that leads to /join is named for what it does.
+  html = await page({}, '/yours'); assert.ok(/<a href="\/join"><b>Open your studio<\/b>/.test(html) && !/Make things\?/.test(html), 'You names the studio’s door');
+
   srv.close(); console.log('firstminutes: ok'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

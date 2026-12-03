@@ -1,7 +1,7 @@
 // The stroll (Will, 17 Oct: seeing photographs has to be as easy as Instagram, and as hard to put down, but the
 // photographs have to be the most beautiful in the world). Watermark on a phone as a full-screen vertical scroll:
 // one photograph fills the screen on the dark wall; a swipe brings the next; it never repeats what you have seen;
-// the best work comes first and what you stand before shapes what comes next. Double-tap zooms in; the hat is on the rail. A rail
+// the best work comes first and what you stand before shapes what comes next. A double-tap is the Hat, as on the rail; a pinch opens Study (#248). A rail
 // of acts on the right; a plate at the foot; a search up top to stroll through one place or one maker.
 const { esc } = require('./views');
 
@@ -34,11 +34,66 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
     if (sliced) { let total = 0; try { total = Number(db.prepare(`SELECT COUNT(*) n FROM works w JOIN makers m ON m.id=w.maker_id WHERE ${where}`).get(...params).n); } catch (e) { total = 0; } const K = Math.ceil(total / POOL_MAX); if (K > 1) slice = ` AND (w.id % ${K}) = ${Math.floor(Math.random() * K)}`; }
     return db.prepare(`SELECT w.id, w.slug, w.curated, w.stars FROM works w JOIN makers m ON m.id=w.maker_id WHERE ${where}${slice}${sliced ? '' : ' ORDER BY w.curated DESC, w.stars DESC, w.id DESC'} LIMIT ${POOL_MAX}`).all(...params);
   }
-  const openWhere = zoneOpen => "w.status='held'" + (zoneOpen ? '' : " AND COALESCE(w.zone,'all')='all'") + (app.locals.editSql ? app.locals.editSql('w') : '');
-  if (app.locals.shared) for (const zoneOpen of [false, true]) app.locals.shared.register(`wander-pool${zoneOpen ? '-open' : ''}`, { ms: POOL_MS || 120e3, build: () => poolRows(openWhere(zoneOpen), [], true) });
+  // (28 Nov) A work its maker keeps back is never in the open pools (the grid built from them showed a page one short).
+  const openWhere = zoneOpen => "w.status='held' AND COALESCE(w.keep_back,0)=0" + (zoneOpen ? '' : " AND COALESCE(w.zone,'all')='all'") + (app.locals.editSql ? app.locals.editSql('w') : '');
+  // (28 Nov, #238; Will: the open Wander honours the makers of the past as well as the living, "get people interested
+  // in Monet and Leonardo and Vincent van Gogh") The past among the living: WANDER_PAST_SHARE of the open Wander's
+  // pictures (a draft, one in three; '1/3' or 0.33; 0 is the open Wander as it was) are works held by the museums
+  // and the public domain (makers.kind 'institution'), graded or not, that pass the hall rule and the wall standard.
+  // The living's pool is the edit without them, so the share is the share. The past's pool is built ahead beside it,
+  // by the worker: PAST_RUNS short runs of neighbours, each begun at a place chosen afresh in one museum's wall (a
+  // museum is chosen by the length of its wall), read in the order of works_maker_id and never further than PAST_FAR
+  // rows on, so no statement walks a museum and the whole comes round. Works with an artist's name are kept alone
+  // when there are enough of them (a visitor's memory of 300, or a pool if smaller).
+  const PAST = (() => { const v = String(process.env.WANDER_PAST_SHARE == null ? '1/3' : process.env.WANDER_PAST_SHARE).trim(); const m = /^(\d+)\s*\/\s*(\d+)$/.exec(v); const x = m ? (+m[2] ? +m[1] / +m[2] : 0) : Number(v); return Number.isFinite(x) ? Math.max(0, Math.min(0.9, x)) : 1 / 3; })();
+  const PAST_RUNS = 32, PAST_FAR = 20, PAST_ENOUGH = Math.min(300, POOL_MAX);
+  app.locals.wanderPastShare = PAST; // (#249) Discover's grid sets the past among the living by the same share
+  const LIVING = PAST ? " AND COALESCE(m.kind,'')<>'institution'" : '';
+  function pastRows(zoneOpen) {
+    if (!PAST) return [];
+    const each = Math.max(1, Math.floor(POOL_MAX / PAST_RUNS)); const walls = [];
+    for (const m of db.prepare("SELECT id FROM makers WHERE kind='institution' ORDER BY id LIMIT 200").all()) {
+      const lo = db.prepare('SELECT id FROM works WHERE maker_id=? ORDER BY id LIMIT 1').get(m.id), hi = lo && db.prepare('SELECT id FROM works WHERE maker_id=? ORDER BY id DESC LIMIT 1').get(m.id);
+      if (lo && hi) walls.push({ id: Number(m.id), lo: Number(lo.id), n: Number(hi.id) - Number(lo.id) + 1 });
+    }
+    const all = walls.reduce((a, x) => a + x.n, 0); if (!all) return [];
+    const run = db.prepare(`SELECT w.id, w.slug, w.curated, w.stars, w.artist_id FROM works w WHERE w.maker_id=? AND w.id >= ? AND w.id < ? AND w.status='held' AND COALESCE(w.keep_back,0)=0${zoneOpen ? '' : " AND COALESCE(w.zone,'all')='all'"}${app.locals.museums ? app.locals.museums.hallSql('w') : require('./wall').sql('w')} ORDER BY w.id LIMIT ${each}`);
+    const got = new Map();
+    for (let i = 0; i < PAST_RUNS; i++) { let r = Math.random() * all, m = walls[0]; for (const x of walls) { if (r < x.n) { m = x; break; } r -= x.n; } const from = m.lo + Math.floor(Math.random() * m.n); for (const w of run.all(m.id, from, from + each * PAST_FAR)) got.set(Number(w.id), w); }
+    const rows = [...got.values()], named = rows.filter(w => w.artist_id != null);
+    return (named.length >= PAST_ENOUGH ? named : rows).map(w => ({ id: w.id, slug: w.slug, curated: w.curated, stars: w.stars }));
+  }
+  if (app.locals.shared) for (const zoneOpen of [false, true]) {
+    app.locals.shared.register(`wander-pool${zoneOpen ? '-open' : ''}`, { ms: POOL_MS || 120e3, build: () => poolRows(openWhere(zoneOpen) + LIVING, [], true) });
+    app.locals.shared.register(`wander-past${zoneOpen ? '-open' : ''}`, { ms: POOL_MS || 120e3, build: () => pastRows(zoneOpen) });
+  }
+  // (28 Nov, #238) A museum's wander comes round the whole of what it holds. A maker's pool was their POOL_MAX best by
+  // grade, then newest: a museum of 60,000 ungraded works only ever showed its newest 4,000. For an institution with
+  // more held than one pool, the pool is WINDOWS runs of neighbours begun at places chosen afresh each time it is
+  // remade (every two minutes), each read in the order of works_maker_id (maker_id, id): POOL_MAX rows at most, a few
+  // hundred a statement, and never a walk of the museum. Whether it is that large (one bounded step down
+  // works_maker_best) and where its wall begins and ends are kept ten minutes. Anyone else's pool is as it was.
+  const WINDOWS = 8, SPAN = new Map(), SPAN_MS = process.env.NODE_ENV === 'test' ? 0 : 600e3;
+  async function wallSpan(makerId) {
+    const hit = SPAN.get(makerId); if (hit && Date.now() - hit.at < SPAN_MS) return hit.v;
+    let v = null;
+    try {
+      const past = await adb.get(`SELECT w.id FROM works w WHERE w.maker_id=? AND w.status='held' ORDER BY w.curated, w.stars, w.id LIMIT 1 OFFSET ${POOL_MAX}`, makerId);
+      if (past) { const [lo, hi] = await Promise.all([adb.get('SELECT w.id FROM works w WHERE w.maker_id=? ORDER BY w.id LIMIT 1', makerId), adb.get('SELECT w.id FROM works w WHERE w.maker_id=? ORDER BY w.id DESC LIMIT 1', makerId)]); if (lo && hi) v = { lo: Number(lo.id), hi: Number(hi.id) }; }
+    } catch (e) { v = null; }
+    SPAN.set(makerId, { at: Date.now(), v }); if (SPAN.size > 200) SPAN.delete(SPAN.keys().next().value);
+    return v;
+  }
+  async function windows(where, params, span) {
+    const each = Math.max(1, Math.floor(POOL_MAX / WINDOWS)); const got = new Map();
+    const runs = await Promise.all(Array.from({ length: WINDOWS }, () => adb.all(`SELECT w.id, w.slug, w.curated, w.stars FROM works w JOIN makers m ON m.id=w.maker_id WHERE ${where} AND w.id >= ? ORDER BY w.id LIMIT ${each}`, ...params, span.lo + Math.floor(Math.random() * (span.hi - span.lo + 1)))));
+    for (const run of runs) for (const r of run) got.set(Number(r.id), r);
+    return [...got.values()];
+  }
   async function next(req, { seen = [], q = '', maker = '', n = PAGE } = {}) {
     const not = seen.slice(-300); const params = [];
-    let where = "w.status='held'" + (app.locals.zone ? app.locals.zone.sql(req) : '') + (!q && !maker && app.locals.editSql ? app.locals.editSql('w') : '');
+    // (28 Nov) Read with the open pools' own words: the open Wander is recognised by its question being theirs exactly.
+    let where = "w.status='held' AND COALESCE(w.keep_back,0)=0" + (app.locals.zone ? app.locals.zone.sql(req) : '') + (!q && !maker && app.locals.editSql ? app.locals.editSql('w') : '');
     // A word (5 Nov: a place, a title, a maker, an artist, a movement or a year). (9 Nov) Asked of the work's own words
     // under the search index, and of the makers and artists by their ids: seven LIKEs across every row took 1.7 s at
     // 500,000 works.
@@ -51,20 +106,31 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
       const lit = t.toLowerCase().replace(/[^\p{L}\p{N} .,&-]/gu, ' ').trim(); // set into the question itself (no quote, no wildcard can remain), so the planner sees the word: a parameter gave a common word a blind plan
       where += ` AND (${W} LIKE '%${lit}%'${mids.length ? ` OR w.maker_id IN (${mids.join(',')})` : ''}${aids.length ? ` OR w.artist_id IN (${aids.join(',')})` : ''})`; }
     const mk = await makerBy(maker); if (mk) { where += ' AND w.maker_id=?'; params.push(mk.id); }
+    const span = mk && !q && mk.kind === 'institution' ? await wallSpan(mk.id) : null; // (#238) a museum larger than a pool: its whole wall comes round
     // The pool (28 Oct; light since 9 Nov): id, slug and the two weights, kept two minutes, for the open wander and now
     // for a word or a maker too. Never more than POOL_MAX rows: past that the open wander takes every Kth work, a
     // different slice each time the pool is remade, so the whole collection comes round and the website holds a
     // fixed amount whatever the collection's size.
     const key = where + '|' + JSON.stringify(params); let pool = POOL.get(key);
     const zs = app.locals.zone ? app.locals.zone.sql(req) : '';
-    if (!q && !mk && app.locals.shared && where === openWhere(!zs)) pool = { rows: app.locals.shared.get(`wander-pool${zs ? '' : '-open'}`) }; // the open wander: built ahead
+    let past = [];
+    if (!q && !mk && app.locals.shared && where === openWhere(!zs)) { pool = { rows: app.locals.shared.get(`wander-pool${zs ? '' : '-open'}`) }; if (PAST) try { past = app.locals.shared.get(`wander-past${zs ? '' : '-open'}`) || []; } catch (e) { past = []; } } // the open wander: built ahead
     else if (!pool || Date.now() - pool.at > POOL_MS) { // the promise is kept, so everyone arriving while it is asked shares one question
-      const p = adb.all(`SELECT w.id, w.slug, w.curated, w.stars FROM works w JOIN makers m ON m.id=w.maker_id WHERE ${where} ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT ${POOL_MAX}`, ...params);
+      const p = span ? windows(where, params, span) : adb.all(`SELECT w.id, w.slug, w.curated, w.stars FROM works w JOIN makers m ON m.id=w.maker_id WHERE ${where} ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT ${POOL_MAX}`, ...params);
       pool = { at: Date.now(), rows: p }; const mine0 = pool; p.catch(() => { if (POOL.get(key) === mine0) POOL.delete(key); });
       POOL.set(key, pool); if (POOL.size > 24) POOL.delete(POOL.keys().next().value); }
     const poolRowsNow = await pool.rows;
     const notSet0 = new Set(not); const cands = []; for (const r of poolRowsNow) if (!notSet0.has(r.slug)) cands.push({ id: r.id, k: (r.curated ? 4 : r.stars >= 4 ? 3 : r.stars >= 3 ? 1.5 : 1) * (0.5 + Math.random()) });
-    cands.sort((x, y) => y.k - x.k); const ids = cands.slice(0, n).map(x => x.id);
+    cands.sort((x, y) => y.k - x.k); let ids = cands.slice(0, n).map(x => x.id);
+    // (#238) The past among the living: its share of this page, set evenly through it and never on the first two
+    // screens (the living come first); where one side has run out, the other carries on.
+    if (past.length) {
+      const pc = []; for (const r of past) if (!notSet0.has(r.slug)) pc.push({ id: r.id, k: (r.curated ? 4 : r.stars >= 4 ? 3 : r.stars >= 3 ? 1.5 : 1) * (0.5 + Math.random()) }); pc.sort((x, y) => y.k - x.k);
+      const want = n * PAST; let k = Math.floor(want) + (Math.random() < want - Math.floor(want) ? 1 : 0); k = Math.min(pc.length, Math.max(k, n - cands.length));
+      const live = cands.slice(0, n - k).map(x => x.id), old = pc.slice(0, k).map(x => x.id); ids = [];
+      const at = new Set(old.map((_, j) => Math.floor((j + 1) * n / (k + 1))));
+      for (let i = 0; ids.length < live.length + old.length; i++) { if ((at.has(i) || !live.length) && old.length) ids.push(old.shift()); else if (live.length) ids.push(live.shift()); else if (old.length) ids.push(old.shift()); }
+    }
     const full = ids.length ? await adb.all(`SELECT * FROM works WHERE id IN (${ids.map(() => '?').join(',')}) AND status='held'`, ...ids) : []; const byId = new Map(full.map(w => [Number(w.id), w]));
     const rows = ids.map(i => byId.get(Number(i))).filter(Boolean);
     // For you: when the house knows what held this visitor, a few of the eye's picks are set among the rest.
@@ -130,15 +196,18 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
       const seen = new Set(); const works = [...hand, ...v.works].filter(w => !seen.has(w.slug) && seen.add(w.slug));
       return { label: 'Your gallery', href: '/yours', works };
     }
+    if (key.startsWith('folder:') || key.startsWith('hang:')) return app.locals.walk ? app.locals.walk.list(key.slice(0, 80), req) : null; // (#250) a folder, or a wall not opened to the street: its owner's alone
     if (key === 'following') return app.locals.museums ? app.locals.museums.set(req) : null; // 29 Oct: what the people you follow did lately
     if (key === 'studio') { const m = app.locals.accounts ? app.locals.accounts.makerOf(req) : null; if (!m) return null; const v = setOf('maker:' + m.handle); return v ? Object.assign({}, v, { label: 'Your work', href: '/account' }) : null; }
     // A delivery (Will, 21 Oct: the friend wanders the album as one wanders the house; the work stays the maker's):
     // the album's photographs, held or kept back, in the album's order, for as long as the link is live.
     if (key.startsWith('delivery:')) return app.locals.deliveries && app.locals.deliveries.set ? app.locals.deliveries.set(key.slice(9)) : null;
     if (key.startsWith('album:')) return app.locals.deliveries && app.locals.deliveries.set ? app.locals.deliveries.set(key.slice(6), true, req) : null;
+    if (key.startsWith('myseries:')) return app.locals.makerSeries ? app.locals.makerSeries.set(req, key.slice(9)) : null; // (3 Dec) a maker's own series: theirs alone, the archive's works too
     return setOf(key);
   }
   const isDelivery = key => /^(delivery|album):/.test(String(key || ''));
+  const offToo = key => isDelivery(key) || /^myseries:/.test(String(key || '')); // sets that hold works not on view: an album, and a maker's own series (which answers to its maker alone)
   const carried = (j, tq) => (tq && j ? Object.assign({}, j, { img: j.img + tq, thumb: j.thumb + tq }) : j);
   async function inSet(req, key, { seen = [], at = '', n = PAGE } = {}) {
     const v = mine(req, key); if (!v || !v.works.length) return null;
@@ -147,17 +216,18 @@ function mountStroll(app, { db, V, wanderJSON, I }) {
     const out = [];
     for (let k = 1; k <= slugs.length && out.length < n; k++) { const sl = slugs[(i + k) % slugs.length]; if (!not.has(sl) && sl !== at) { out.push(sl); not.add(sl); } }
     // One question for the page's few (it was one a slug), set back in the set's order.
-    const got = out.length ? await adb.all(`SELECT * FROM works WHERE slug IN (${out.map(() => '?').join(',')}) AND ${isDelivery(key) ? "status IN ('held','hidden')" : "status='held'"}`, ...out) : [];
+    const got = out.length ? await adb.all(`SELECT * FROM works WHERE slug IN (${out.map(() => '?').join(',')}) AND ${offToo(key) ? "status IN ('held','hidden')" : "status='held'"}`, ...out) : [];
     // (#198) An album's pictures carry its own address (?token=); in any other set a work off view shows only to those it is for.
     const OV = app.locals.offView, tq = isDelivery(key) && v.via ? '?token=' + encodeURIComponent(v.via) : '';
     const bySlug = new Map(got.map(w => [w.slug, w])); const rows = out.map(sl => bySlug.get(sl)).filter(Boolean).filter(w => tq || !OV || !OV.off(w) || OV.may(req, w));
-    return { label: v.label, href: v.href, n: slugs.length, via: v.via || null, files: v.files || null, has: new Set(slugs), tq, items: rows.map(w => carried(wanderJSON(w, req), tq)) };
+    const mineOwn = /^myseries:/.test(String(key || '')); // the Watermark side of a work in the maker's own series is the maker's own page for it
+    return { label: v.label, href: v.href, n: slugs.length, via: v.via || null, files: v.files || null, has: new Set(slugs), tq, items: rows.map(w => { const it = carried(wanderJSON(w, req), tq); if (mineOwn && it) it.rec = `/account/works/${encodeURIComponent(w.slug)}`; return it; }) };
   }
   app.get('/api/stroll', async (req, res) => {
     const seen = String(req.query.seen || '').split(',').filter(Boolean);
     const q = String(req.query.q || '').trim().slice(0, 60), maker = String(req.query.maker || '').slice(0, 60);
     const n = Math.max(1, Math.min(16, parseInt(req.query.n, 10) || PAGE));
-    if (req.query.in === 'shelf') { const CP = app.locals.commonplace; const items = CP ? CP.passages(seen, n) : []; return res.set('Cache-Control', 'no-store').json({ items, end: items.length < n, label: 'The shelf', href: '/library' }); }
+    if (req.query.in === 'shelf') { const CP = app.locals.commonplace; let items = []; try { items = CP ? CP.passages(seen, n) : []; } catch (e) { console.error('[shelf]', e.message); /* (#126) the shelf never fails Wander */ } return res.set('Cache-Control', 'no-store').json({ items, end: items.length < n, label: 'The shelf', href: '/library' }); }
     if (req.query.in) { const r = await inSet(req, req.query.in, { seen, n }); if (r) return res.set('Cache-Control', 'no-store').json({ items: r.items, end: r.items.length < n, label: r.label, href: r.href }); }
     const items = await next(req, { seen, q, maker, n });
     res.set('Cache-Control', 'no-store').json({ items, q, maker });
@@ -239,7 +309,7 @@ ${(() => { const S = app.locals.season, nx = S ? S.next() : null; return nx ? `<
 ${art.bio ? `<p class="whp-bio">${esc(first(art.bio))}</p>` : ''}
 <p class="whp-n">${n} work${n === 1 ? '' : 's'} in the house</p>${strip(ws, 'artist:' + art.slug)}
 <div class="whp-acts"><a class="whp-go" href="/wander/art/${esc(art.slug)}">${I.wave || ''}<b>Wander their work</b></a><a class="whp-pg" href="/art/${esc(art.slug)}">Their page ${I.next}</a></div>
-${isInst ? `<p class="whp-by">Photographed for the house by ${esc(w.maker_name)}.</p>` : ''}`;
+${isInst ? `<p class="whp-by">Photographed for the house by <a href="/m/${esc(V.makerSlug({ handle: w.maker_handle, name: w.maker_name }))}">${esc(w.maker_name)}</a>.</p>` : ''}`;
       } else {
         const mk = await adb.get('SELECT * FROM makers WHERE id=?', w.maker_id);
         const slugM = V.makerSlug(mk);
@@ -254,7 +324,10 @@ ${mk.bio ? `<p class="whp-bio">${esc(first(mk.bio))}</p>` : ''}
 <div class="whp-acts">${fol}<a class="whp-go" href="/wander?maker=${esc(slugM)}">${I.wave || ''}<b>Wander their work</b></a><a class="whp-pg" href="/m/${esc(slugM)}">Their page ${I.next}</a></div>`;
       }
     }
-    // About the work (Will, 6 Nov: "it should get you more about the work"): the work first, the person after it.
+    // About (Will, 6 Nov: "it should get you more about the work"; 28 Nov, #241: the side, the shield and the record
+    // said the same work three times). One scroll, said once: the work, who made it, then the Watermark record (what
+    // the shield's sheet showed: its number, the copyright, how the maker is paid, who holds it, its terms, the proof).
+    // The shield on the plate opens this side at the record (`data-st-rec`).
     let about = '';
     if (w) {
       const A = app.locals.art; const art = A && A.ofWork ? (() => { try { return A.ofWork(w); } catch (e) { return null; } })() : null;
@@ -274,36 +347,74 @@ ${facts.length ? `<dl class="wka-f">${facts.map(([k, v]) => `<div><dt>${esc(k)}<
 ${words ? `<section class="wka-s"><p class="k">${c && c.text ? 'Look closer' : 'About it'}</p><p class="wka-t">${esc(words)}</p></section>` : ''}
 ${look.length ? `<section class="wka-s"><p class="k">What to look for</p><ol class="wka-l">${look.map(x => `<li><b>${esc(x.what)}</b>${x.why ? ` <span>${esc(x.why)}</span>` : ''}</li>`).join('')}</ol></section>` : ''}
 ${kept && kept.qid ? `<p class="wka-m">The original hangs at ${esc(kept.name)}. <a href="/art/visit/${esc(kept.qid)}">See it in person</a></p>` : ''}
-${ovw}<div class="wka-acts"><a class="whp-go" href="${rec}">${I.shield || ''}<b>The full record</b></a>${c && c.study && !c.studyHidden ? `<a class="whp-pg" href="${rec.replace('?from=wander', '')}#study">The study ${I.next}</a>` : ''}</div>
-<p class="wka-r">${openW ? 'In the public domain: free for everyone to look at, share and print.' : 'Numbered and on the register. To use it beyond looking, license it on the record.'}</p>
+${ovw}${c && c.study && !c.studyHidden ? `<div class="wka-acts"><a class="whp-pg" href="${rec.replace('?from=wander', '')}#study">The study ${I.next}</a></div>` : ''}
 <p class="k wka-who">Who made it</p>`;
-      who = about + who + `<p class="whp-x">Swipe right to go back to the picture.</p>`;
+      // The record: one reading (eye.js), the same the sheet on a work's own page gives. The title, the maker, the place
+      // and the year are above and are not said again.
+      let d = null; try { d = app.locals.eye ? app.locals.eye.of(w) : null; } catch (e) { console.error('[wander record]', e.message); d = null; }
+      const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '');
+      const record = `<section class="wka-rec" data-st-rec tabindex="-1" aria-label="The Watermark record"><p class="k">The Watermark record</p>
+<p class="wka-rl">${openW ? 'In the public domain: free for everyone to look at, share and print.' : 'A registered work: numbered, fingerprinted, on the house’s register, held under lock and key and shown in the open. Look as long as you like. To use it, in a story, a campaign, a product or on a wall, license it here: the maker is paid, and the licence travels inside the file.'}</p>
+${d ? `<dl class="wka-rd">${row('Its number', `<span class="wka-no">${esc(d.number)}</span>`)}${row('Copyright', esc(d.copyright))}${row('The maker is paid', esc(d.paid))}${row('Held', esc(d.held))}${d.open ? row('Free to use', 'Open to everyone, with the credit.') : row('To use it, license it', (d.uses || []).map(u => `<a class="wka-u" href="${esc(u.href)}"><b>${esc(u.name)}</b><i>${esc(u.price)}</i></a>`).join(''))}${row('Never', (d.never || []).map(esc).join(' · '))}${row('Proof', `${esc(d.proof)} <a href="${esc(d.life)}">Its life</a> · <a href="${esc(d.verify)}">Check a copy</a>`)}</dl>` : ''}
+<div class="wka-acts"><a class="whp-go" href="${rec}">${I.shield || ''}<b>The full record</b></a></div></section>`;
+      who = about + who + record + `<p class="whp-x">Swipe right to go back to the picture.</p>`;
     }
-    // More like this (Will, 6 Nov: one direction did nothing): the finger moving right opens the left-hand door, the
-    // ways on from this picture: the same hand, the same place, the same time, the same movement; each a strip to tap
-    // into and a Wander through the whole set.
+    // Where next (#241; Will, 28 Nov: "nothing in Wander shows where one could go next"): the left-hand side. From the
+    // picture on screen, at most six ways onward, each a tile (a cover, a name, a count) and one press into that Wander:
+    // the same hand, the same collection, the same movement, the same time, the same place, the same kind; then the
+    // standing doors. A way is shown only when it holds FEW or more. Nothing here walks the collection: the names, the
+    // counts and the covers are Find's index (find.js, built ahead); a small set (under SMALL by the index) is counted
+    // as its own Wander counts it (walk.js's list, the wall standard with it), kept ten minutes, so the tile's number is
+    // what the press lands in. What More like this had (6 Nov) and is kept: the strip by the same hand, under its tile.
     let like = '';
-    if (w) {
-      // (9 Nov) The strip and its count are the same for every picture of a place, a hand or a decade: kept ten minutes
-      // by the group, this picture taken out of the strip here.
+    {
       const kept = app.locals.kept || ((k, ms, f) => f()); const SAFE0 = "status='held' AND COALESCE(zone,'all')!='mature'";
-      // The kept value is the promise: one question for everyone who arrives while it is asked; a fault is kept as empty.
-      const rows = async (where, ...a) => (await kept('like-r|' + where + '|' + a.join('|'), 600e3, () => adb.all(`SELECT slug, title FROM works WHERE ${SAFE0} AND ${where} ORDER BY curated DESC, stars DESC, id DESC LIMIT 9`, ...a).catch(() => []))).filter(x => x.slug !== w.slug).slice(0, 8);
-      const count = async (where, ...a) => Math.max(0, Number(await kept('like-n|' + where + '|' + a.join('|'), 600e3, () => adb.get(`SELECT COUNT(*) n FROM works WHERE ${SAFE0} AND ${where}`, ...a).then(r => r.n, () => 0))) - 1);
-      const art = w.artist_id ? await adb.get('SELECT id, slug, name, movement FROM artists WHERE id=?', w.artist_id) : null;
-      const yr = String(w.taken_at || '').match(/^(\d{3})\d/);
-      const groups = [];
-      if (art) groups.push(['By the same hand', art.name, 'artist:' + art.slug, 'artist_id=?', art.id]);
-      else if (!isInst) groups.push(['By the same hand', w.maker_name, 'maker:' + w.maker_handle, 'maker_id=?', w.maker_id]);
-      if (w.place) groups.push(['The same place', w.place, 'place:' + w.place, 'place=?', w.place]);
-      if (art && art.movement) groups.push(['The same movement', art.movement, 'movement:' + art.movement, 'artist_id IN (SELECT id FROM artists WHERE movement=?)', art.movement]);
-      if (yr) groups.push(['The same time', `The ${yr[1]}0s`, 'decade:' + yr[1] + '0', 'taken_at >= ? AND taken_at < ?', `${yr[1]}0-`, `${+yr[1] + 1}0-`]);
-      const secs = (await Promise.all(groups.map(async ([k, name, key, where, ...a]) => {
-        const ws = await rows(where, ...a); if (!ws.length) return '';
-        const n = await count(where, ...a);
-        return `<section class="lk-s"><p class="k">${esc(k)}</p><h3>${esc(name)}</h3><div class="whp-strip">${ws.map(x => `<a href="/wander?at=${esc(x.slug)}&in=${encodeURIComponent(key)}" aria-label="${esc(V.tidy(x.title))}"><img src="/img/${esc(x.slug)}/thumb" alt="" loading="lazy"></a>`).join('')}</div><a class="sd-go" href="/wander?in=${encodeURIComponent(key)}">Wander ${n > 8 ? `all ${n}` : 'these'} →</a></section>`;
-      }))).filter(Boolean);
-      like = `<header class="wka-h"><p class="k">More like this</p><h3>Where to next</h3><p class="wka-by">From ${esc(V.tidy(w.title))}</p></header>${secs.join('') || '<p class="sd-m">Nothing beside it yet. <a href="/look">Look around</a></p>'}<p class="whp-x">Swipe left to go back to the picture.</p>`;
+      const FEW = 4, SMALL = 400, nf = n => Number(n).toLocaleString('en-US');
+      let ix = null; try { ix = app.locals.find && app.locals.find.index ? app.locals.find.index() : null; } catch (e) { console.error('[where next]', e.message); ix = null; }
+      const ways = []; let strip = '';
+      if (w && ix) {
+        const WK = app.locals.walk;
+        // A set as its Wander holds it: how many, and two covers (so the tile need not show the picture you are on).
+        const held = key => kept('next-n|' + key, 600e3, () => { try { const v = WK ? WK.list(key) : null; return v ? { n: v.works.length, covers: v.works.slice(0, 2).map(x => x.slug) } : { n: 0, covers: [] }; } catch (e) { return { n: 0, covers: [] }; } });
+        // A cover from the index is shown only if it is on view and not behind the door (one row by its slug, kept).
+        const fine = slug => (slug ? kept('next-c|' + slug, 600e3, () => adb.get(`SELECT slug FROM works WHERE slug=? AND ${SAFE0}`, slug).then(r => !!r, () => false)) : false);
+        const setWay = async (k, name, key, n0, cover0) => {
+          if (!(n0 >= FEW)) return;
+          if (n0 <= SMALL) { const h = held(key); if (h.n < FEW) return; ways.push({ k, name, n: h.n, cover: h.covers.find(x => x !== w.slug) || h.covers[0], href: `/wander?in=${encodeURIComponent(key)}` }); return; }
+          ways.push({ k, name, n: n0, cover: cover0 && cover0 !== w.slug && await fine(cover0) ? cover0 : null, href: `/wander?in=${encodeURIComponent(key)}` });
+        };
+        const art = w.artist_id ? (ix.artists || []).find(a => Number(a.id) === Number(w.artist_id)) : null;
+        // The same hand: the artist of a museum's object, or the living maker. Its strip is the first row.
+        let hand = null;
+        if (art) { await setWay('By the same hand', art.name, 'artist:' + art.slug, art.n, art.cover); if (ways.length) hand = ['artist:' + art.slug, 'artist_id=?', art.id]; }
+        else if (!isInst) { const mk = (ix.makers || []).find(x => Number(x.id) === Number(w.maker_id)); if (mk && mk.n >= FEW) { ways.push({ k: 'By the same hand', name: w.maker_name, n: mk.n, cover: mk.cover && mk.cover !== w.slug && await fine(mk.cover) ? mk.cover : null, href: `/wander?maker=${encodeURIComponent(V.makerSlug({ handle: w.maker_handle, name: w.maker_name }))}` }); hand = ['maker:' + w.maker_handle, 'maker_id=?', w.maker_id]; } }
+        if (hand) {
+          const ws = (await kept('like-r|' + hand[1] + '|' + hand[2], 600e3, () => adb.all(`SELECT slug, title FROM works WHERE ${SAFE0} AND ${hand[1]} ORDER BY curated DESC, stars DESC, id DESC LIMIT 9`, hand[2]).catch(() => []))).filter(x => x.slug !== w.slug).slice(0, 4);
+          if (!ways[0].cover && ws[0]) ways[0].cover = ws[0].slug;
+          if (ws.length === 4) strip = `<div class="lk-s"><div class="whp-strip">${ws.map(x => `<a href="/wander?at=${esc(x.slug)}&in=${encodeURIComponent(hand[0])}" aria-label="${esc(V.tidy(x.title))}"><img src="/img/${esc(x.slug)}/thumb" alt="" loading="lazy"></a>`).join('')}</div></div>`;
+        }
+        // The same collection: a museum's or a company's own work in the house.
+        if (isInst) { const mu = (ix.museums || []).find(x => x.id && Number(x.id) === Number(w.maker_id) && x.stroll); if (mu && mu.n >= FEW) { const cv = mu.img ? mu.img.replace(/^\/img\/|\/thumb$/g, '') : null; ways.push({ k: 'The same collection', name: mu.name, n: mu.n, cover: cv && cv !== w.slug && await fine(cv) ? cv : null, href: mu.stroll }); } }
+        if (art && art.movement) { const mv = (ix.movements || []).find(x => x.name === art.movement); if (mv) await setWay('The same movement', mv.name, 'movement:' + mv.name, mv.n, mv.cover); }
+        // The same time: the decade, or the century when the decade holds too few.
+        const yr = String(w.taken_at || '').match(/^(\d{3})\d/);
+        if (yr && ix.years) {
+          const span = (y0, len) => { let n = 0, cover = null; for (let y = y0; y < y0 + len; y++) { const e = ix.years.get(y); if (e) { n += e.n; if (!cover) cover = e.cover; } } return { n, cover }; };
+          const d0 = +yr[1] * 10, c0 = Math.floor(d0 / 100) * 100; const before = ways.length;
+          const dec = span(d0, 10); await setWay('The same time', `The ${d0}s`, 'decade:' + String(d0).padStart(4, '0'), dec.n, dec.cover);
+          if (ways.length === before && c0 >= 100) { const cen = span(c0, 100); const c = c0 / 100 + 1; const sfx = [11, 12, 13].includes(c % 100) ? 'th' : ['th', 'st', 'nd', 'rd'][c % 10] || 'th'; await setWay('The same time', `The ${c}${sfx} century`, 'century:' + c0, cen.n, cen.cover); }
+        }
+        if (w.place) { const pl = (ix.places || []).find(x => x.name === w.place); if (pl) await setWay('The same place', pl.name, 'place:' + pl.name, pl.n, pl.cover); }
+        { const kd = (ix.kinds || []).find(x => x.k === (w.kind || 'photograph')); if (kd) await setWay('The same kind', kd.name, 'kind:' + kd.k, kd.n, String(kd.img || '').replace(/^\/img\/|\/thumb$/g, '')); }
+      }
+      const tile = (x, i) => `<a class="wnx-t${i === 0 ? ' wnx-w' : ''}" href="${esc(x.href)}">${x.cover ? `<img src="/img/${esc(x.cover)}/${i === 0 ? 'screen' : 'thumb'}" alt="" loading="lazy">` : '<span class="wnx-e"></span>'}<span class="wnx-c"><small>${esc(x.k)}</small><b>${esc(x.name)}</b><i>${nf(x.n)} work${x.n === 1 ? '' : 's'}</i></span></a>`;
+      // The standing doors: the same four whatever the picture, each only if the house has it.
+      const nMus = ix ? (ix.museums || []).filter(x => !x.known && !/the public domain/i.test(x.name)).length : 0, nArt = ix ? (ix.artists || []).filter(a => a.n).length : 0;
+      const doors = [nMus ? ['/look#museums', 'Museums', nf(nMus)] : null, nArt ? ['/art', 'Artists', nf(nArt)] : null, ix && ix.years && ix.years.size ? ['/look#time', 'In time', ''] : null, ['/look', 'Discover', '']].filter(Boolean);
+      like = `<header class="wka-h">${w ? `<p class="k">From ${esc(V.tidy(w.title))}</p>` : ''}<h3>Where next</h3></header>
+${ways.length ? `<nav class="wnx" aria-label="Ways on from this work">${ways.slice(0, 6).map((x, i) => tile(x, i) + (i === 0 ? strip : '')).join('')}</nav>` : ''}
+<nav class="wnx-d" aria-label="Elsewhere in the house"><p class="k">Elsewhere in the house</p>${doors.map(([h, name, n]) => `<a class="wnx-door" href="${h}"><b>${name}</b>${n ? `<i>${n}</i>` : ''}${I.next || ''}</a>`).join('')}</nav>
+<p class="whp-x">Swipe left to go back to the picture.</p>`;
     }
     res.json({ keys, yours, who, like });
   });
@@ -377,12 +488,12 @@ ${ovw}<div class="wka-acts"><a class="whp-go" href="${rec}">${I.shield || ''}<b>
   // The first links of 5 Nov: /flower/<slug>?from=<name> still opens the same way.
   app.get('/flower/:slug', (req, res, next) => { const w = db.prepare("SELECT id FROM works WHERE slug=? AND status='held'").get(String(req.params.slug)); if (!w) return next(); return openSent(req, res, next, { work_id: w.id, from_name: okName(req.query.from) }); });
   async function wander(req, res, { front = false, key: keyIn = null, share = null, as = null, gift = null, at: atIn = null }) {
-    const q = String(req.query.q || '').trim().slice(0, 60), maker = String(req.query.maker || '').slice(0, 60);
+    const q = String(req.query.q || '').trim().slice(0, 60); let maker = String(req.query.maker || '').slice(0, 60);
     const key = String(keyIn || req.query.in || '').slice(0, 80);
     const atSlug = atIn || req.query.at;
-    let at = atSlug ? await (isDelivery(key) ? adb.get("SELECT * FROM works WHERE slug=? AND status IN ('held','hidden')", String(atSlug)) : adb.get("SELECT * FROM works WHERE slug=? AND status='held'", String(atSlug))) : null;
+    let at = atSlug ? await (offToo(key) ? adb.get("SELECT * FROM works WHERE slug=? AND status IN ('held','hidden')", String(atSlug)) : adb.get("SELECT * FROM works WHERE slug=? AND status='held'", String(atSlug))) : null;
     // The readers' feed (Will, 27 Oct): Wander, for words. One passage a screen, on the paper.
-    if (key === 'shelf') { const CP = app.locals.commonplace; const items = CP ? CP.passages([], 6) : []; res.set('Cache-Control', 'private, no-store'); return res.send(strollPage({ items, set: { key, label: 'The shelf', href: '/library', n: 0, via: null }, I, front, shelf: true })); }
+    if (key === 'shelf') { const CP = app.locals.commonplace; let items = []; try { items = CP ? CP.passages([], 6) : []; } catch (e) { console.error('[shelf]', e.message); /* (#126) the shelf never fails Wander: the room opens without it */ } res.set('Cache-Control', 'private, no-store'); return res.send(strollPage({ items, set: { key, label: 'The shelf', href: '/library', n: 0, via: null }, I, front, shelf: true })); }
     const set = key ? await inSet(req, key, { at: at ? at.slug : '', n: 6 }) : null;
     if (isDelivery(key) && !set) return res.redirect(key.startsWith('album:') ? '/a/' + encodeURIComponent(key.slice(6).replace(/\.guests$/, '')) : '/deliver/' + encodeURIComponent(key.slice(9).replace(/\.guests$/, ''))); /* (#203) the guests' walk is part of its album */ // closed, or not an album: its own door says so
     // (#198) Opened at a work not on view: only through the album that holds it, or for those it is for.
@@ -390,6 +501,12 @@ ${ovw}<div class="wka-acts"><a class="whp-go" href="${rec}">${I.shield || ''}<b>
     if (at && !inAlbum && OV && OV.off(at) && !OV.may(req, at)) at = null;
     // (22 Nov, Will) In an album, the album's own acts for the photograph on screen, as its rules allow this viewer.
     const album = isDelivery(key) && set && app.locals.deliveries && app.locals.deliveries.acts ? app.locals.deliveries.acts(key, req) : null;
+    // (28 Nov, #238; Will: "one swipe takes you right back to my pictures") Opened at a museum's work with no room
+    // named (Find's rows, the record's way back, a link sent): the walk goes on in that museum, as if its own Wander
+    // had been asked for; its name is on the chip, and the chip leaves for the open Wander. A set, a word or a maker
+    // asked for is left as asked.
+    let arrived = false; // (the open Wander now holds museums' works too: `all=1` is the open Wander at one of them, see public/stroll.js)
+    if (at && !set && !q && !maker && req.query.all !== '1') { const inst = await adb.get("SELECT id, name, handle FROM makers WHERE id=? AND kind='institution'", at.maker_id); if (inst) { maker = V.makerSlug(inst); arrived = true; } }
     let items = set ? set.items : await next(req, { q, maker, n: 6, seen: at ? [at.slug] : [] });
     if (q && !set && app.locals.find) try { app.locals.find.search(q, 1, req, { log: !req.get('x-wm-prepare') }); } catch (e) { /* (#179) words that found nothing are kept for the Studio; never in the walk's way */ }
     if (at) items = [carried(wanderJSON(at, req), inAlbum ? set.tq : ''), ...items];
@@ -400,13 +517,15 @@ ${ovw}<div class="wka-acts"><a class="whp-go" href="${rec}">${I.shield || ''}<b>
     // the card is the picture itself; the page opens on it alone, in the dark, and the chrome comes after.
     const giftLine = gift ? `${gift.from ? `${gift.from} found this for you.` : 'Someone found this for you.'}` : '';
     const giftNote = gift && gift.note ? gift.note : '';
-    res.send(strollPage({ items, q: set ? '' : q, maker: mk ? { name: mk.name, slug: V.makerSlug(mk) } : null, set: set ? { key, label: (as && as.label) || set.label, href: (as && as.href) || set.href, n: set.n, via: set.via || null, files: set.files || null, album } : null, I , front, share: sh, gift: gift ? { from: gift.from || '', line: giftLine, note: giftNote, token: gift.token || '' } : null, me: meFirst(req) }));
+    if (set && /^myseries:/.test(key)) for (const it of items) if (it && it.slug && !it.rec) it.rec = `/account/works/${encodeURIComponent(it.slug)}`; // the work opened at, as the rest of the maker's own series
+    if (album && album.rec) for (const it of items) it.rec = `${album.base}/${it.slug}/record`; // (#297) in an album the toggle opens the album's own record of the photograph
+    res.send(strollPage({ items, q: set ? '' : q, maker: mk ? { name: mk.name, slug: V.makerSlug(mk) } : null, set: set ? { key, label: (as && as.label) || set.label, href: (as && as.href) || set.href, n: set.n, via: set.via || null, files: set.files || null, album } : null, I , front, share: sh, gift: gift ? { from: gift.from || '', line: giftLine, note: giftNote, token: gift.token || '' } : null, me: meFirst(req), arrived }));
   }
 }
 
 // The page: the first photographs are in the HTML, so the stroll begins the instant it opens; the script carries on.
 const isDeliveryKey = key => /^(delivery|album):/.test(String(key || ''));
-function strollPage({ items, q = '', maker = null, set = null, I, front = false, shelf = false, share = null, gift = null, me = '' }) {
+function strollPage({ items, q = '', maker = null, set = null, I, front = false, shelf = false, share = null, gift = null, me = '', arrived = false }) {
   const giftLine = gift ? gift.line : '';
   const V = require('./views');
   const BUNCH = (() => { try { return require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'keys', 'bunch.svg'), 'utf8').replace('<svg ', '<svg class="kmk kmk-bunch" aria-hidden="true" '); } catch (e) { return I.key || ''; } })();
@@ -421,11 +540,11 @@ function strollPage({ items, q = '', maker = null, set = null, I, front = false,
   const card = (w, i) => { if (w.kind === 'sheet' || w.kind === 'text' || w.kind === 'record') { try { return w.kind === 'sheet' ? (HOUSE.locals.sheets ? HOUSE.locals.sheets.card(w) : '') : w.kind === 'text' ? textCard(w) : recordCard(w); } catch (e) { screenFault(e); return ''; } } return cardOf(w, i); };
   const cardOf = (w, i) => `<section class="st-i" data-slug="${esc(w.slug)}">
 <img class="st-im" src="${esc(w.img)}" alt="${esc(w.title)}" draggable="false" decoding="async"${i === 0 ? ' fetchpriority="high"' : i <= 2 ? ' fetchpriority="low"' : ' loading="lazy"'}${w.width && w.height ? ` width="${w.width}" height="${w.height}"` : ''}>
-<div class="st-plate"><a class="st-by" href="${w.artist ? esc(w.artist.href) : `/wander?maker=${esc(w.makerSlug)}&at=${esc(w.slug)}`}"${w.artist ? '' : ' data-st-maker'}>${esc(w.maker)}</a>${w.life && (w.life.years || w.life.atWork || w.life.verified) ? `<span class="st-life">${w.life.years ? `<i>${esc(w.life.years)}</i>` : ''}${w.life.atWork ? '<b class="lfl-w" title="Put up new work in the last month">at work</b>' : ''}${w.life.verified ? '<b class="lfl-v" title="A real person, checked">Verified</b>' : ''}</span>` : ''}<a class="st-t" href="/m/${esc(w.makerSlug)}/${esc(w.slug)}?from=wander">${esc(w.title)}</a><span class="st-k">${w.place ? `<a href="/wander?q=${encodeURIComponent(w.place)}">${esc(w.place)}</a>` : ''}${w.place && w.year ? ' · ' : ''}${esc(w.year || '')}</span><a class="st-tog" href="/m/${esc(w.makerSlug)}/${esc(w.slug)}?from=wander" title="Watermark: the asset under the picture; its number, its terms, its papers, the licence to use it"><b>${I.wave}Wander</b><span>${I.shield}Watermark</span></a></div>
-<button type="button" class="st-eye" data-eye="${esc(w.slug)}" aria-label="The Watermark: the asset, its number, its terms">${I.shield}</button>
+<div class="st-plate"><a class="st-by" href="${w.artist ? esc(w.artist.href) : `/m/${esc(w.makerSlug)}`}">${esc(w.maker)}</a>${w.life && (w.life.years || w.life.atWork || w.life.verified) ? `<span class="st-life">${w.life.years ? `<i>${esc(w.life.years)}</i>` : ''}${w.life.atWork ? '<b class="lfl-w" title="Put up new work in the last month">at work</b>' : ''}${w.life.verified ? '<b class="lfl-v" title="A real person, checked">Verified</b>' : ''}</span>` : ''}<a class="st-t" href="/m/${esc(w.makerSlug)}/${esc(w.slug)}?from=wander">${esc(w.title)}</a><span class="st-k">${w.place ? `<a href="/wander?q=${encodeURIComponent(w.place)}">${esc(w.place)}</a>` : ''}${w.place && w.year ? ' · ' : ''}${esc(w.year || '')}</span><a class="st-tog" href="${w.rec ? esc(w.rec) : `/m/${esc(w.makerSlug)}/${esc(w.slug)}?from=wander`}" title="Watermark: the asset under the picture; its number, its terms, its papers, the licence to use it"><b>${I.wave}Wander</b><span>${I.shield}Watermark</span></a></div>
+<button type="button" class="st-eye" data-st-about="record" aria-label="The Watermark: the asset, its number, its terms">${I.shield}</button>
 <nav class="st-rail" aria-label="Acts">
 <button type="button" class="st-b" data-st-hat aria-pressed="${w.hat && w.hat.mine ? 'true' : 'false'}" title="Hat: a nod, I saw it. Free, as many as you like.">${I.hat}<span data-st-hat-n>Hat</span></button><button type="button" class="st-b st-bv" data-st-bravo aria-pressed="${w.bravo && w.bravo.mine ? 'true' : 'false'}" title="Bravo: it floored me. Three a month.">${I.bravo}<span>Bravo</span></button>
-<button type="button" class="st-b" data-st-hang title="Save it to a wall of yours, like a pin. Find it again in Yours.">${I.hang}<span>Save</span></button>
+<button type="button" class="st-b" data-st-hang title="Save it to a wall of yours, like a pin. Find it again in Yours. Hold to choose a folder.">${I.hang}<span>Save</span></button>
 <button type="button" class="st-b" data-st-share title="Send it to someone. It opens for them on its own, with your name and a line from you.">${I.send}<span>Send</span></button><a class="st-b st-study" data-st-easel href="/easel/${esc(w.slug)}?back=${encodeURIComponent(`/wander?${set && isDeliveryKey(set.key) ? `in=${encodeURIComponent(set.key)}&` : ''}at=${w.slug}`)}${set && isDeliveryKey(set.key) && set.via ? `&amp;token=${encodeURIComponent(set.via)}` : ''}" title="Study it: the work large on the easel, with values, notan, squint, a grid and a timer. Set your phone on a stand and draw from it.">${I.easel}<span>Study</span></a>
 <button type="button" class="st-b st-moreb" data-st-more aria-expanded="false" aria-label="More">${I.more}<span>More</span></button>
 <div class="st-more" data-st-morebox hidden>${w.slug && !String(w.slug).includes(':') ? `<a class="st-b" href="/w/${esc(w.slug)}/frame" title="Frame a detail: the part you love, kept with its own address">${I.look}<span>Frame</span></a><button type="button" class="st-b" data-note="${esc(w.slug)}" title="Keep a thought: write a line, or say it aloud. Yours alone unless you share it.">${I.pencil}<span>Note</span></button>` : ''}${w.sheet ? `<a class="st-b" data-st-sheet href="${esc(w.sheet.href)}?back=${encodeURIComponent(`/wander?at=${w.slug}`)}" title="The contact sheet: every frame around this one, as it was shot.">${I.page}<span>Contact sheet</span></a>` : ''}<a class="st-b" data-st-record href="/m/${esc(w.makerSlug)}/${esc(w.slug)}?from=wander" title="Watermark: the asset under the picture; its number, its terms, the licence to use it.">${I.page}<span>Watermark</span></a>${w.guide ? `<button type="button" class="st-b" data-st-guide title="Look closer: what to see in it, read by Al.">${I.guide}<span>Look closer</span></button>` : ''}<button type="button" class="st-b" data-st-card title="A thank-you card to the maker, from 99¢.">${I.card}<span>Thank</span></button><button type="button" class="st-b" data-st-settings title="Sit a while: each work held a minute and a half, the guide read, quiet music.">${I.stand}<span>Sit</span></button></div>
@@ -434,7 +553,7 @@ ${w.held ? `<span class="st-b st-held">${I.collect}<span>Yours</span></span>` : 
 <div class="st-hat-fly" aria-hidden="true">${I.hat}</div>
 </section>`;
   const g0 = gift && items[0] ? items[0] : null;
-  return V.layout({ title: g0 ? `${V.tidy(g0.title)} · ${g0.maker}` : front ? 'Watermark · For photographers' : share ? `${share.title} · Watermark` : `${q ? `${V.tidy(q)} · ` : ''}Wander · Watermark`, desc: g0 ? (gift.note ? `“${gift.note}” ${giftLine}` : giftLine) : front ? 'Watermark takes art and copyright seriously. Photographers keep their work here, show it properly, and are paid when it is used or collected.' : share ? share.text : 'Watermark on a phone: the finest work, one at a time, edge to edge. Swipe for the next.', path: g0 ? (gift.token ? `/found/${gift.token}` : `/w/${g0.slug}`) : front ? '/' : share ? share.url : '/wander', bare: true, image: g0 ? `/img/${g0.slug}/large?f=jpg` : share && share.image ? share.image : items[0] ? items[0].img : null, body: `<main class="st${front ? ' st-front' : ''}${gift ? ' st-gift st-gifting' : ''}" data-stroll${front ? ' data-front="1"' : ''}${gift ? ` data-gift="1" data-from="${esc(gift.from || '')}" data-found="${esc(gift.token || '')}"` : ''} data-q="${esc(q)}" data-maker="${esc(maker ? maker.slug : '')}" data-me="${esc(me)}">
+  return V.layout({ title: g0 ? `${V.tidy(g0.title)} · ${g0.maker}` : front ? 'Watermark · For photographers' : share ? `${share.title} · Watermark` : `${q ? `${V.tidy(q)} · ` : ''}Wander · Watermark`, desc: g0 ? (gift.note ? `“${gift.note}” ${giftLine}` : giftLine) : front ? 'Watermark takes art and copyright seriously. Photographers keep their work here, show it properly, and are paid when it is used or collected.' : share ? share.text : 'Watermark on a phone: the finest work, one at a time, edge to edge. Swipe for the next.', path: g0 ? (gift.token ? `/found/${gift.token}` : `/w/${g0.slug}`) : front ? '/' : share ? share.url : '/wander', bare: true, image: g0 ? `/img/${g0.slug}/large?f=jpg` : share && share.image ? share.image : items[0] ? items[0].img : null, body: `<main class="st${front ? ' st-front' : ''}${gift ? ' st-gift st-gifting' : ''}" data-stroll${front ? ' data-front="1"' : ''}${gift ? ` data-gift="1" data-from="${esc(gift.from || '')}" data-found="${esc(gift.token || '')}"` : ''} data-q="${esc(q)}" data-maker="${esc(maker ? maker.slug : '')}"${arrived ? ' data-arrived="1"' : ''} data-me="${esc(me)}">
 <header class="st-top"><a class="st-home" href="${front ? '/house' : '/'}" aria-label="Watermark">${V.WAVE_MARK || ''}<span>Watermark</span></a><a class="st-look" href="/look" title="Every collection in the house: the Met, the masters, the makers">Look around</a>${maker ? `<a class="st-chip" href="/wander" title="Everything again">${esc(maker.name)}<i>${I.close}</i></a>` : ''}${set ? `<a class="st-chip st-set" href="${esc(set.href)}" title="Back to ${esc(set.label)}">${esc(set.label)}<i>${I.close}</i></a>` : ''}${q && !maker && !set ? `<a class="st-chip" href="/wander" title="Everything again">${esc(q)}<i>${I.close}</i></a>` : ''}<span class="st-sp"></span>${share ? `<button type="button" class="st-gon" data-st-setshare data-url="${esc(share.url)}" data-title="${esc(share.title)}" data-text="${esc(share.text)}" aria-label="Share this wander" title="Send this wander: the whole walk, from the first work">${I.share || I.send}<span>Share</span></button>` : ''}<button type="button" class="st-gon" data-find-open="stroll" aria-label="Find" title="Find a work, a place, a maker: straight to it">${I.find || I.eye}<span>Find</span></button><button type="button" class="st-gon st-full" data-st-fs hidden aria-label="Full screen" title="Full screen (F)">${I.full || ''}<span>Full screen</span></button><a class="st-x" href="${set ? esc(set.href) : front ? '/house' : '/collection'}" aria-label="Close" data-st-close>${I.close}</a></header>
 <div class="st-sheet st-ss" data-st-ssheet hidden><div class="st-scard"><button type="button" class="st-gx" data-st-sx2 aria-label="Close">${I.close}</button><p class="k">Settings</p>
 <button type="button" class="st-sit1" data-st-sit aria-pressed="false">${I.stand}<b>Sit a while</b><span>Each work held a minute and a half, the guide read, quiet music. Tap again to stand.</span></button>
@@ -442,9 +561,9 @@ ${w.held ? `<span class="st-b st-held">${I.collect}<span>Yours</span></span>` : 
 <button type="button" class="st-hld" data-st-held hidden title="Release (L or Esc)">${I.full}<b>Held</b><span data-st-heldfs>full screen</span><i>${I.close}</i></button>
 <div class="st-scroll" data-st-scroll>${items.map(card).join('')}${items.length ? '' : `<section class="st-i st-none"><p>Nothing by that word yet.</p><a href="/wander">Wander on</a></section>`}</div>
 <div class="st-guide" data-st-guide-sheet hidden><div class="st-gcard"><button type="button" class="st-gx" data-st-gx aria-label="Close">${I.close}</button><p class="k st-wil">${I.guide}Look closer &middot; Al</p>${V.GUIDE_SWITCH || ''}<div class="st-gt" data-st-gt></div><p class="st-gby" data-st-gby></p></div></div>
-${gift ? `<div class="st-flower" data-st-flower>${gift.note ? `<p class="st-fl-note">“${esc(gift.note)}”</p>` : ''}<p class="st-fl-line">${esc(giftLine)}</p><p class="st-fl-sub">${items[0] ? `<b>${esc(V.tidy(items[0].title))}</b> · ${esc(items[0].maker)}` : ''}</p></div>` : ''}${front ? `<div class="st-hello" data-st-hello><p><b>Watermark takes art and copyright seriously.</b> Photographers keep their work here, show it properly, and are paid when it is used or collected.</p><a href="/house">What this is &rarr;</a></div>` : ''}<p class="st-toast" data-st-toast hidden></p>${['find','close','next','wave'].map(k => `<template data-ic="${k}">${I[k]}</template>`).join('')}
-<button type="button" class="st-tab st-tab-l" data-st-doors="yours" aria-label="More like this">${I.look || I.wave}<span>More</span></button><aside class="st-side st-side-l st-who st-like" data-st-side="yours" aria-label="More like this"><div class="sdr" data-sd-body></div></aside><button type="button" class="st-tab st-tab-r" data-st-doors="keys" aria-label="About the work">${I.page || I.look}<span>About</span></button>
-<aside class="st-side st-side-r st-who" data-st-side="keys" aria-label="About the work and who made it"><div class="sdr" data-sd-body></div></aside><script src="/static/follow.js" defer></script><div class="st-shade" data-st-shade hidden></div>
+${gift ? `<div class="st-flower" data-st-flower>${gift.note ? `<p class="st-fl-note">“${esc(gift.note)}”</p>` : ''}<p class="st-fl-line">${esc(giftLine)}</p><p class="st-fl-sub">${items[0] ? `<b>${esc(V.tidy(items[0].title))}</b> · ${esc(items[0].maker)}` : ''}</p></div>` : ''}${front ? `<div class="st-hello" data-st-hello><p><b>Watermark takes art and copyright seriously.</b> Photographers keep their work here, show it properly, and are paid when it is used or collected.</p><a href="/house">What this is &rarr;</a></div>` : ''}<p class="st-toast" data-st-toast role="status" hidden></p>${['find','close','next','wave'].map(k => `<template data-ic="${k}">${I[k]}</template>`).join('')}
+<button type="button" class="st-tab st-tab-l" data-st-doors="yours" aria-label="Where next">${I.look || I.wave}<span>Next</span></button><aside class="st-side st-side-l st-who st-like" data-st-side="yours" aria-label="Where next" tabindex="-1"><div class="sdr" data-sd-body></div></aside><button type="button" class="st-tab st-tab-r" data-st-doors="keys" aria-label="About this work">${I.page || I.look}<span>About</span></button>
+<aside class="st-side st-side-r st-who" data-st-side="keys" aria-label="About this work" tabindex="-1"><div class="sdr" data-sd-body></div></aside><script src="/static/follow.js" defer></script><div class="st-shade" data-st-shade hidden></div>
 <template data-st-ic="wave">${I.wave}</template><template data-st-ic="look">${I.look}</template><template data-st-ic="pencil">${I.pencil}</template><template data-st-ic="in">${I.in || ''}</template><template data-st-ic="card">${I.card || ''}</template><template data-st-ic="play">${I.play}</template><template data-st-ic="pause">${I.pause}</template><template data-st-ic="plus">${I.plus}</template><template data-st-ic="share">${I.share}</template><template data-st-ic="print">${I.print || ''}</template>
 <div class="st-sitbar" data-st-sitbar hidden><button type="button" data-st-stand>Stand up</button></div>
 <p class="st-stay" data-st-stay hidden>Stay with this one.</p>

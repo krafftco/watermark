@@ -5,6 +5,202 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.108.0 · Series · 3 December 2026
+
+- A maker can now gather work into a series: a named body of work, in chapters, in an order. Select photographs in the Library and add them to a series from the menu, or begin one under Library → Series.
+- A photograph can be in more than one series, and nothing moves in the archive. A series is the maker's alone.
+- Look through it opens the series in Wander, in its order, with work from the archive as well as work on view.
+## 1.107.0 · Found by what is in it · 2 December 2026
+
+- The house now looks at each of a maker's photographs once and keeps a few plain words for what is in the frame: a bridge, rain, a red tie, black and white. The Library's search reads them, so a photograph can be found by describing it, even when it was never given a title.
+- The words are for finding only. Nobody else sees them, and they never say who anyone is.
+- A maker can read the words for any photograph and correct them: right-click it in the Library, What the house sees. A maker's own words are never written over.
+
+
+## 1.106.8 · Who is here · 3 December 2026
+
+- The Studio can read who is here by what they did: who brought work in, who signed in and brought nothing, and who only typed an address at the door.
+- An account opened at the door, never proven and never used, can be cleared from Accounts. An account with a proven address, or with a single work in it, is never touched.
+## 1.106.7 · About, read to its end · 2 December 2026
+
+- In Wander, the right side (About) scrolls again, by the wheel and by a finger. It had stopped in newer browsers.
+
+## 1.106.6 · The Watermark side, in an album · 2 December 2026
+
+- In an album, the Watermark side of a photograph now opens that photograph's own record: who made it, the day it was made, its number and fingerprint, its place on the register, and what the album lets you do with it. Before, a photograph that was not on view led on to a different one.
+- The way back returns to the same photograph.
+## 1.106.5 · The agreement, read before you ask · 2 December 2026
+
+- Read the agreement now opens for every use a work offers, with whatever rights you add, including a use the maker must be asked about. Before, those opened on nothing.
+
+
+## 1.106.4 · The picture, whole, sooner · 2 December 2026
+
+- In Wander the title and the buttons leave the picture sooner after you arrive, and fade slowly. A touch, a key or the pointer brings them back at once.
+
+
+## 1.106.3 · The vault first · 2 December 2026
+
+- An original is in the vault before its record is made, always. Three imported works had been left waiting and were lost to a restart; they are off view until their files are brought in again.
+- An import that meets a work whose file was lost fetches it again, and the same file comes home to its record.
+
+
+## 1.106.2 · Crawlers kept to the front rooms · 2 December 2026
+
+- Marketing crawlers are asked to stay out of the house, and one that comes anyway is answered in a line.
+- Search engines are kept to each work's own page and the halls. People are answered as before.
+
+
+## 1.106.1 · The Library, in the order made · 2 December 2026
+
+- In the Library, Date made now orders your whole archive by the day each photograph was made. Before, it only arranged the two hundred that had come in last, so a send of older work sat at the top whatever its dates.
+- Older and Newer walk by the day made. Date in is unchanged: what came into the vault last, first.
+
+
+## 1.106.0 · Deliver a send, to a group · 2 December 2026
+
+- A send in the Library has Deliver it: a new album opens with that send's photographs already selected and its name filled in. Untick any you would keep back.
+- Your groups: a family, a wedding party, a client's team. A list of people kept once and invited into an album together, each by name with their own link. Only you see a group.
+- An album can invite a whole group at once, and no one already inside is written to twice. An album's people can be kept as a group.
+
+
+## 1.105.0 · A right click that works · 2 December 2026
+
+- On a computer, a right click in the Library opens the house's own menu on the photograph under the pointer: look at it large, open its record, put it on view or take it off, pick, reject, give it stars. With several selected, it acts on all of them.
+- A right click on a send in Just in opens it, goes through it, or shows its receipt. A right click on a photograph in an album opens its record, makes it the cover, or takes it out.
+- The arrow keys, Enter and Escape work in the menu, and each line shows its key. Shift with a right click gives the browser's own menu. Phones are unchanged.
+- An album is renamed under its title, in one field. The note is kept.
+
+
+## 1.104.0 · Go through a send · 1 December 2026
+
+- A send in the Library has a new door: Go through it.
+- First you see it whole: the send plays once, one photograph after another in the order it was made, with nothing to choose. A tap moves on; Choose now ends it.
+- Then you choose, one photograph at a time: on view, the archive, or later. Putting on view is the same act as anywhere else, and your word is asked once.
+- It ends on a wall: what went on view from that send, in order. Come back later and only what has no answer is left.
+
+## 1.103.0 · The Library has three places · 1 December 2026
+
+- The Library now opens under three names: Just in, The archive, On view.
+- Just in lists every send, newest first: its name, how many photographs it holds, the day, and six of its frames. Open one and the Library shows exactly those photographs, in the order they came in, with its receipt a press away.
+- The archive is everything you hold, as before. On view opens on what the public can see.
+- The order control now reads Date made and Date in.
+
+## 1.102.0 · A send from Lightroom is one batch · 29 November 2026
+
+- When you send from Lightroom, the house now keeps it as one batch under the name you gave your files: it tells you once when every photograph is in ("Prologue: 73 of 73 in the vault"), and the batch has a page showing exactly those photographs. Lightroom's closing message offers that page.
+
+## 1.101.1 · The Library can show what just came in · 29 November 2026
+
+- The Library has an order: Date made, as before, or Just in, which puts what came into your vault last at the top. Older work sent from Lightroom no longer hides at the foot of the page. Your choice is kept on that device.
+## 1.101.0 · From Lightroom's Export, straight to your vault · 29 November 2026
+
+- The Lightroom Classic plug-in is now in File → Export as well as Publish: select photographs, choose Watermark under Export To, press Export. Your own file naming is kept.
+- It can leave a full-size copy in a folder of yours as it sends, so one export does both.
+- "Send it the way Watermark recommends" is on unless you untick it: JPEG at 100 in Display P3 (or a 16-bit TIFF in your own colour space), at full size, with all metadata, never sharpened for screen. Nothing is laid over the picture.
+- Sending the same photograph again makes it the master of the same work. Run on a real catalogue of 73 raw files before it shipped.
+
+## 1.100.1 · Wander's bar and plate are back in reach on an installed phone · 28 November 2026
+
+- The two repairs for the iPhone Duo (1.97.2, 1.98.1) are withdrawn. The second moved Wander's bar, plate and acts below the window on the Duo, where they could not be seen or pressed, and would have done the same on other installed phones whose window is shorter than their screen. Wander, Study and the bar now end where the window ends, as they did before.
+- The strip left under Wander on the Duo is still there. The page at /static/screen.html reports what the phone says of its screen; the next repair waits for those numbers.
+
+## 1.100.0 · A maker is told where her work stands · 28 November 2026
+
+- In her studio a maker now sees where her work is: how much is in the vault, how much is on her page, and how much is in the house's Wander, with the one reason for what is not there yet and what would bring it in. Each picture says the same of itself, on its row, in the Library and on its record.
+- A picture she keeps back is said to be kept back by her. Nothing is scored, ranked or compared with another maker's work.
+- The first time a picture of hers enters the house's Wander she is told, once: in the bell, and in her studio the next time she opens it.
+- The standard for the house's Wander is as it was. This release says it; it does not change it.
+## 1.99.0 · A name goes to a page, a page is a grid, a double-tap is the Hat · 28 November 2026
+
+- In Wander, the name on the plate opens that one's page: a maker's, a museum's, an artist's. In Find, a maker's, an artist's and a museum's row opens the page too, with a small Wander control beside it. A name no longer opens a Wander directly.
+- On a phone those three pages open with a short header (a portrait or a cover, the name, one line, how many works, Follow where the page has it, and Wander as one button) and under it squares three across, which load on as you scroll. A square opens Wander at that picture; Back, or Wander's ×, returns to the square. Everything the page held before is behind About. A desk keeps the page as it was.
+- In Wander a double-tap on the picture gives the Hat, the same as the Hat on the rail. It never takes a hat back, and no count is shown.
+- The picture in Wander no longer zooms in place. Two fingers spreading on it open Study at that picture, where zoom lives; Study is also on the rail, and its Back returns to the same picture.
+## 1.98.3 · Less on the picture in Wander · 28 November 2026
+
+- The shield is off the picture. About is a swipe or the edge tab, with the record as its third part; the pill still goes to the full record.
+- The artist's dates are off the wall and in About. The name, the title and the year stay.
+
+## 1.98.2 · A photographer's first ten minutes, walked again · 28 November 2026
+
+- On You, the way to keeping your work here is now named "Open your studio". It was "Make things?".
+- When your first pictures are in, the page says three things, a sentence each: what happened to them, what a visitor to your page can see now, and the next thing to do. One button leads to it: choosing what to show.
+- Choosing what to show: the first picture you put on view is answered in words, with a link to your page. The counts at the top now follow each answer; they used to stay as they were when the room opened.
+- An upright picture in that room no longer lies over its own title.
+## 1.98.1 · The iPhone Duo, again · 28 November 2026
+
+- 1.97.2 did not reach the Duo: Wander still stopped short of the foot of the screen. The house now measures the screen a second way, and each picture is as tall as the room.
+- A page that shows what a device tells the house about its screen: /static/screen.html.
+
+## 1.98.0 · Save into a folder of your own · 28 November 2026
+
+- Save works as it did: one press and the work is saved. The confirmation that follows can now be pressed, and Save can be held, to put the work in a folder you name. (The words are drafts.)
+- Your folders are in You, each with its cover, its name and how many works it holds. A folder opens as a grid; a square opens Wander in that folder. A folder can be renamed, a work taken out, a folder deleted; the works stay saved.
+- Folders are private to the person who made them. Nothing about them is public, shared or counted.
+- What you saved before signing in comes with you when you sign in, into an account you already had as well as a new one.
+- Repair: what a person saved (a wall not opened to the street) could be walked in Wander by anyone who had its address. It now answers only to its owner.
+## 1.97.2 · On the iPhone Duo, Wander reaches the foot of the screen · 28 November 2026
+
+- Installed on the iPhone Duo, Wander, Study and the bar at the foot stopped short of the bottom of the screen, with a band of black under them. Where an iPhone tells the installed app its window is shorter than the screen, they now reach the foot.
+## 1.97.1 · A picture its maker keeps back stays out of Wander's lists · 28 November 2026
+
+- A picture its maker has kept back is no longer drawn into the lists that feed the open Wander and Discover's grid. It was never shown; it could leave a page of the grid one square short.
+
+## 1.97.0 · Discover carries a grid to thumb through · 28 November 2026
+
+- Under its rows, Discover now carries a grid of pictures, three across on a phone and wider on a desk, that goes on as you scroll. It mixes the living makers' work with works held by the museums and in the public domain, about one square in three, the same share the open Wander uses.
+- A square opens Wander at that picture, and swiping on from there is the open Wander. Back returns to the grid where you left it, at that square.
+- The search box and the rows above are as they were, in the same order.
+- Only what is on the open walls is in the grid: nothing from the adult rooms, nothing put away, nothing a maker keeps back. Nothing is counted on a square.
+- The grid's heading and its few words are drafts until Will confirms them.
+
+## 1.95.3 · The Wander pill is filled edge to edge · 28 November 2026
+
+- In Wander, the light half of the Wander · Watermark pill stopped short of the pill's top and bottom. It now fills its half, as the record's does.
+
+## 1.95.2 · A script error in Wander on a phone · 28 November 2026
+
+- In Wander on a phone, a press that carried over from the page before could raise a script error. Nothing was seen to break. It no longer does.
+
+## 1.95.1 · A museum's Wander stays in the museum · 28 November 2026
+
+- Arriving in Wander at a work held by a museum (from Find, from the work's record, from a link someone sent), the next swipe went back to the open Wander, which held none of the museum's ungraded works. The walk now carries on in that museum. Its name is at the top, and one press on it returns to the open Wander.
+- A large museum's Wander showed only its newest four thousand works. It now comes round the whole of what the museum holds.
+- Find opens with the museums first: the name, the place, the number of works and a cover, each going straight to that museum's Wander.
+- The open Wander now sets works held by the museums among the makers' own: about one picture in three, after the first two screens, from works that meet the wall standard. The share is a setting and a draft.
+- Albums, galleries, a maker's own Wander, a word and the shelf are as they were.
+## 1.95.0 · In Wander, left is where next and right is about · 28 November 2026
+
+- Wander's two sides now have one job each. A swipe to the right (or the left arrow, or the tab on the left edge) opens Where next: the ways on from the picture in front of you, each a tile with a picture, a name and a count, and one press into that Wander. More by the same artist or maker, the same collection, the same movement, the same years, the same place, the same kind of work; only the ways that hold four works or more. Below them, four standing doors: Museums, Artists, In time, Discover.
+- A swipe to the left (or the right arrow, or the tab on the right edge) opens About: the work, then who made it, then the Watermark record (its number, the copyright, how the maker is paid, who holds it, its terms, the proof). Each thing is said once.
+- The shield on a picture in Wander used to open a separate sheet that repeated much of this. It now opens About at the record. Nothing that could be read before has been taken away; the sheet still opens from the shield on a work's own page.
+- The edge tabs read Next and About, and opening a side moves the keyboard and a screen reader into it; Esc closes it and puts them back.
+- The words on these two sides are drafts until Will confirms them.
+## 1.94.8 · Discover is in the bar · 28 November 2026
+
+- On a phone the bar at the foot is now Wander, Discover, Find, You. Discover was reachable only from the foot of another page.
+- Discover opens with the collections, then the artists, then the museums. A museum's tile goes straight into wandering that museum.
+
+## 1.94.7 · In Wander the bar keeps away · 27 November 2026
+
+- On a phone, Wander's bar at the foot (Wander, Find, You) came back at every picture and only dimmed when the room was still. It now leaves with the rest: gone as a picture arrives and while you look, back for a few seconds when you tap the picture. The first picture still shows it.
+
+## 1.94.6 · The restore drill runs again, and says why when it does not · 27 November 2026
+
+- The weekly restore drill had not run since 20 November: it was switched off for a database copy over 200 MB, and the house's health showed only that it had not passed. The nightly copies were made throughout. The drill now fetches the copy back to disk as a stream, whatever its size, restores it and checks it against the live register as before, and checks the fingerprint taken when the copy was made.
+- A drill that fails is written down with the step it reached, how long it took and what it said, on the Studio's Backups page and in the house's health; the house is written to and the alarm raised; and it is tried again after the next night's copy, not the next Sunday. A drill begins by itself only in the night.
+- The drill restores a second copy of the database beside the live one, so it does not begin unless that copy is known to fit on the database server; when it does not begin, it says so and why, in the same places.
+- The house's health calls the backups stale when no drill has passed in eight days, as it does when a night's copy is missing.
+- The nightly copy is sealed and sent to the vault as a stream, in parts; it is no longer held in memory.
+
+## 1.94.5 · Wander's shelf no longer reads whole books · 27 November 2026
+
+- Wander answered "unavailable" several times a day on 25, 26 and 27 November. Its shelf of passages read whole books each time a visitor opened it, to choose one paragraph. The passages are now chosen ahead of time and kept; a visitor's page reads only the few it shows.
+- A book newly shelved, or changed, appears on Wander's shelf within a few minutes rather than at once. Each book's passages are changed for others every seven days.
+- If the shelf cannot be read, Wander opens without it.
+- The Bookshop's list of the Library reads each book's title, author and price, not its text.
+
 ## 1.94.4 · A photographer's first ten minutes, tightened · 24 November 2026
 
 - From your studio, a work's title now opens its own desk, where its print editions and prices are set; so does the Library's large view, and your own public page offers "Edit this work".
