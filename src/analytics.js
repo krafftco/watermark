@@ -157,8 +157,23 @@ function mountAnalytics(app, { db, V, C, studioOnly, isStudio = () => false, led
   const spanOf = s => (s === '7d' ? { from: dayStart(6), label: 'Seven days', prev: dayStart(13) } : s === '30d' ? { from: dayStart(29), label: 'Thirty days', prev: dayStart(59) } : { from: dayStart(0), label: 'Today', prev: dayStart(1) });
   // The tables written by SQL keep 'YYYY-MM-DD HH:MM:SS' (UTC); an ISO 'T' compared as text set every count a day out (1 Nov: 'stood 0, −100%').
   const iso = s => new Date(s * 1000).toISOString().replace('T', ' ').slice(0, 19);
-  const q = (sql, ...a) => db.prepare(sql).all(...a);
-  const one = (sql, ...a) => db.prepare(sql).get(...a);
+  // (3 Dec, #311) A report's statement that was slow is not asked again for half an hour: its answer is held here,
+  // by its text and its arguments. On the live house the visitors of 7 and of 30 days (hits_vd, every code of every
+  // day) took 7 and 26 seconds, in every round, for a figure that moves by the hour; the count of the whole visits log
+  // was read twice a round. A statement that answers quickly is never held, so a small house, and today's own
+  // figures (whose arguments are the minute's), are always fresh. HELD_MS=0 turns the holding off.
+  const HELD_MS = process.env.REPORT_HELD_MS !== undefined && process.env.REPORT_HELD_MS !== '' ? +process.env.REPORT_HELD_MS : 30 * 60e3, SLOW_MS = +process.env.REPORT_SLOW_MS || 400;
+  const held = new Map();
+  const hold = (kind, sql, a, run) => {
+    if (!HELD_MS) return run();
+    const k = kind + sql + '\u0001' + a.join('\u0001'), h = held.get(k), now = Date.now();
+    if (h && now - h.at < HELD_MS) return h.v;
+    const v = run(), took = Date.now() - now;
+    if (took >= SLOW_MS) { held.set(k, { at: Date.now(), v }); if (held.size > 300) held.delete(held.keys().next().value); } else if (h) held.delete(k);
+    return v;
+  };
+  const q = (sql, ...a) => hold('q', sql, a, () => db.prepare(sql).all(...a));
+  const one = (sql, ...a) => hold('1', sql, a, () => db.prepare(sql).get(...a));
   const pct = (arr, p) => { if (!arr.length) return 0; const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
   const STEP = "CASE WHEN ms < 1000 THEN ms WHEN ms < 10000 THEN (ms / 50) * 50 ELSE (ms / 1000) * 1000 END";
   function speedOf(since) {
