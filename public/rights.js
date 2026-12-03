@@ -63,7 +63,7 @@
     var c = chosen(), q = 'frag=1&use=' + encodeURIComponent(cur()) + c.add.map(function (a) { return '&add=' + a; }).join('') + c.x.map(function (a) { return '&x=' + a; }).join('') + qs();
     body.innerHTML = '<p class="rt-wait">The agreement&hellip;</p>';
     if (dlg.showModal) dlg.showModal(); else { location.href = '/contract/' + slug + '?' + q.replace('frag=1&', ''); return; }
-    fetch('/contract/' + slug + '?' + q).then(function (r) { return r.text(); }).then(function (h) { body.innerHTML = '<p class="k">The agreement, as it would read</p>' + h + '<p class="rt-full"><a href="/contract/' + slug + '?' + q.replace('frag=1&', '') + '" target="_blank">Open it in full</a></p>'; });
+    fetch('/contract/' + slug + '?' + q).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (h) { body.innerHTML = '<p class="k">The agreement, as it would read</p>' + h + '<p class="rt-full"><a href="/contract/' + slug + '?' + q.replace('frag=1&', '') + '" target="_blank">Open it in full</a></p>'; }).catch(function () { body.innerHTML = '<p class="rt-wait">The agreement could not be brought up just now. <a href="/contract/' + slug + '?' + q.replace('frag=1&', '') + '" target="_blank">Try it on its own page</a>.</p>'; });
   });
   dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.closest('[data-rt-close]')) dlg.close(); });
   setUse(false);

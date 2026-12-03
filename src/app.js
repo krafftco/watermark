@@ -1966,13 +1966,17 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     if (!w || w.status !== 'held') return res.sendStatus(404);
     const rules = R.parse(w.rules);
     let u = priced(q.use.get(maker.id, String(req.query.use || 'commercial')), w);
-    if (!u || !offered(rules, u.key, w)) { const on = q.uses.all(maker.id).filter(x => offered(rules, x.key, w)); u = (on.find(x => x.key !== 'social') || on[0] || null) && priced(on.find(x => x.key !== 'social') || on[0], w); } // the first use on offer
+    // (2 Dec, #294) The agreement can be read for any use the license page shows (`listed`), not only one that can be
+    // paid for this minute (`offered`): a use the maker must be asked about (a sitter's word, a master short of the
+    // size) still has its words, and a person reads them before asking. Until now those answered 404 and the page's
+    // "Read the agreement" opened on nothing.
+    if (!u || !listed(rules, u.key, w)) { const on = q.uses.all(maker.id).filter(x => listed(rules, x.key, w)); u = (on.find(x => x.key !== 'social') || on[0] || null) && priced(on.find(x => x.key !== 'social') || on[0], w); } // the first use shown
     if (!u) return res.sendStatus(404);
     const t = K.terms({ use: u, add: [].concat(req.query.add || []), extras: [].concat(req.query.x || []), never: rules.never, base: u.price_cents, transfer: rules.transfer || null, ...askedOf(req.query) });
     if (u.price_cents === 0 && t.price === 0 && !t.ask) t.credit = true; // (#184) a use the maker asks only credit for
     // (#183) The one statement for these answers, for the license page to show before anything is pressed (src/holds.js).
     if (req.query.holds) return res.send(require('./holds').block({ use: u, t, maker: maker.name, edition: !!w.edition_size, will: true }));
-    const sections = contractFor(w, maker, u, t, { price: t.price != null && !t.ask ? V.money(t.price) : null });
+    const sections = contractFor(w, maker, u, t, { price: t.price != null && !t.ask && offered(rules, u.key, w) ? V.money(t.price) : null }); // no price is written into a use that must be asked for
     res.send(req.query.frag ? V.contractBody(sections) : V.contractPage({ sections, w, maker, u, t, preview: true }));
   });
   app.get('/c/:ref/contract', (req, res) => {
