@@ -5686,7 +5686,10 @@ p.pbk-v{font-size:15px;padding:8px 10px}
 .wka-acts .whp-go .ic{width:16px;height:16px}
 .wka-r{margin:0 0 6px;font:400 12px/1.5 var(--sans);color:rgba(239,234,224,.5)}
 .wka-who{margin:30px 0 14px;padding-top:22px;border-top:1px solid rgba(239,234,224,.14)}
-.st-who .sdr{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* (2 Dec, #299) The side itself is what scrolls (.st-side, overflow:auto). The inner block had been made a scroller of its own
+   that had nothing to scroll and kept the scroll to itself (overscroll-behavior:contain), so newer browsers passed nothing on
+   and About could not be read to its end. The keeping is on the side now. */
+.st-side{overscroll-behavior:contain}
 html:has(.st-side-on) .tb{opacity:0;pointer-events:none}
 @media (max-width:760px){.st-who .sdr{padding-bottom:calc(48px + env(safe-area-inset-bottom))}}
 /* More like this (6 Nov): the left-hand door. */
@@ -6226,6 +6229,8 @@ main .sqh{display:block;color:inherit}
 .st .st-i .st-eye{display:none}
 .st-plate .st-life i{display:none}
 .st-plate .st-life:not(:has(b)){display:none}
+/* (2 Dec, #301) What the house sees: the maker's page for a photograph's finding words. */
+.seenp .dv-big{max-height:46svh}.seenp-c{width:100%}.seenp-f{display:grid;gap:10px;margin-top:18px}.seenp-f label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a39d92}.seenp-f textarea{width:100%;background:#15130f;color:#f2efe9;border:1px solid #3a3631;border-radius:4px;padding:12px;font:400 15px/1.5 var(--sans);resize:vertical}.seenp-f textarea:focus{outline:2px solid #d9bc7c;outline-offset:2px}.seenp-f .buy-btn{justify-self:start}.seenp-ok{color:#c9c3b8;font-size:14px;margin:0}
 /* (2 Dec, #297) The record of a photograph in an album: its facts in two columns, quiet. */
 .arec .dv-big{max-height:52svh}.arec-c{width:100%}.arec-f{margin:22px 0 18px;border-top:1px solid rgba(242,239,233,.14)}.arec-f div{display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:12px;padding:10px 0;border-bottom:1px solid rgba(242,239,233,.14)}.arec-f dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a39d92}.arec-f dd{margin:0;color:#f2efe9;font-size:15px;line-height:1.4}.arec-f code{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#d9d4ca}
 .arec-may{color:#c9c3b8;font-size:15px;line-height:1.5;margin:0 0 20px}.arec-a{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}.arec-a a:not(.buy-btn){color:#f2efe9;text-underline-offset:4px;font-size:14px}

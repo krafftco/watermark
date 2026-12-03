@@ -10,6 +10,20 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - A maker can now gather work into a series: a named body of work, in chapters, in an order. Select photographs in the Library and add them to a series from the menu, or begin one under Library → Series.
 - A photograph can be in more than one series, and nothing moves in the archive. A series is the maker's alone.
 - Look through it opens the series in Wander, in its order, with work from the archive as well as work on view.
+## 1.107.0 · Found by what is in it · 2 December 2026
+
+- The house now looks at each of a maker's photographs once and keeps a few plain words for what is in the frame: a bridge, rain, a red tie, black and white. The Library's search reads them, so a photograph can be found by describing it, even when it was never given a title.
+- The words are for finding only. Nobody else sees them, and they never say who anyone is.
+- A maker can read the words for any photograph and correct them: right-click it in the Library, What the house sees. A maker's own words are never written over.
+
+
+## 1.106.8 · Who is here · 3 December 2026
+
+- The Studio can read who is here by what they did: who brought work in, who signed in and brought nothing, and who only typed an address at the door.
+- An account opened at the door, never proven and never used, can be cleared from Accounts. An account with a proven address, or with a single work in it, is never touched.
+## 1.106.7 · About, read to its end · 2 December 2026
+
+- In Wander, the right side (About) scrolls again, by the wheel and by a finger. It had stopped in newer browsers.
 
 ## 1.106.6 · The Watermark side, in an album · 2 December 2026
 

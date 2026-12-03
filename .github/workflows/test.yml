@@ -159,6 +159,8 @@ jobs:
       - run: NODE_ENV=test node test/folderswander.js
       # The tab bar in Wander on a phone (#235): away on arrival and when still, back on a tap.
       - run: NODE_ENV=test node test/wanderbar.js
+      # Wander's right side scrolls to its end (#299), by the wheel and by a finger.
+      - run: NODE_ENV=test node test/sidescroll.js
       # A name goes to a page, a page is a header and a grid, a double-tap is the Hat, a pinch opens Study (#248).
       - run: NODE_ENV=test node test/names.js
       # Installed on a phone told a short window (the Duo, 28 Nov): nothing is pushed past the window; the bar stays in reach.
@@ -167,10 +169,14 @@ jobs:
       - run: NODE_ENV=test node test/librarysort.js
       # Date made across the whole archive (#286): the first page is the most recently made; Older and Newer walk by the day made.
       - run: NODE_ENV=test node test/librarymade.js
+      # What the house sees (#301): finding words for a living maker's photographs; the Library finds by them; nobody is named.
+      - run: NODE_ENV=test node test/seen.js
       # The Watermark side in an album (#297): the photograph's own record, never another work; back to the same photograph.
       - run: NODE_ENV=test node test/albumrecord.js
       # A maker's series (#305): works in chapters, in an order; looked through in Wander; the maker's alone.
       - run: NODE_ENV=test node test/makerseries.js
+      # The door, swept (#303): accounts never proven and never used are cleared; people stay; the Studio reads who is here.
+      - run: NODE_ENV=test node test/doorsweep.js
       # The vault first (#290): in the bucket before the record; a loss said once; a lost import comes home from its source.
       - run: NODE_ENV=test node test/vaultfirst.js
       # Reading the agreement (#294): for every use the license page shows, with rights added.
