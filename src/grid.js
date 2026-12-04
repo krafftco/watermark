@@ -56,7 +56,7 @@ function mountGrid(app, { db, V }) {
   function head({ kind, id, slug, name, line = '', n = 0, img = '', round = false, follow = '', go = '', whole = false, lead = false, say = '' }) {
     const p = page(kind, id, slug, null); if (!p.rows.length) return '';
     const L = lead ? p.rows[0] : null, wander = wanderOf(kind, slug);
-    return `<section class="sqh${whole ? ' sqh-wh' : ''}" data-pgrid${p.next ? ` data-pgrid-next="${esc(p.next)}${whole ? '&whole=1' : ''}"` : ''} aria-label="${esc(name)}">
+    return `<section class="sqh" data-pgrid${whole ? ' data-pgrid-whole' : ''}${p.next ? ` data-pgrid-next="${esc(p.next)}${whole ? '&whole=1' : ''}"` : ''} aria-label="${esc(name)}">
 <div class="sqh-h">${img ? `<img class="sqh-p${round ? ' sqh-r' : ''}" src="${esc(img)}" alt="">` : ''}<div class="sqh-w"><h1 class="sqh-n">${esc(name)}</h1>${line ? `<p class="sqh-l">${line}</p>` : ''}${n ? `<p class="sqh-c">${Number(n).toLocaleString('en-US')} work${Number(n) === 1 ? '' : 's'}</p>` : ''}</div></div>
 ${say ? `<p class="sqh-say">${esc(say)}</p>` : ''}
 <p class="sqh-acts">${follow || ''}<a class="sqh-go" href="${esc(go || wander)}">${I.wave || ''}<span>Wander</span></a></p>
