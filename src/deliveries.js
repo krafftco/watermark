@@ -167,7 +167,7 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
     const pub = m.standing !== 'held' && !!db.prepare("SELECT 1 FROM works WHERE maker_id=? AND status='held' LIMIT 1").get(m.id);
     return { name: m.name, first: first(m.name), href: pub ? `/m/${V.makerSlug ? V.makerSlug(m) : m.handle}` : null, ask: `/commission?to=${encodeURIComponent(m.handle)}` };
   }
-  const byHtml = d => { const b = byLine(d); if (!b) return ''; return `<p class="dv-by">Photographs by ${b.href ? `<a href="${esc(b.href)}">${esc(b.name)}</a>` : esc(b.name)} <a class="dv-ask" href="${esc(b.ask)}">Ask ${esc(b.first)} to photograph your night</a></p>`; };
+  const byHtml = d => { const b = byLine(d); if (!b) return ''; return `<p class="dv-by">Photographs by ${b.href ? `<a href="${esc(b.href)}">${esc(b.name)}</a>` : esc(b.name)} <a class="dv-ask" href="${esc(b.ask)}">Commission ${esc(b.first)}</a></p>`; };
   const findIn = (d, slug) => worksOf(d).find(x => x.slug === String(slug)) || (G ? G.shownOne(d, slug) : null);
   const makerOfWork = (w, m) => (w.maker_id === m.id ? m : db.prepare('SELECT * FROM makers WHERE id=?').get(w.maker_id) || m);
   // (#210) Beside the Post and Story buttons, the maker's handle to tag, with a copy button; only when they have one.
