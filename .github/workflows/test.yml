@@ -165,6 +165,8 @@ jobs:
       - run: NODE_ENV=test node test/names.js
       # Installed on a phone told a short window (the Duo, 28 Nov): nothing is pushed past the window; the bar stays in reach.
       - run: NODE_ENV=test node test/vhgap.js
+      # Fit this screen (#313): the reach below a short window is found by a tap, kept on the device, applied at its own window only.
+      - run: NODE_ENV=test node test/screenfit.js
       # The Library's order (29 Nov): by the day made, or what came in last, first; the choice kept on the device.
       - run: NODE_ENV=test node test/librarysort.js
       # Date made across the whole archive (#286): the first page is the most recently made; Older and Newer walk by the day made.
