@@ -21,14 +21,14 @@ function mountGrid(app, { db, V }) {
   // ((curated, stars) < (?, ?)). One statement with ORs made SQLite gather every row below the cursor and sort it.
   const Q = {
     maker: {
-      first: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.maker_id=? AND w.status='held' AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
-      same: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.maker_id=? AND w.status='held' AND w.curated=? AND w.stars=? AND w.id<? AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.id DESC LIMIT 31"),
-      below: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.maker_id=? AND w.status='held' AND (w.curated, w.stars) < (?, ?) AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
+      first: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars, w.width, w.height FROM works w WHERE w.maker_id=? AND w.status='held' AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
+      same: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars, w.width, w.height FROM works w WHERE w.maker_id=? AND w.status='held' AND w.curated=? AND w.stars=? AND w.id<? AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.id DESC LIMIT 31"),
+      below: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars, w.width, w.height FROM works w WHERE w.maker_id=? AND w.status='held' AND (w.curated, w.stars) < (?, ?) AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
     },
     artist: {
-      first: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.artist_id=? AND w.status='held' AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
-      same: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.artist_id=? AND w.status='held' AND w.curated=? AND w.stars=? AND w.id<? AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.id DESC LIMIT 31"),
-      below: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars FROM works w WHERE w.artist_id=? AND w.status='held' AND (w.curated, w.stars) < (?, ?) AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
+      first: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars, w.width, w.height FROM works w WHERE w.artist_id=? AND w.status='held' AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
+      same: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars, w.width, w.height FROM works w WHERE w.artist_id=? AND w.status='held' AND w.curated=? AND w.stars=? AND w.id<? AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.id DESC LIMIT 31"),
+      below: () => db.prepare("SELECT w.id, w.slug, w.title, w.curated, w.stars, w.width, w.height FROM works w WHERE w.artist_id=? AND w.status='held' AND (w.curated, w.stars) < (?, ?) AND COALESCE(w.keep_back,0)=0 AND COALESCE(w.zone,'all')<>'mature' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT 31"),
     },
   };
   const cursorOf = s => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,15})$/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null; };
@@ -42,19 +42,27 @@ function mountGrid(app, { db, V }) {
     return { rows, next: got.length > PAGE && last ? `/grid/${kind}/${encodeURIComponent(slug)}?after=${Number(last.curated)}.${Number(last.stars)}.${Number(last.id)}` : null };
   }
   // A square: the thumbnail cropped to it (docs/DESIGN.md: tiles in a grid may crop), opening Wander at that picture.
-  const square = (w, wander) => `<a class="sqg-t" href="${esc(wander)}${wander.includes('?') ? '&' : '?'}at=${encodeURIComponent(w.slug)}" data-pgrid-sq="${esc(w.slug)}"><img src="/img/${esc(w.slug)}/thumb" alt="${esc(tidy(w.title))}" loading="lazy" decoding="async" draggable="false"></a>`;
+  const ratio = w => { const r = Number(w.width) > 0 && Number(w.height) > 0 ? Number(w.width) / Number(w.height) : 1.5; return Math.max(0.5, Math.min(2.6, r)).toFixed(3); };
+  // (4 Dec; Will: "how can we make this sing… I just sent this to a gallerist") On a maker's page the tiles keep each
+  // picture's own proportions, in rows (`whole`); a museum's and an artist's grids stay squares, as #248 set them.
+  const square = (w, wander, whole) => `<a class="sqg-t" href="${esc(wander)}${wander.includes('?') ? '&' : '?'}at=${encodeURIComponent(w.slug)}" data-pgrid-sq="${esc(w.slug)}"${whole ? ` style="--r:${ratio(w)}"` : ''}><img src="/img/${esc(w.slug)}/thumb" alt="${esc(tidy(w.title))}" loading="lazy" decoding="async" draggable="false"></a>`;
   const wanderOf = (kind, slug) => (kind === 'artist' ? `/wander?in=artist:${encodeURIComponent(slug)}` : `/wander?maker=${encodeURIComponent(slug)}`);
-  const squares = (kind, slug, rows) => rows.map(w => square(w, wanderOf(kind, slug))).join('');
+  const squares = (kind, slug, rows, whole) => rows.map(w => square(w, wanderOf(kind, slug), whole)).join('');
 
   // The header and the first page, set at the top of the page it belongs to. `n` is how many works, said once;
   // `go` is the one Wander button's address; `follow` the page's own Follow button, when it has one.
-  function head({ kind, id, slug, name, line = '', n = 0, img = '', round = false, follow = '', go = '' }) {
+  // `whole`: the tiles at their own proportions; `lead`: the first of them shown once, large and whole, under the name;
+  // `say`: one sentence in the maker's words. All three are a living maker's page (src/patronage.js).
+  function head({ kind, id, slug, name, line = '', n = 0, img = '', round = false, follow = '', go = '', whole = false, lead = false, say = '' }) {
     const p = page(kind, id, slug, null); if (!p.rows.length) return '';
-    return `<section class="sqh" data-pgrid${p.next ? ` data-pgrid-next="${esc(p.next)}"` : ''} aria-label="${esc(name)}">
+    const L = lead ? p.rows[0] : null, wander = wanderOf(kind, slug);
+    return `<section class="sqh${whole ? ' sqh-wh' : ''}" data-pgrid${p.next ? ` data-pgrid-next="${esc(p.next)}${whole ? '&whole=1' : ''}"` : ''} aria-label="${esc(name)}">
 <div class="sqh-h">${img ? `<img class="sqh-p${round ? ' sqh-r' : ''}" src="${esc(img)}" alt="">` : ''}<div class="sqh-w"><h1 class="sqh-n">${esc(name)}</h1>${line ? `<p class="sqh-l">${line}</p>` : ''}${n ? `<p class="sqh-c">${Number(n).toLocaleString('en-US')} work${Number(n) === 1 ? '' : 's'}</p>` : ''}</div></div>
-<p class="sqh-acts">${follow || ''}<a class="sqh-go" href="${esc(go || wanderOf(kind, slug))}">${I.wave || ''}<span>Wander</span></a></p>
+${say ? `<p class="sqh-say">${esc(say)}</p>` : ''}
+<p class="sqh-acts">${follow || ''}<a class="sqh-go" href="${esc(go || wander)}">${I.wave || ''}<span>Wander</span></a></p>
+${L ? `<figure class="sqh-lead"><a href="${esc(wander)}${wander.includes('?') ? '&' : '?'}at=${encodeURIComponent(L.slug)}" style="--r:${ratio(L)}"><img src="/img/${esc(L.slug)}/screen" alt="${esc(tidy(L.title))}" fetchpriority="high" decoding="async" draggable="false"></a><figcaption>${esc(tidy(L.title).replace(/[.\s]+$/, ''))}</figcaption></figure>` : ''}
 <p class="sqh-tabs" hidden data-pgrid-tabs><button type="button" data-pgrid-tab="works" aria-pressed="true">Works</button><button type="button" data-pgrid-tab="about" aria-pressed="false">About</button></p>
-<div class="sqg" data-pgrid-list>${squares(kind, slug, p.rows)}</div>
+<div class="sqg${whole ? ' sqg-wh' : ''}" data-pgrid-list>${squares(kind, slug, L ? p.rows.slice(1) : p.rows, whole)}</div>
 ${p.next ? '<p class="sqh-more" data-pgrid-foot hidden><button type="button" data-pgrid-more>More</button><span data-pgrid-say role="status"></span></p>' : ''}
 <script src="/static/pagegrid.js?v=${V.VER || ''}" defer></script></section>`;
   }
@@ -79,7 +87,8 @@ ${p.next ? '<p class="sqh-more" data-pgrid-foot hidden><button type="button" dat
     res.set('Cache-Control', 'public, max-age=60');
     if (!who) return res.json({ html: '', next: null });
     const p = page(kind, who.id, slug, req.query.after);
-    res.json({ html: squares(kind, slug, p.rows), next: p.next });
+    const whole = req.query.whole === '1';
+    res.json({ html: squares(kind, slug, p.rows, whole), next: p.next ? p.next + (whole ? '&whole=1' : '') : null });
   });
 
   app.locals.grid = { head, page, PAGE };
