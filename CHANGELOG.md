@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.111.0 · The artist's page, one form · 4 December 2026
+
+- A living artist's page now has the form the house gives an artist from history: one photograph whole, the name, their sentence, their statement and record, then the work in order, year by year, each piece with its title, place and number.
+- On a phone the page has two views: Works, the familiar squares, and Catalogue, the work in order.
+- Wander, Follow and Commission sit together under the name, and the page says what following gives: new work reaches you as it goes on view.
+- Patrons, the guest books and the house's notes are kept, folded under "More".
+
 ## 1.110.0 · The artist's form · 4 December 2026
 
 - An artist's page can now carry what the artist says about themselves: one sentence under the name, a statement in their own words with its date, where they are based and since when they have worked, and their exhibitions, publications and collections.
