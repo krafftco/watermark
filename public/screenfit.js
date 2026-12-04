@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var KEY = 'wm-foot', $ = function (i) { return document.getElementById(i); };
+  var APP = document.documentElement.classList.contains('wm-app'); // the installed app (the head's script says so)
   var h = function (i) { var e = $(i); return e ? e.offsetHeight : 0; };
   var mm = function (q) { try { return matchMedia(q).matches ? 'yes' : 'no'; } catch (e) { return '?'; } };
   var kept = function () { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
@@ -11,6 +12,7 @@
   }
   function say() {
     var f = kept(), n = $('scf-now'); if (!n) return;
+    if (!APP) { n.textContent = 'This is a browser’s tab, where nothing needs fitting. Open this page inside the installed app: Find, then the word “screen”.'; return; }
     n.textContent = f && f.gap > 0 ? (Math.abs(f.w - innerWidth) <= 2 && Math.abs(f.h - innerHeight) <= 2 ? 'Kept on this device: the house reaches ' + f.gap + ' points below the window’s foot on this screen.' : 'A fit is kept for a window of ' + f.w + ' × ' + f.h + '; this window is ' + innerWidth + ' × ' + innerHeight + ', so nothing is moved here. Tap a gold bar to fit this one.') : 'Nothing is moved: the house ends at the window’s foot.';
   }
   function keep(gap) { try { if (gap > 0) localStorage.setItem(KEY, JSON.stringify({ w: innerWidth, h: innerHeight, gap: gap, at: Date.now() })); else localStorage.removeItem(KEY); } catch (e) { /* a private window keeps nothing */ } apply(); say(); draw(); }
@@ -19,6 +21,7 @@
       ['large viewport', h('scf-lvh') - ih], ['safe top', h('scf-st')], ['screen', screen.height - ih], ['screen, turned', screen.width - ih],
       ['screen avail', screen.availHeight - ih], ['outer window', outerHeight - ih], ['large less dynamic', h('scf-lvh') - h('scf-dvh')], ['safe top and bottom', h('scf-st') + h('scf-sb')]
     ], out = [{ gap: 0, why: ['the window’s foot'] }];
+    if (!APP) return out; // in a browser's tab there is no band to fit, and a bar below the window could never be reached
     raw.forEach(function (r) { var g = Math.round(r[1]); if (!(g >= 4 && g <= 240)) return; var m = out.filter(function (o) { return Math.abs(o.gap - g) <= 1; })[0]; if (m) m.why.push(r[0]); else out.push({ gap: g, why: [r[0]] }); });
     if (out.length < 3) [30, 60, 90].forEach(function (g) { if (!out.some(function (o) { return Math.abs(o.gap - g) <= 6; })) out.push({ gap: g, why: ['a step, in case'] }); }); // a device that reports nothing useful still gets a ladder to try
     return out.sort(function (a, b) { return a.gap - b.gap; }).slice(0, 7);

@@ -22,13 +22,13 @@ function mountScreenFit(app, { V }) {
 <p class="scf-l">On some phones the installed app is told its window ends above the bottom of the screen, and a dark band is left under the bar. This page finds how far the house can reach on the screen in your hand.</p>
 <ol class="scf-how"><li>Look at the very bottom of the screen for gold bars with letters.</li><li>Tap the <b>lowest</b> gold bar you can see whole.</li><li>Open Wander. The bar should sit at the foot of the screen.</li></ol>
 <p class="scf-now" id="scf-now" role="status" aria-live="polite"></p>
-<p><button type="button" class="scf-undo" id="scf-undo">End at the window’s foot (undo)</button> &nbsp; <a href="/wander">Open Wander</a></p>
+<p class="scf-acts"><button type="button" class="scf-undo" id="scf-undo">End at the window’s foot (undo)</button><a class="scf-undo" href="/wander">Open Wander</a></p>
 <h2>What this screen reports</h2>
 <table class="scf-t" id="scf-t"><tbody><tr><td>Reading the screen…</td><td></td></tr></tbody></table>
 <p class="scf-l">A screenshot of this page, taken from the installed app, tells the house the rest. Nothing on this page is sent anywhere.</p>
 <div class="scf-bars" id="scf-bars" aria-label="Gold bars at the depths this screen might reach"></div>
 <i class="scf-m" id="scf-lvh" style="height:100lvh"></i><i class="scf-m" id="scf-svh" style="height:100svh"></i><i class="scf-m" id="scf-dvh" style="height:100dvh"></i><i class="scf-m" id="scf-vh" style="height:100vh"></i><i class="scf-m" id="scf-sb" style="height:env(safe-area-inset-bottom)"></i><i class="scf-m" id="scf-st" style="height:env(safe-area-inset-top)"></i>
-</main><script src="/static/screenfit.js?v=1" defer></script>` }));
+</main><script src="/static/screenfit.js?v=2" defer></script>` }));
   });
 }
 module.exports = { mountScreenFit };

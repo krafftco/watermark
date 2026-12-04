@@ -13,7 +13,10 @@ const { createApp } = require('../src/app');
   for (let i = 0; i < 3; i++) { const f = path.join(dir, `i${i}.jpg`); await sharp({ create: { width: 1600, height: 1000, channels: 3, background: { r: 40 + i * 30, g: 110, b: 190 - i * 25 } } }).jpeg().toFile(f); const w = await app.locals.registerWork({ file: f, title: `Frame ${i}`, place: 'Paris', originalName: `i${i}.jpg`, makerId: mk.id }); db.prepare("UPDATE works SET status='held', stars=5, curated=1 WHERE slug=?").run(w.slug); }
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const dev = devices['iPhone 13']; const H = dev.viewport.height, W = dev.viewport.width;
-  const ctx = await browser.newContext({ ...dev, serviceWorkers: 'block' }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  // In a browser's tab: the page says so and sets only the window's own bar (no control lies out of reach).
+  { const c0 = await browser.newContext({ ...dev, serviceWorkers: 'block' }); const p0 = await c0.newPage(); await p0.goto(base + '/screen', { waitUntil: 'load' }); await p0.waitForSelector('.scf-bar'); assert.strictEqual(await p0.locator('.scf-bar').count(), 1, 'a tab gets bar A alone'); assert(/browser’s tab/.test(await p0.locator('#scf-now').innerText())); await c0.close(); }
+  const INSTALLED = () => { try { Object.defineProperty(navigator, 'standalone', { get: () => true }); } catch (e) { /* */ } const mm = window.matchMedia.bind(window); window.matchMedia = q => /display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} } : mm(q); };
+  const ctx = await browser.newContext({ ...dev, serviceWorkers: 'block' }); await ctx.addInitScript(INSTALLED); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   const feet = () => p.evaluate(() => { const b = q => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().bottom) : null; }; return { foot: document.documentElement.classList.contains('foot'), v: getComputedStyle(document.documentElement).getPropertyValue('--foot').trim(), room: b('main.st'), tb: b('.tb'), screen: b('.st-i') }; });
 
   // Nothing kept: nothing moved.
