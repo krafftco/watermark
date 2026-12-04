@@ -60,3 +60,8 @@ never used as a tool's button where a plain verb exists.
 - No pill buttons in blue, no generic SaaS chrome: the house's own buttons, the gold kept for the one act that
   costs money.
 - Every new class prefix is checked against style.css (test/classes.js).
+
+## The word that elevates the maker (Will, 4 Dec 2026)
+- The house chooses the word that makes the maker an artist someone seeks out, not a service someone books: "Commission", never "hire" or "book"; never a line that names the work by the occasion it was made at.
+- Show what the artist said and what is on record. Withhold what the house would have to guess or interpret. Where the artist has said nothing, the page says nothing.
+- An artist's page has the same parts in the same order for everyone; a part left empty is not shown, and the house never fills it.
