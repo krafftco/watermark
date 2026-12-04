@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.108.4 · Fit this screen, from the phone's own numbers · 4 December 2026
+
+- The band under the bar on a folding phone is now understood from the phone's own report: the window is the whole screen, but a pinned bar stops short of its foot. Fit this screen now shows one gold strip in the band; a tap on it lets Wander and the bar reach the foot of the screen.
+
 ## 1.108.3 · Fit this screen · 4 December 2026
 
 - On some phones the installed app leaves a dark band under the bar. A new page, Fit this screen (Find: "screen"), lets the person holding the phone show the house how far it can reach; Wander and the bar then sit at the foot of the screen. It is kept on the device and can be undone.
