@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.109.0 · A maker's page, on a phone · 4 December 2026
+
+- A maker's page now opens with their name, one sentence in their own words, and one photograph shown whole.
+- The work beneath it is set in rows at each picture's own proportions; nothing is cut to a square.
+
 ## 1.108.4 · Fit this screen, from the phone's own numbers · 4 December 2026
 
 - The band under the bar on a folding phone is now understood from the phone's own report: the window is the whole screen, but a pinned bar stops short of its foot. Fit this screen now shows one gold strip in the band; a tap on it lets Wander and the bar reach the foot of the screen.

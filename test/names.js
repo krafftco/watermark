@@ -73,15 +73,17 @@ let dir;
   assert.deepStrictEqual([g.name, g.line, g.count, g.goWord, g.go, g.follow], ['Mira Kell', 'Photographer · Lisbon', '70 works', 'Wander', '/wander?maker=mira-kell', 'Follow'], `the header: the name, one line, the count, Follow, Wander (${JSON.stringify(g)})`);
   assert.ok(g.imgOk && g.goBox[1] >= 44 && g.followBox && g.followBox[1] >= 44, `a cover, and buttons a thumb can press (${JSON.stringify([g.img, g.goBox, g.followBox])})`);
   assert.deepStrictEqual(g.h1s, ['Mira Kell'], `the name is the page's one heading (${g.h1s.join(' | ')})`);
-  assert.ok(g.top < 120 && g.gridTop < vh, `the header is short: the squares begin on the first screen (${g.gridTop} of ${vh})`);
-  assert.strictEqual(g.n, 30, `the first page is thirty squares (${g.n})`); three(g, 'maker');
+  // (4 Dec, #316) A living maker's page leads with one photograph whole; the tiles under it keep their proportions (test/makershow.js).
+  const leadTop = await p.evaluate(() => { const l = document.querySelector('.sqh-lead'); return l ? Math.round(l.getBoundingClientRect().top + scrollY) : -1; });
+  assert.ok(g.top < 120 && leadTop > 0 && leadTop < vh, `the header is short: the lead photograph begins on the first screen (${leadTop} of ${vh})`);
+  assert.strictEqual(g.n, 29, `the first page is the lead and twenty-nine tiles (${g.n})`); assert.ok(g.wide <= vw, 'the page is no wider than the screen');
   assert.ok(g.view === 'works' && !g.rest && g.tabs === 'Works:true About:false', `the page as it was is behind About (${g.tabs}; ${g.rest})`);
   await shot('maker');
   // More squares load as one scrolls, to the end and no further.
   const scrollEnd = async want => { const n0 = (await page()).n; await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForFunction(n => document.querySelectorAll('.sqg-t').length > n, n0, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(500); }; // one scroll to the foot, one page
-  await scrollEnd(); g = await page(); assert.ok(g.n === 60 || g.n === 68, `a scroll to the foot loads more, a page of thirty at a time (${g.n})`); // (the browser may keep the foot in view as the page grows, and so ask for the last page too)
-  if (g.n < 68) await scrollEnd(); g = await page(); assert.strictEqual(g.n, 68, `and the rest (${g.n})`);
-  await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(500); assert.strictEqual((await page()).n, 68, 'the end is the end');
+  await scrollEnd(); g = await page(); assert.ok(g.n === 59 || g.n === 67, `a scroll to the foot loads more, a page of thirty at a time (${g.n})`); // (the browser may keep the foot in view as the page grows, and so ask for the last page too)
+  if (g.n < 67) await scrollEnd(); g = await page(); assert.strictEqual(g.n, 67, `and the rest (${g.n})`);
+  await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(500); assert.strictEqual((await page()).n, 67, 'the end is the end');
   assert.ok(await p.evaluate(() => { const f = document.querySelector('[data-pgrid-foot]'); return !f || f.hidden; }), 'no More when there is no more');
   // A square opens Wander at that picture, in the maker's Wander; Back returns to the grid at that square.
   const sqSlug = await p.evaluate(() => document.querySelectorAll('.sqg-t')[64].getAttribute('data-pgrid-sq'));
@@ -91,7 +93,7 @@ let dir;
   assert.ok(/[?&]maker=mira-kell/.test(await p.evaluate(() => location.search)), 'the address names the set');
   { const j = await (await fetch(`${base}/api/stroll?n=8&maker=mira-kell&seen=${sqSlug}`)).json(); assert.ok(j.items.length && j.items.every(w => mine.includes(w.slug)), 'the rest behind it is the maker\'s'); }
   await p.goBack({ waitUntil: 'load' }); await p.waitForFunction(s => { const a = document.querySelector(`[data-pgrid-sq="${s}"]`); if (!a) return false; const r = a.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, sqSlug, { timeout: 8000 });
-  let sq = await atSquare(sqSlug); assert.ok(sq && sq.top >= 0 && sq.bottom <= sq.vh && sq.n === 68, `Back returns to the grid at that square (${JSON.stringify(sq)})`);
+  let sq = await atSquare(sqSlug); assert.ok(sq && sq.top >= 0 && sq.bottom <= sq.vh && sq.n === 67, `Back returns to the grid at that square (${JSON.stringify(sq)})`);
   // Wander's own × is the same way back.
   await p.tap(`[data-pgrid-sq="${sqSlug}"]`); await p.waitForURL(u => u.pathname === '/wander', { timeout: 8000 }); await p.waitForTimeout(900);
   await p.evaluate(() => { const s = document.querySelector('[data-st-scroll]'); s.scrollBy({ top: s.clientHeight, behavior: 'instant' }); }); await p.waitForTimeout(900);

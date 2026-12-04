@@ -6258,3 +6258,11 @@ html.foot main.st,html.foot .ez{position:absolute;inset:auto;top:0;left:0;width:
 .scf-m{position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none}
 .scf-strip{position:absolute;left:0;width:100%;z-index:80;margin:0;padding:0;border:0;background:#e6c875;color:#12110e;font:700 15px/1.2 var(--sans);text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}.scf-strip.on{background:#fff}.scf-strip:focus-visible{outline:3px solid #fff;outline-offset:-3px}
 html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
+/* (4 Dec) A living maker's page on a phone: the lead photograph whole, a sentence in their words, and tiles in rows at each picture's own proportions. */
+.sqh-say{margin:0;padding:14px 16px 0;font:400 17px/1.45 var(--disp);max-width:46ch;text-wrap:pretty}
+.sqh-lead{margin:18px 0 0;padding:0}.sqh-lead a{display:block;aspect-ratio:var(--r,1.5);max-height:82svh;margin:0 auto;background:rgba(127,127,127,.12)}.sqh-lead img{display:block;width:100%;height:100%;object-fit:contain}.sqh-lead figcaption{padding:8px 16px 0;font:400 12.5px/1.4 var(--sans);opacity:.72}
+.sqh[data-pgrid-whole] .sqh-tabs{margin-top:18px}
+.sqg.sqg-wh{display:flex;flex-wrap:wrap;gap:3px;padding:0;margin-top:3px}
+.sqg-wh .sqg-t{aspect-ratio:var(--r,1.5);flex-grow:calc(var(--r,1.5) * 100);flex-shrink:1;flex-basis:calc(var(--r,1.5) * 108px);min-width:0}
+.sqg-wh .sqg-t img{display:block;width:100%;height:100%;object-fit:cover}
+.sqg.sqg-wh::after{content:"";flex:100000 1 0}
