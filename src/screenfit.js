@@ -6,13 +6,18 @@
 // the same system say the window's height falls short by exactly the status bar's. That is a likelihood, not a
 // measurement, so nothing is assumed here.
 //
-// /screen is where the person holding the phone settles it. The page works out every amount the foot might be short
-// by, from what the device reports, and sets a gold bar at each depth below the window's foot. The lowest gold bar the
-// person can see and tap is, by that tap, a place this screen draws and a finger reaches. The amount is kept on the
-// device (localStorage `wm-foot`, with the window's size it was found at); the head's script (views.js) applies it as
-// `--foot` and `html.foot` only while the window is that size, so a fold or a turn goes back to plain; and Wander, the
-// easel and the bar reach down by it (style.css, `html.foot`). Bar A is the window's own foot: tapping it undoes.
-// Nothing is sent to the house. The page also prints the numbers, for a screenshot.
+// 4 Dec, 10:10, the Duo's own numbers at last (his screenshot of this page, cover display, installed): window inner
+// 669 × 951, 100vh = 100dvh = 100lvh = 951, document client height 869, 100svh 869, safe top 82, safe bottom 34, screen
+// 457 × 678, visual viewport height 0. The window is the whole screen; the frame position:fixed is laid in is shorter
+// by the status bar; and a fixed thing set below that frame was not drawn (the first version of this page set fixed
+// gold bars there: none showed), while the page's own text ran to the foot of the screen. So the band was never a
+// short window: Wander's room and the bar are fixed, and fixed stops 82 above the foot.
+//
+// /screen now sets one gold strip, laid in the document over the band (from the frame's foot to the window's). A tap
+// on it is proof the house can draw and be touched there, and keeps the fit on the device (`wm-foot`: the gap and the
+// window it was found at). The head's script (views.js) sets `html.foot` only while the window is that size; fitted,
+// Wander's room, the easel and the bar are laid in the document, 100dvh tall (style.css). Undo is at the top of the
+// page. Nothing is sent to the house. The page prints the numbers, for a screenshot.
 'use strict';
 function mountScreenFit(app, { V }) {
   app.get('/screen', (req, res) => {
@@ -20,15 +25,14 @@ function mountScreenFit(app, { V }) {
     res.send(V.layout({ title: 'Fit this screen · Watermark', path: '/screen', bare: true, body: `<main class="scf" id="scf">
 <h1>Fit this screen.</h1>
 <p class="scf-l">On some phones the installed app is told its window ends above the bottom of the screen, and a dark band is left under the bar. This page finds how far the house can reach on the screen in your hand.</p>
-<ol class="scf-how"><li>Look at the very bottom of the screen for gold bars with letters.</li><li>Tap the <b>lowest</b> gold bar you can see whole.</li><li>Open Wander. The bar should sit at the foot of the screen.</li></ol>
+<ol class="scf-how"><li>Stay at the top of this page.</li><li>Look at the very bottom of the screen for a gold strip, and tap it.</li><li>Open Wander. The bar should sit at the foot of the screen.</li></ol>
 <p class="scf-now" id="scf-now" role="status" aria-live="polite"></p>
 <p class="scf-acts"><button type="button" class="scf-undo" id="scf-undo">End at the window’s foot (undo)</button><a class="scf-undo" href="/wander">Open Wander</a></p>
 <h2>What this screen reports</h2>
 <table class="scf-t" id="scf-t"><tbody><tr><td>Reading the screen…</td><td></td></tr></tbody></table>
 <p class="scf-l">A screenshot of this page, taken from the installed app, tells the house the rest. Nothing on this page is sent anywhere.</p>
-<div class="scf-bars" id="scf-bars" aria-label="Gold bars at the depths this screen might reach"></div>
 <i class="scf-m" id="scf-lvh" style="height:100lvh"></i><i class="scf-m" id="scf-svh" style="height:100svh"></i><i class="scf-m" id="scf-dvh" style="height:100dvh"></i><i class="scf-m" id="scf-vh" style="height:100vh"></i><i class="scf-m" id="scf-sb" style="height:env(safe-area-inset-bottom)"></i><i class="scf-m" id="scf-st" style="height:env(safe-area-inset-top)"></i>
-</main><script src="/static/screenfit.js?v=2" defer></script>` }));
+</main><script src="/static/screenfit.js?v=3" defer></script>` }));
   });
 }
 module.exports = { mountScreenFit };
