@@ -53,16 +53,18 @@ function mountGrid(app, { db, V }) {
   // `go` is the one Wander button's address; `follow` the page's own Follow button, when it has one.
   // `whole`: the tiles at their own proportions; `lead`: the first of them shown once, large and whole, under the name;
   // `say`: one sentence in the maker's words. All three are a living maker's page (src/patronage.js).
-  function head({ kind, id, slug, name, line = '', n = 0, img = '', round = false, follow = '', go = '', whole = false, lead = false, say = '' }) {
+  function head({ kind, id, slug, name, line = '', n = 0, img = '', round = false, follow = '', go = '', whole = false, lead = false, say = '', commission = '' }) {
     const p = page(kind, id, slug, null); if (!p.rows.length) return '';
-    const L = lead ? p.rows[0] : null, wander = wanderOf(kind, slug);
+    const L = lead && typeof lead === 'object' ? lead : lead ? p.rows[0] : null, wander = wanderOf(kind, slug); // the artist's chosen lead (src/makerform.js), else the first of the page
+    const tiles = L ? p.rows.filter(w => w.slug !== L.slug) : p.rows;
     return `<section class="sqh" data-pgrid${whole ? ' data-pgrid-whole' : ''}${p.next ? ` data-pgrid-next="${esc(p.next)}${whole ? '&whole=1' : ''}"` : ''} aria-label="${esc(name)}">
 <div class="sqh-h">${img ? `<img class="sqh-p${round ? ' sqh-r' : ''}" src="${esc(img)}" alt="">` : ''}<div class="sqh-w"><h1 class="sqh-n">${esc(name)}</h1>${line ? `<p class="sqh-l">${line}</p>` : ''}${n ? `<p class="sqh-c">${Number(n).toLocaleString('en-US')} work${Number(n) === 1 ? '' : 's'}</p>` : ''}</div></div>
 ${say ? `<p class="sqh-say">${esc(say)}</p>` : ''}
 <p class="sqh-acts">${follow || ''}<a class="sqh-go" href="${esc(go || wander)}">${I.wave || ''}<span>Wander</span></a></p>
+${commission ? `<p class="sqh-com"><a href="${esc(commission)}">Commission ${esc(String(name).trim().split(/\s+/)[0])}</a></p>` : ''}
 ${L ? `<figure class="sqh-lead"><a href="${esc(wander)}${wander.includes('?') ? '&' : '?'}at=${encodeURIComponent(L.slug)}" style="--r:${ratio(L)}"><img src="/img/${esc(L.slug)}/screen" alt="${esc(tidy(L.title))}" fetchpriority="high" decoding="async" draggable="false"></a><figcaption>${esc(tidy(L.title).replace(/[.\s]+$/, ''))}</figcaption></figure>` : ''}
 <p class="sqh-tabs" hidden data-pgrid-tabs><button type="button" data-pgrid-tab="works" aria-pressed="true">Works</button><button type="button" data-pgrid-tab="about" aria-pressed="false">About</button></p>
-<div class="sqg${whole ? ' sqg-wh' : ''}" data-pgrid-list>${squares(kind, slug, L ? p.rows.slice(1) : p.rows, whole)}</div>
+<div class="sqg${whole ? ' sqg-wh' : ''}" data-pgrid-list>${squares(kind, slug, tiles, whole)}</div>
 ${p.next ? '<p class="sqh-more" data-pgrid-foot hidden><button type="button" data-pgrid-more>More</button><span data-pgrid-say role="status"></span></p>' : ''}
 <script src="/static/pagegrid.js?v=${V.VER || ''}" defer></script></section>`;
   }

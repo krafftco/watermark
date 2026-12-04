@@ -31,7 +31,7 @@ ${msg ? `<p class="err">${msg}</p>` : ''}
 <p class="sr-also">Already a maker? <a href="/account">Sign in</a>.</p></section>` });
 }
 // The maker's profile: what their page says about them.
-function profile({ m, saved = null, slug, intros = '' }) {
+function profile({ m, saved = null, slug, intros = '', form = '' }) {
   setDeskPath('/account/profile');
   return layout({ title: 'Your profile · Watermark', studio: true, body: `<section class="narrow pf-ed"><p class="k">Your studio</p><h1>Your page.</h1>
 <p class="lede">This is what people find at <a href="/m/${esc(slug)}">${esc(require('./address').host())}/m/${esc(slug)}</a>: who you are, where you work, and your work.</p>
@@ -43,6 +43,7 @@ ${saved ? '<p class="ok">Saved.</p>' : ''}
 <label>Where you work<input name="place" value="${esc(m.place || '')}" placeholder="New York"></label>
 <label>The year you were born <small>shown beside your name only if you choose, the way a museum label reads (b. 1991)</small><input name="born" inputmode="numeric" maxlength="4" value="${esc(m.born || '')}" style="max-width:8em"></label><label class="cr-att"><input type="checkbox" name="born_show" value="1"${m.born_show ? ' checked' : ''}> Show it beside my name</label>
 <label>About you <small>a few lines, in your words</small><textarea name="bio" rows="5" maxlength="700">${esc(m.bio || '')}</textarea></label>
+${form || ''}
 <label>Website<input name="site" value="${esc(m.site || '')}" placeholder="yourname.com"></label>
 <label>Instagram<input name="instagram" value="${esc(m.instagram || '')}" placeholder="@yourname"></label>
 <label>Other addresses that open your studio<input name="emails" value="${esc(m.emails || '')}" placeholder="you@gmail.com, you@work.com" inputmode="email"><small>Sign in with any of them and both your studio and your gallery open.</small></label>

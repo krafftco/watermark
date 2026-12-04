@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.110.0 · The artist's form · 4 December 2026
+
+- An artist's page can now carry what the artist says about themselves: one sentence under the name, a statement in their own words with its date, where they are based and since when they have worked, and their exhibitions, publications and collections.
+- The artist chooses the photograph that opens the page, from the Library's menu.
+- Commission is a door on the page. What an artist leaves empty is not shown, and the house writes nothing in its place.
+
 ## 1.109.0 · A maker's page, on a phone · 4 December 2026
 
 - A maker's page now opens with their name, one sentence in their own words, and one photograph shown whole.
