@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.109.1 · Commission the photographer · 4 December 2026
+
+- In an album, the line under the photographer's name now reads "Commission" and their first name, whatever the occasion was.
+
 ## 1.109.0 · A maker's page, on a phone · 4 December 2026
 
 - A maker's page now opens with their name, one sentence in their own words, and one photograph shown whole.

@@ -147,12 +147,12 @@ const SHOTS = process.env.SHOTS || '';
 
   // 6. The photographer named, with the commission door; her page once she has one.
   html = await (await go(ani, A)).text();
-  ok(/<p class="dv-by">Photographs by Ada Lens <a class="dv-ask" href="\/commission\?to=ada-lens">Ask Ada to photograph your night<\/a><\/p>/.test(html), 'the line: Photographs by Ada Lens (no page yet), Ask Ada to photograph your night');
+  ok(/<p class="dv-by">Photographs by Ada Lens <a class="dv-ask" href="\/commission\?to=ada-lens">Commission Ada<\/a><\/p>/.test(html), 'the line: Photographs by Ada Lens (no page yet), Ask Ada to photograph your night');
   ok(al.by && al.by.name === 'Ada Lens' && al.by.href === null && /^\/commission\?to=/.test(al.by.ask), 'Wander’s end carries the same');
   db.prepare("UPDATE works SET status='held' WHERE slug=?").run(own[0]);
   html = await (await go(ani, A)).text(); ok(/Photographs by <a href="\/m\/[\w-]+">Ada Lens<\/a>/.test(html), 'with a public page, her name links to it');
   r = await go(ani, '/commission?to=ada-lens'); ok(r.status === 200, 'the commission door opens: ' + r.status);
-  say('6. "Photographs by Ada Lens" and "Ask Ada to photograph your night" on the album and at Wander’s end');
+  say('6. "Photographs by Ada Lens" and "Commission Ada" on the album and at Wander’s end');
 
   // 7. Ben takes one out from his studio; it stays his.
   r = await form(phone, '/account/shared/out', { work: added[1], album: String(d.id) }); ok(r.status === 302, 'Ben takes one out');
