@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.108.3 · Fit this screen · 4 December 2026
+
+- On some phones the installed app leaves a dark band under the bar. A new page, Fit this screen (Find: "screen"), lets the person holding the phone show the house how far it can reach; Wander and the bar then sit at the foot of the screen. It is kept on the device and can be undone.
+
 ## 1.108.2 · Lighter counting · 3 December 2026
 
 - The house's visitor counts over a week and a month, which had grown slow to work out, are now worked out at most every half hour. Today's figures stay current.
