@@ -335,8 +335,10 @@ ${mk.bio ? `<p class="whp-bio">${esc(first(mk.bio))}</p>` : ''}
       const year = String(w.obj_made || '').match(/\b(1[0-9]{3}|20[0-9]{2})\b/)?.[1] || (w.taken_at || '').slice(0, 4) || '';
       const c = app.locals.closerOf ? app.locals.closerOf(w) : null;
       const para = t => { const p = String(t || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean)[0] || ''; return p.length > 520 ? p.slice(0, 517).replace(/\s\S*$/, '') + '…' : p; };
-      const words = c && c.text ? para(c.text) : para(w.caption);
-      const look = c && c.study && !c.studyHidden && Array.isArray(c.study.look) ? c.study.look.slice(0, 3) : [];
+      // (5 Dec, Will: "a lot of AI generated text in the thing teaching people how to look at images and it may not be
+      // necessary") The side says the facts, who made it and the record. The only prose is the maker's own caption; the
+      // house's reading (closer.js) and "What to look for" are in the study, a tap away, for whoever wants them.
+      const words = para(w.caption);
       const ovw = app.locals.onview ? await app.locals.onview.plate(w, req).catch(() => '') : ''; // (#166) where a living maker's object is on view
       let kept = null; try { const CT = app.locals.catalogue; const r = CT && CT.rowOfWork ? CT.rowOfWork(w) : null; if (r && r.collection) { const k = r.collection_qid && CT.keeper ? CT.keeper(r.collection_qid) : null; kept = { name: r.collection, where: [k && k.city, k && k.country].filter(Boolean).join(', '), qid: r.collection_qid }; } } catch (e) { kept = null; }
       const facts = [['Made', [year, w.place].filter(Boolean).join(' · ')], ['Medium', w.medium], ['Size', w.obj_dims], ['Kept at', kept ? [kept.name, kept.where].filter(Boolean).join(', ') : ''], ['Accession', w.accession]].filter(f => f[1]);
@@ -344,8 +346,7 @@ ${mk.bio ? `<p class="whp-bio">${esc(first(mk.bio))}</p>` : ''}
       const openW = ['pd', 'cc0', 'cc-by', 'cc-by-sa', 'cc-by-nc'].includes(w.open || '');
       about = `<header class="wka-h"><p class="k">The work</p><h3>${esc(V.tidy(w.title))}</h3><p class="wka-by">${esc(by)}${year ? `, ${esc(year)}` : ''}</p></header>
 ${facts.length ? `<dl class="wka-f">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-${words ? `<section class="wka-s"><p class="k">${c && c.text ? 'Look closer' : 'About it'}</p><p class="wka-t">${esc(words)}</p></section>` : ''}
-${look.length ? `<section class="wka-s"><p class="k">What to look for</p><ol class="wka-l">${look.map(x => `<li><b>${esc(x.what)}</b>${x.why ? ` <span>${esc(x.why)}</span>` : ''}</li>`).join('')}</ol></section>` : ''}
+${words ? `<section class="wka-s"><p class="k">About it</p><p class="wka-t">${esc(words)}</p></section>` : ''}
 ${kept && kept.qid ? `<p class="wka-m">The original hangs at ${esc(kept.name)}. <a href="/art/visit/${esc(kept.qid)}">See it in person</a></p>` : ''}
 ${ovw}${c && c.study && !c.studyHidden ? `<div class="wka-acts"><a class="whp-pg" href="${rec.replace('?from=wander', '')}#study">The study ${I.next}</a></div>` : ''}
 <p class="k wka-who">Who made it</p>`;
@@ -354,7 +355,7 @@ ${ovw}${c && c.study && !c.studyHidden ? `<div class="wka-acts"><a class="whp-pg
       let d = null; try { d = app.locals.eye ? app.locals.eye.of(w) : null; } catch (e) { console.error('[wander record]', e.message); d = null; }
       const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '');
       const record = `<section class="wka-rec" data-st-rec tabindex="-1" aria-label="The Watermark record"><p class="k">The Watermark record</p>
-<p class="wka-rl">${openW ? 'In the public domain: free for everyone to look at, share and print.' : 'A registered work: numbered, fingerprinted, on the house’s register, held under lock and key and shown in the open. Look as long as you like. To use it, in a story, a campaign, a product or on a wall, license it here: the maker is paid, and the licence travels inside the file.'}</p>
+<p class="wka-rl">${openW ? 'In the public domain: free for everyone to look at, share and print.' : 'A registered work, on the house’s register. Look as long as you like. To use it, license it here: the maker is paid.'}</p>
 ${d ? `<dl class="wka-rd">${row('Its number', `<span class="wka-no">${esc(d.number)}</span>`)}${row('Copyright', esc(d.copyright))}${row('The maker is paid', esc(d.paid))}${row('Held', esc(d.held))}${d.open ? row('Free to use', 'Open to everyone, with the credit.') : row('To use it, license it', (d.uses || []).map(u => `<a class="wka-u" href="${esc(u.href)}"><b>${esc(u.name)}</b><i>${esc(u.price)}</i></a>`).join(''))}${row('Never', (d.never || []).map(esc).join(' · '))}${row('Proof', `${esc(d.proof)} <a href="${esc(d.life)}">Its life</a> · <a href="${esc(d.verify)}">Check a copy</a>`)}</dl>` : ''}
 <div class="wka-acts"><a class="whp-go" href="${rec}">${I.shield || ''}<b>The full record</b></a></div></section>`;
       who = about + who + record + `<p class="whp-x">Swipe right to go back to the picture.</p>`;

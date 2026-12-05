@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.113.1 · Wander's right side, shorter · 5 December 2026
+
+- The right side of a work in Wander now says the facts, who made it and the record. The house's own paragraph on the picture and "What to look for" are no longer there; they remain in the work's study.
+- Where the maker wrote a caption, it is the only prose on the side.
+- The record's opening line is one sentence.
+
 ## 1.111.0 · The artist's page, one form · 4 December 2026
 
 - A living artist's page now has the form the house gives an artist from history: one photograph whole, the name, their sentence, their statement and record, then the work in order, year by year, each piece with its title, place and number.
