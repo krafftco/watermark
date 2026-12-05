@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.114.0 · The money, checked against Stripe · 5 December 2026
+
+- The Studio can read every priced licence against Stripe and see which were really paid, which were test charges, and which have no payment on record, with a sum for each.
+- The page only reads. Nothing is changed and nothing is paid.
+
 ## 1.113.1 · Wander's right side, shorter · 5 December 2026
 
 - The right side of a work in Wander now says the facts, who made it and the record. The house's own paragraph on the picture and "What to look for" are no longer there; they remain in the work's study.
