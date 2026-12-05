@@ -10,6 +10,11 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - A maker can read their own following: how many follow, how many began in the last thirty days, month by month, how many have collected the work and how many of those follow.
 - A follower is named only where their own page is already public; otherwise the house says only that a collector follows. No address is ever shown.
 - Nothing of this is on the public page, which still shows no count of followers.
+## 1.112.0 · The tear sheet and the checklist · 5 December 2026
+
+- A maker can set a work on paper the way a gallery asks for it: a tear sheet (PDF), with the picture, then artist, title and year, medium, edition and place, its number on the register and where to enquire.
+- Several works selected in the Library, or a whole series, make a checklist (PDF): numbered, a small picture and the caption for each, up to 60 works.
+- Only what is on the work's record is written; nothing is filled in, and no price is named.
 
 ## 1.111.0 · The artist's page, one form · 4 December 2026
 

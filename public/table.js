@@ -273,6 +273,7 @@
     if (anyPriv) items.push({ t: 'Put ' + these + ' on view', run: publish });
     if (anyPub) items.push({ t: 'Take ' + these + ' off view, into the archive', run: function () { act({ do: 'hide' }); } });
     items.push({ sep: true }, { t: 'Add ' + these + ' to a series', run: toSeries });
+    if (n <= 60) items.push({ t: one ? 'Tear sheet (PDF)' : 'Checklist of these ' + n + ' (PDF)', href: '/account/sheet.pdf?slugs=' + picked.map(function (w) { return encodeURIComponent(w.slug); }).join(',') }); // (5 Dec) the papers a gallery asks for
     items.push({ sep: true }, { t: 'Pick', k: 'P', run: function () { act({ do: 'flag', flag: 'pick' }); } }, { t: 'Reject', k: 'X', run: function () { act({ do: 'flag', flag: 'reject' }); } }, { t: 'Clear the flag', k: 'U', run: function () { act({ do: 'flag', flag: 'none' }); } }, { sep: true });
     [5, 4, 3, 2, 1].forEach(function (s) { items.push({ t: '★★★★★'.slice(0, s), k: String(s), run: function () { act({ do: 'stars', stars: String(s) }); } }); });
     items.push({ t: 'No stars', k: '0', run: function () { act({ do: 'stars', stars: '0' }); } }, { sep: true }, { t: 'Select everything shown', k: (/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl ') + 'A', run: all }, { t: 'Select nothing', k: 'Esc', run: none });
