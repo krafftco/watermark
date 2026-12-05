@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.113.0 · Who follows you · 5 December 2026
+
+- A maker can read their own following: how many follow, how many began in the last thirty days, month by month, how many have collected the work and how many of those follow.
+- A follower is named only where their own page is already public; otherwise the house says only that a collector follows. No address is ever shown.
+- Nothing of this is on the public page, which still shows no count of followers.
 ## 1.112.0 · The tear sheet and the checklist · 5 December 2026
 
 - A maker can set a work on paper the way a gallery asks for it: a tear sheet (PDF), with the picture, then artist, title and year, medium, edition and place, its number on the register and where to enquire.
