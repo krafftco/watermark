@@ -169,6 +169,7 @@ jobs:
       - run: NODE_ENV=test node test/makershow.js
       # The artist's form (#320): a sentence, a lead, a dated statement, the facts, the doors; empty parts are not shown.
       - run: NODE_ENV=test node test/makerform.js
+      - run: NODE_ENV=test node test/moneycheck.js
       - run: NODE_ENV=test node test/tearsheet.js
       - run: NODE_ENV=test node test/following.js
       # Fit this screen (#313): the reach below a short window is found by a tap, kept on the device, applied at its own window only.

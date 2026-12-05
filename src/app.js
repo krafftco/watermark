@@ -2427,6 +2427,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   app.post('/studio/fixity/run', studioOnly, async (req, res) => { const r = await app.locals.archive.fixity(Number(req.body.n) || 50); res.redirect(`/studio/fixity?ok=${encodeURIComponent(`Checked ${r.ran}: ${r.ok} whole, ${r.bad} failing.`)}`); });
   require('./open').mountOpen(app, { db, V, mk, originalPath, images, cache, ledger, isStudio, makerOf: req => app.locals.accounts.makerOf(req) });
   require('./payouts').mountPayouts(app, { db, C, stripe, makerOf: req => app.locals.accounts.makerOf(req), isStudio, ledger, mail });
+  require('./moneycheck').mountMoneyCheck(app, { db, V, stripe, isStudio }); // (5 Dec) each priced licence read against Stripe: real, a test charge, or no payment at all; reads only
   require('./pocket').mountPocket(app, { db, C, stripe, buyerOf, setBuyer, ledger });
   require('./api').mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, ledger, limiter: require('./guardrails').limiter, verifyBuffer: (...a) => app.locals.archive.verifyBuffer(...a), upload: () => upload, makerBySlug: s => [maker, ...db.prepare('SELECT * FROM makers').all()].find(m => V.makerSlug(m) === s || m.handle === s) || null, regard: RG });
   require('./splits').mountSplits(app, { db, V, ledger, isStudio, makerOf: app.locals.accounts.makerOf, mk });
