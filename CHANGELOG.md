@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.112.0 · The tear sheet and the checklist · 5 December 2026
+
+- A maker can set a work on paper the way a gallery asks for it: a tear sheet (PDF), with the picture, then artist, title and year, medium, edition and place, its number on the register and where to enquire.
+- Several works selected in the Library, or a whole series, make a checklist (PDF): numbered, a small picture and the caption for each, up to 60 works.
+- Only what is on the work's record is written; nothing is filled in, and no price is named.
+
 ## 1.111.0 · The artist's page, one form · 4 December 2026
 
 - A living artist's page now has the form the house gives an artist from history: one photograph whole, the name, their sentence, their statement and record, then the work in order, year by year, each piece with its title, place and number.
