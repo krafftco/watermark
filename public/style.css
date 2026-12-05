@@ -6275,3 +6275,20 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 @media(max-width:820px){.afm-w{grid-template-columns:1fr}}
 .sqh-com{margin:0;padding:10px 16px 0}.sqh-com a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;background:currentColor;text-decoration:none;font:500 14px/1 var(--sans)}.sqh-com a{color:inherit}.sqh-com a{background:none;border:1px solid currentColor}
 .afm-f textarea{width:100%}
+/* (4 Dec) A living artist's page, the catalogue view (views.js makerPage): the photograph they chose, whole; who they are; then the work in order. */
+.mkc .mh-wrap{display:block}
+.mkc-lead{margin:0 0 clamp(20px,3vw,36px)}.mkc-lead a{display:block;aspect-ratio:var(--r,1.5);max-height:78vh;margin:0 auto;background:rgba(127,127,127,.1)}.mkc-lead img{display:block;width:100%;height:100%;object-fit:contain}.mkc-lead figcaption{margin-top:10px;font:400 13px/1.4 var(--sans);opacity:.7;text-align:center}
+.mkc-id{display:flex;gap:clamp(16px,2.4vw,28px);align-items:flex-start;max-width:900px}.mkc-por{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none}
+.mkc-id h1{font:400 clamp(34px,5vw,60px)/1.02 var(--disp);margin:0 0 10px;letter-spacing:-.01em}.mkc-meta{font:500 12px/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.66;margin:0 0 14px}.mkc-meta a{color:inherit}
+.mkc-line{font:400 clamp(20px,2.2vw,27px)/1.4 var(--disp);margin:0 0 20px;max-width:30em;text-wrap:pretty}
+.mkc-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 8px}.mkc-go{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 22px;border-radius:999px;background:var(--ink,#1c1b19);color:var(--paper,#f6f3ec);text-decoration:none;font:500 14px/1 var(--sans)}.mkc-go svg{width:26px;height:8px}
+.mkc-fo{font:400 13px/1.45 var(--sans);opacity:.7;margin:0 0 14px}
+.mkc-cat{padding:clamp(28px,5vw,64px) 0;border-top:1px solid var(--ln,#d8d3c8)}.mkc-cat .mh-wrap{display:block}
+.mkc-ch{margin:0 0 clamp(20px,3vw,36px)}.mkc-ch h2{font:400 clamp(26px,3.2vw,40px)/1.1 var(--disp);margin:0 0 8px;letter-spacing:0;text-transform:none}.mkc-ch p:not(.k){font:400 15px/1.5 var(--sans);opacity:.74;margin:0;max-width:44em}
+.mkc-y{margin:0 0 clamp(26px,4vw,48px)}.mkc-y h3{display:flex;align-items:baseline;gap:14px;font:400 clamp(22px,2.4vw,30px)/1 var(--disp);margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--ln,#d8d3c8)}.mkc-y h3 small{font:400 13px/1 var(--sans);opacity:.62}
+.mkc-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:clamp(18px,2.4vw,30px) clamp(14px,2vw,24px);align-items:end}
+.mkc-l li{min-width:0}.mkc-l a{display:block;aspect-ratio:var(--r,1.5);max-height:260px;background:rgba(127,127,127,.1)}.mkc-l img{display:block;width:100%;height:100%;object-fit:contain;object-position:left bottom}
+.mkc-l p{margin:9px 0 0;display:grid;gap:2px;font:400 13px/1.35 var(--sans)}.mkc-l b{font:400 16px/1.25 var(--disp)}.mkc-l span{opacity:.72}.mkc-l small{font-size:11.5px;letter-spacing:.06em;opacity:.72;font-variant-numeric:tabular-nums}
+.mkc-rest{margin:14px 0 0;font:500 14px/1 var(--sans)}.mkc-rest a{color:inherit;text-underline-offset:4px}
+.mkc-more{border-top:1px solid var(--ln,#d8d3c8)}.mkc-more>summary{cursor:pointer;list-style:none;max-width:1120px;margin:0 auto;padding:22px clamp(16px,4vw,56px);display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;min-height:44px}.mkc-more>summary::-webkit-details-marker{display:none}.mkc-more>summary span{font:400 22px/1.2 var(--disp)}.mkc-more>summary span::after{content:" +";opacity:.5}.mkc-more[open]>summary span::after{content:" −"}.mkc-more>summary small{font:400 13px/1.4 var(--sans);opacity:.64}.mkc-more>summary:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+@media(max-width:700px){.mkc-lead,.mkc-por,.mkc-id h1,.mkc-meta,.mkc-line,.mkc-acts,.mkc-fo{display:none}.mkc{padding-bottom:0}.mkc-id{flex-direction:column;gap:12px}.mkc-l{grid-template-columns:repeat(2,minmax(0,1fr))}.mkc-l a{max-height:200px}}

@@ -77,7 +77,7 @@ let dir;
   const leadTop = await p.evaluate(() => { const l = document.querySelector('.sqh-lead'); return l ? Math.round(l.getBoundingClientRect().top + scrollY) : -1; });
   assert.ok(g.top < 120 && leadTop > 0 && leadTop < vh, `the header is short: the lead photograph begins on the first screen (${leadTop} of ${vh})`);
   assert.strictEqual(g.n, 29, `the first page is the lead and twenty-nine tiles (${g.n})`); assert.ok(g.wide <= vw, 'the page is no wider than the screen');
-  assert.ok(g.view === 'works' && !g.rest && g.tabs === 'Works:true About:false', `the page as it was is behind About (${g.tabs}; ${g.rest})`);
+  assert.ok(g.view === 'works' && !g.rest && g.tabs === 'Works:true Catalogue:false', `the catalogue is behind the second tab (${g.tabs}; ${g.rest})`);
   await shot('maker');
   // More squares load as one scrolls, to the end and no further.
   const scrollEnd = async want => { const n0 = (await page()).n; await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForFunction(n => document.querySelectorAll('.sqg-t').length > n, n0, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(500); }; // one scroll to the foot, one page
@@ -100,10 +100,10 @@ let dir;
   await p.touchscreen.tap(Math.round(vw / 2), Math.round(vh / 3)); await p.waitForTimeout(700); // the chrome, if it had gone
   await p.evaluate(() => document.querySelector('[data-st-close]').click()); await p.waitForURL(u => u.pathname === '/m/mira-kell', { timeout: 8000 });
   await p.waitForFunction(s => { const a = document.querySelector(`[data-pgrid-sq="${s}"]`); if (!a) return false; const r = a.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, sqSlug, { timeout: 8000 });
-  // About holds the page as it was; Works brings the squares back.
+  // Catalogue holds the work in order (and, folded, what the page held); Works brings the squares back.
   await p.evaluate(() => scrollTo(0, 0)); await p.tap('[data-pgrid-tab="about"]'); await p.waitForTimeout(250); g = await page();
-  assert.ok(g.view === 'about' && g.rest && g.tabs === 'Works:false About:true', `About shows what the page held (${JSON.stringify([g.view, g.rest, g.tabs])})`);
-  assert.ok(await p.evaluate(() => { const el = document.querySelector('.mk-stats'); return !!el && el.getClientRects().length > 0 && /works/.test(el.textContent) && document.querySelector('.sqg').getClientRects().length === 0; }), 'nothing of the page is removed, and the squares step aside');
+  assert.ok(g.view === 'about' && g.rest && g.tabs === 'Works:false Catalogue:true', `Catalogue shows the work in order (${JSON.stringify([g.view, g.rest, g.tabs])})`);
+  assert.ok(await p.evaluate(() => { const el = document.querySelector('.mk-stats'), cat = document.querySelector('.mkc-cat'), more = document.querySelector('details.mkc-more'); return !!el && /works/.test(el.textContent) && !!more && more.contains(el) && !!cat && cat.getClientRects().length > 0 && document.querySelector('.sqg').getClientRects().length === 0; }), 'the catalogue shows, nothing of the page is removed (it is folded under More), and the squares step aside');
   assert.deepStrictEqual(g.h1s, ['Mira Kell'], 'the name is said once there too');
   await p.tap('[data-pgrid-tab="works"]'); await p.waitForTimeout(200); assert.strictEqual((await page()).view, 'works');
 
@@ -187,12 +187,12 @@ let dir;
 
   // 7. A desk keeps its page: no short header, the page's own heading.
   { const d = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }); const dp = await d.newPage(); dp.on('pageerror', e => errs.push(e.message));
-    for (const [u, name] of [['/m/mira-kell', 'Mira Kell.'], ['/art/ada-verme', 'Ada Verme']]) { await dp.goto(base + u, { waitUntil: 'load' }); await dp.waitForTimeout(300);
+    for (const [u, name] of [['/m/mira-kell', 'Mira Kell'], ['/art/ada-verme', 'Ada Verme']]) { await dp.goto(base + u, { waitUntil: 'load' }); await dp.waitForTimeout(300);
       const s = await dp.evaluate(() => { const vis = el => !!el && el.getClientRects().length > 0; return { sqh: vis(document.querySelector('.sqh')), h1s: [...document.querySelectorAll('h1')].filter(vis).map(x => x.textContent.trim()), n: document.querySelectorAll('.sqg-t').length }; });
       assert.ok(!s.sqh && s.n <= 30, `${u} on a desk is the page as it was (${JSON.stringify(s)})`); assert.deepStrictEqual(s.h1s, [name], `${u} on a desk has its own heading`); }
     await d.close(); }
   // With no script the page is the header, the first squares and then everything it held.
-  { const html = await (await fetch(base + '/m/mira-kell?ok=1')).text(); assert.ok(html.indexOf('class="sqh"') > 0 && html.indexOf('class="sqh"') < html.indexOf('class="mh"') && /data-pgrid-tabs/.test(html) && /class="sqh-tabs" hidden/.test(html), 'with no script: the header and the squares, then the page'); }
+  { const html = await (await fetch(base + '/m/mira-kell?ok=1')).text(); assert.ok(html.indexOf('class="sqh"') > 0 && html.indexOf('class="sqh"') < html.indexOf('class="mh mkc"') && /data-pgrid-tabs/.test(html) && /class="sqh-tabs" hidden/.test(html), 'with no script: the header and the squares, then the page'); }
 
   assert.deepStrictEqual(errs, [], 'no page errors');
   await browser.close(); srv.close();

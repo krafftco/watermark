@@ -33,9 +33,9 @@ const { createApp } = require('../src/app');
   assert(sheet.length > 100, 'the form is on the page'); assert(/<p class="k">Statement<\/p><p>The river first\.<\/p><p>Then the town\. No tags\.<\/p><p class="afm-by">Mira Kell, [A-Z][a-z]+ 20\d\d<\/p>/.test(sheet), 'the statement, in paragraphs, signed and dated: ' + sheet.slice(0, 400));
   assert(/<dt>Born<\/dt><dd>1988<\/dd>/.test(sheet) && /<dt>Based<\/dt><dd>Lisbon<\/dd>/.test(sheet) && /<dt>Working since<\/dt><dd>2011<\/dd>/.test(sheet), 'the facts');
   assert(/<h3>Exhibitions<\/h3><ul><li>2026, Low Water, Galeria Um, Lisbon<\/li><li>2024, Rivers, Porto<\/li><\/ul>/.test(sheet) && /<h3>Publications<\/h3>/.test(sheet) && /<h3>Collections<\/h3>/.test(sheet), 'the lists');
-  assert(/class="afm-doors"><a href="\/commission\?to=mira-kell">Commission Mira<\/a><a href="\/wander\?maker=mira-kell">Collect or license the work<\/a>/.test(sheet), 'the doors');
-  assert(/<p class="sqh-say">I photograph rivers and the towns beside them\.<\/p>/.test(html) && /<p class="lede">I photograph rivers and the towns beside them\.<\/p>/.test(html), 'the sentence, on a phone and at a desk');
-  assert(html.indexOf('class="afm"') > html.indexOf('class="mh-who"') && html.indexOf('class="afm"') < html.indexOf('class="mh-stats"'), 'the form follows the introduction');
+  assert(!/afm-doors/.test(html) && /<p class="mkc-acts"><a class="mkc-go" href="\/wander\?maker=mira-kell">/.test(html) && /<a class="fo-b mh-com" href="\/commission\?to=mira-kell">Commission Mira<\/a>/.test(html), 'the doors are in the header: wander, follow, commission');
+  assert(/<p class="sqh-say">I photograph rivers and the towns beside them\.<\/p>/.test(html) && /<p class="mkc-line">I photograph rivers and the towns beside them\.<\/p>/.test(html), 'the sentence, on a phone and at a desk');
+  assert(html.indexOf('class="afm"') > html.indexOf('class="mh mkc"') && html.indexOf('class="afm"') < html.indexOf('class="mkc-cat"') && html.indexOf('class="mkc-cat"') < html.indexOf('class="mkc-more"') && html.indexOf('class="mkc-more"') < html.indexOf('class="mh-stats"'), 'the header, the form, the catalogue, then the rest folded away');
 
   // A statement over the length is kept to its first 150 words; saving the same statement does not redate it; clearing it removes the part.
   const post = async over => { const f = new FormData(); for (const [k, v] of Object.entries({ name: 'Mira Kell', place: 'Lisbon', line: m.line, statement: m.statement, since: '2011', ...over })) f.append(k, v); return go('/account/profile', { method: 'POST', body: f }); };
@@ -46,7 +46,7 @@ const { createApp } = require('../src/app');
   // The lead: chosen from the Library; only a work on view, only the maker's own; and undone from the profile.
   r = await go('/account/profile/lead', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: 'slug=' + slugs[2] }); assert.deepStrictEqual(await r.json(), { ok: true, lead: slugs[2] });
   html = await pub(); assert(new RegExp(`class="sqh-lead"><a href="[^"]*at=${slugs[2]}"`).test(html), 'the phone opens with the chosen photograph'); assert(!new RegExp(`data-pgrid-sq="${slugs[2]}"`).test(html), 'and does not show it twice'); assert(new RegExp(`data-pgrid-sq="${slugs[0]}"`).test(html));
-  assert(new RegExp(`class="mh-plate"><a href="/w/${slugs[2]}"`).test(html), 'and so does the desk');
+  assert(new RegExp(`class="mkc-lead"><a href="/w/${slugs[2]}"`).test(html), 'and so does the desk');
   r = await go('/account/profile/lead', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: 'slug=' + slugs[3] }); assert.strictEqual(r.status, 409, 'a work off view cannot open the page');
   r = await fetch(base + '/account/profile/lead', { method: 'POST', headers: { origin: base, 'content-type': 'application/x-www-form-urlencoded' }, body: 'slug=' + slugs[1] }); assert.strictEqual(r.status, 401, 'a stranger chooses nothing');
   await post({ lead_clear: '1' }); assert.strictEqual(db.prepare('SELECT lead_work l FROM makers WHERE id=?').get(mk.id).l, null);

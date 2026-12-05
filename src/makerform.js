@@ -9,7 +9,7 @@
 //   statement     in their words, under 150 words, dated the day it was last changed (statement_at)
 //   since         the year they began (with `place` and, if they choose, `born`: the facts)
 //   cv            { shows, pubs, held }: exhibitions, publications, collections; a line each, at most twelve
-//   the doors     Commission, and the work itself (collect, license): the ways to approach them
+//   the doors     Commission is on the page's header (views.js), beside Wander and Follow; each work carries its own
 //
 // Kept on the maker's row; edited on /account/profile (src/account-views.js, saved from src/accounts.js by `save`);
 // the lead is also set from the Library's menu. Shown by `sheet` on the page (views.js `makerPage`) and by `head`
@@ -64,7 +64,7 @@ function mountMakerForm(app, { db, V, makerOf }) {
   });
 
   // The page's form: the statement, the facts, the lists, the doors. '' when the maker has filled none of it.
-  function sheet(m, { slug, n = 0 } = {}) {
+  function sheet(m) {
     if (!m || (m.kind && m.kind !== 'maker')) return '';
     const c = cvOf(m), f = first(m.name), st = String(m.statement || '').trim();
     const facts = [m.born_show && m.born ? ['Born', esc(m.born)] : null, m.place ? ['Based', esc(m.place)] : null, m.since ? ['Working since', esc(m.since)] : null].filter(Boolean);
@@ -74,7 +74,6 @@ function mountMakerForm(app, { db, V, makerOf }) {
     return `<section class="afm" aria-label="${esc(m.name)}: statement and biography"><div class="afm-w">
 ${st ? `<div class="afm-s"><p class="k">Statement</p>${st.split(/\n{2,}/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}<p class="afm-by">${esc(m.name)}${monthOf(m.statement_at) ? `, ${esc(monthOf(m.statement_at))}` : ''}</p></div>` : ''}
 ${facts.length || lists ? `<div class="afm-b">${facts.length ? `<dl class="afm-d">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}${lists}</div>` : ''}
-<p class="afm-doors"><a href="/commission?to=${esc(m.handle)}">Commission ${esc(f)}</a>${n ? `<a href="/wander?maker=${encodeURIComponent(slug || m.handle)}">Collect or license the work</a>` : ''}</p>
 </div></section>`;
   }
   // One sentence for the phone's header: theirs, or none.
