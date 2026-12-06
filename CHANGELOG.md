@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.116.0 · Albums follow the person · 6 December 2026
+
+- An album opened by someone who is signed in is kept on their account, and is in "Your albums" on any device.
+- Albums a phone or computer opened before its person signed in are added to the account when they sign in.
+- Signed in, "Your albums" leads to the rest of the account: the gallery of what is owned and licensed, "Pictures of you" for a person's say on how pictures of them are used, and Settings.
+- Signed out, the foot of an album offers sign-in to keep it.
+
 ## 1.115.1 · An album scrolls freely · 5 December 2026
 
 - An album's page scrolls without catching. Each picture in the grid now loads at the size its place needs, the heart on each picture no longer blurs what is behind it, and pictures far off the screen are not drawn until they come near.

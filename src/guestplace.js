@@ -15,10 +15,19 @@ const DCOLS = 'd.id, d.token, d.share_token, d.maker_id, d.title, d.status, d.ex
 function mountGuestPlace(app, { db, C, V, buyerOf, makerOf }) {
   const { esc, tidy } = V; const D = () => app.locals.deliveries;
   try { db.exec('CREATE INDEX IF NOT EXISTS deliveries_client ON deliveries (lower(client_email))'); } catch (e) { console.error('[guest place] index', e.message); }
+  // (6 Dec, Will: "when someone has a link and they open it, it is added to their account") An album opened by a
+  // person whose address is proven is kept on their account (album_opens), so it is there on any device; the albums a
+  // device opened before its person signed in are folded in at the sign-in (signin.js calls fold).
+  db.exec(`CREATE TABLE IF NOT EXISTS album_opens (id INTEGER PRIMARY KEY, buyer_id INTEGER NOT NULL, delivery_id INTEGER NOT NULL, via TEXT NOT NULL DEFAULT 'd', at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE (buyer_id, delivery_id))`);
+  const idOf = (kind, tok) => { const d = kind === 's' ? db.prepare('SELECT id, status, expires_at, door FROM deliveries WHERE share_token = ?').get(tok) : db.prepare('SELECT id, status, expires_at, door FROM deliveries WHERE token = ?').get(tok); return d && D().live(d) && !(kind === 's' && D().isPrivate(d)) ? d.id : null; };
+  const keep = (buyerId, kind, tok) => { const id = idOf(kind, tok); if (!id) return; try { if (!db.prepare('SELECT 1 FROM album_opens WHERE buyer_id = ? AND delivery_id = ?').get(buyerId, id)) db.prepare('INSERT INTO album_opens (buyer_id, delivery_id, via) VALUES (?,?,?)').run(buyerId, id, kind === 's' ? 's' : 'd'); else if (kind === 'd') db.prepare("UPDATE album_opens SET via = 'd' WHERE buyer_id = ? AND delivery_id = ? AND via <> 'd'").run(buyerId, id); } catch (e) { console.error('[guest place] keep', e.message); } };
+  const provenBuyer = req => { const pe = app.locals.provenEmail ? app.locals.provenEmail(req) : null; const b = pe ? buyerOf(req) : null; return b && b.email && String(b.email).toLowerCase() === pe ? b : null; };
+  function fold(req, buyer) { if (!buyer || !buyer.id) return; for (const [k, t] of listOf(req)) keep(buyer.id, k, t); }
   const listOf = req => String((req.cookies || {})[CK] || '').split('.').map(x => { const m = /^([ds])([\w-]{8,60})$/.exec(x); return m ? [m[1], m[2]] : null; }).filter(Boolean).slice(0, MOST);
   // A device keeps the address of an album it opened: the newest first, MOST at most.
   function remember(req, res, kind, tok) {
     if (!tok || !/^[\w-]{8,60}$/.test(tok)) return;
+    const pb = provenBuyer(req); if (pb) keep(pb.id, kind, tok);
     const cur = listOf(req); if (cur.length && cur[0][0] === kind && cur[0][1] === tok) return;
     const next = [[kind, tok]].concat(cur.filter(([k, t]) => !(k === kind && t === tok))).slice(0, MOST).map(([k, t]) => k + t).join('.');
     res.cookie(CK, next, { maxAge: 400 * 864e5, httpOnly: true, sameSite: 'lax', secure: /^https:/.test(C.base || '') }); if (req.cookies) req.cookies[CK] = next;
@@ -30,6 +39,8 @@ function mountGuestPlace(app, { db, C, V, buyerOf, makerOf }) {
     if (pe) for (const d of db.prepare(`SELECT ${DCOLS} FROM deliveries d WHERE lower(d.client_email) = ? ORDER BY d.id DESC LIMIT ${SHOW}`).all(pe)) put(d, `/deliver/${d.token}`, 'sent');
     if (dts.length) for (const d of db.prepare(`SELECT ${DCOLS} FROM deliveries d WHERE d.token IN (${dts.map(() => '?').join(',')}) LIMIT ${MOST}`).all(...dts)) put(d, `/deliver/${d.token}`, 'opened');
     if (sts.length) for (const d of db.prepare(`SELECT ${DCOLS} FROM deliveries d WHERE d.share_token IN (${sts.map(() => '?').join(',')}) LIMIT ${MOST}`).all(...sts)) { if (!dl.isPrivate(d)) put(d, `/a/${d.share_token}`, 'opened'); }
+    const pb = provenBuyer(req);
+    if (pb) for (const d of db.prepare(`SELECT ${DCOLS}, o.via AS via FROM album_opens o JOIN deliveries d ON d.id = o.delivery_id WHERE o.buyer_id = ? ORDER BY o.id DESC LIMIT ${SHOW}`).all(pb.id)) { if (d.via === 's' && dl.isPrivate(d)) continue; put(d, d.via === 's' ? `/a/${d.share_token}` : `/deliver/${d.token}`, 'opened'); }
     const order = new Map(dev.map(([k, t], i) => [k + t, i]));
     const albums = [...seen.values()].sort((a, z) => (a.how === 'sent' ? 0 : 1) - (z.how === 'sent' ? 0 : 1) || (order.get('d' + a.d.token) ?? order.get('s' + a.d.share_token) ?? 99) - (order.get('d' + z.d.token) ?? order.get('s' + z.d.share_token) ?? 99) || z.d.id - a.d.id).slice(0, SHOW).map(({ d, href }) => {
       const m = db.prepare('SELECT name FROM makers WHERE id=?').get(d.maker_id); const c = dl.coverOf(d);
@@ -54,6 +65,7 @@ function mountGuestPlace(app, { db, C, V, buyerOf, makerOf }) {
     res.send(V.layout({ title: 'Your albums · Watermark', path: '/yours/albums', desc: 'The albums you have been sent, and what you kept.', body: `<section class="gpl"><p class="k">Yours</p><h1>Your albums.</h1>
 <p class="gpl-l">${none ? 'When someone sends you an album on Watermark, it is kept here: the album, the photographs you keep from it, and the ones you heart.' : 'Every album you have been sent, the private galleries you are inside, and what you kept.'}</p>
 ${g.proven ? '' : `<p class="gpl-sign">${g.signed ? 'Sign in with a code sent to your email and the albums sent to that address appear here on any device.' : (none ? 'If an album was sent to your email, sign in with that address and it appears here.' : 'These are remembered on this device. Sign in with your email and they follow you anywhere.')} <a href="/signin?next=${encodeURIComponent('/yours/albums')}">Sign in with your email</a></p>`}
+${g.signed ? `<nav class="gpl-doors" aria-label="Your account"><a href="/yours"><b>Your gallery</b><span>What you own and licensed, with the files</span></a><a href="/yours/sitter"><b>Pictures of you</b><span>Your say on how they are used; your releases</span></a><a href="/yours?tab=settings"><b>Settings</b><span>Your name, your address, your devices</span></a></nav>` : ''}
 ${g.albums.length ? `<h2 class="gpl-h">Sent to you</h2><div class="gpl-g">${g.albums.map(card).join('')}</div>` : ''}
 ${g.rooms.length ? `<h2 class="gpl-h">Private galleries</h2><div class="gpl-g">${g.rooms.map(room).join('')}</div>` : ''}
 ${g.kept.length ? `<h2 class="gpl-h">Kept</h2><p class="gpl-n">Photographs you kept from an album. They are in <a href="/yours">your gallery</a>, with their files.</p><div class="gpl-t">${g.kept.map(k => thumb(k.slug, k.title, '/yours')).join('')}</div>` : ''}
@@ -61,7 +73,7 @@ ${g.hearts.length ? `<h2 class="gpl-h">Hearted</h2><div class="gpl-t">${g.hearts
 <div class="gpl-own"><p><b>Send one of your own.</b> An album is one link: your photographs on a dark wall, each credited to you inside the file, open for as long as you choose.</p><p><a class="buy-btn" href="${mk ? '/account/deliveries/new' : '/join'}">${mk ? 'Make an album' : 'Start your own album'}</a></p></div>
 </section>` }));
   });
-  app.locals.guestPlace = { remember, read, listOf };
+  app.locals.guestPlace = { remember, read, listOf, fold };
   return app.locals.guestPlace;
 }
 module.exports = { mountGuestPlace };
