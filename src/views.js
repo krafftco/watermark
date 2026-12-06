@@ -143,6 +143,8 @@ const setDeskPath = h => { deskPath = h || ''; };
 // The request's own path (30 Oct): every page knows where it is, so the rooms sheet marks it and /yours rooms show, even
 // when a view passes no path. Set by a middleware in app.js through AsyncLocalStorage, so two requests never mix.
 const { AsyncLocalStorage } = require('async_hooks'); const REQ = new AsyncLocalStorage(); const reqPath = () => (REQ.getStore() || {}).path || '';
+// (5 Dec) Whether the person on this request keeps a studio: asked once a page, only where the bar is drawn. app.js gives the question (setMakerHere).
+let MAKER_HERE = null; const setMakerHere = fn => { MAKER_HERE = fn; }; const makerHere = () => { const st = REQ.getStore(); if (!st || !st.req || !MAKER_HERE || st.req.preparing) return false; /* a copy being prepared for strangers is a stranger's, whoever asked for it (prepared.js) */ if (st.mk === undefined) { try { st.mk = !!MAKER_HERE(st.req); } catch (e) { st.mk = false; } } return st.mk; };
 const setDeskStatus = fn => { deskStatus = fn; };
 // Every maker is a collector. One switch, the same in the studio and the gallery: Studio | Gallery.
 let houseMaker = null; const setHouseMaker = h => { houseMaker = h; };
@@ -194,7 +196,8 @@ const ROOMS = {
 };
 // The daily doors in the header's row; everything else is in the sheet.
 const MAIN = {
-  maker: [['/account', 'Studio'], ['/account/table', 'Library'], ['/account/upload', 'Add work'], ['/account/requests', 'Requests'], ['/account/payouts', 'Getting paid']],
+  // (5 Dec, Will: "put delivery on the tab bar for creators, I use it all the time, and am constantly searching for it") Albums sits after Add work: bring it in, send it out.
+  maker: [['/account', 'Studio'], ['/account/table', 'Library'], ['/account/upload', 'Add work'], ['/account/deliveries', 'Albums'], ['/account/requests', 'Requests'], ['/account/payouts', 'Getting paid']],
   house: [['/studio', 'Holdings'], ['/studio/trove', 'Works'], ['/studio/licenses', 'Licenses'], ['/studio/accounts', 'Accounts'], ['/studio/analytics', 'The numbers']],
 };
 const roomsFor = kind => kind === 'house' ? ROOMS.house : [...(deskGallery ? ROOMS.gallery : []), ...(deskInstitution ? ROOMS.institution : []), ...(deskCompany ? ROOMS.company : []), ...(deskPrinter ? ROOMS.printer : []), ...(deskCustodian ? ROOMS.custodian : []), ...ROOMS.maker];
@@ -305,7 +308,9 @@ const TABS = (path, wander) => {
   const p = path || '';
   const on = (re) => re.test(p) ? ' aria-current="page"' : '';
   // (28 Nov, Will: "Discover is hidden on the iPhone; guide people") the quiet bar is four: Discover is the way to the museums, the artists and the years.
-  if (QUIET) return `<nav class="tb tb-4" aria-label="The house"><a href="/wander" class="tb-w"${/^\/wander(\/|$)/.test(p) || (wander && p === '/') ? ' aria-current="page"' : ''}>${I.wave}<span>Wander</span></a><a href="/look"${wander ? '' : on(TAB_LOOK)}>${I.look}<span>Discover</span></a><button type="button" data-find-open="${wander ? 'stroll' : 'page'}">${I.find}<span>Find</span></button><a href="/yours" data-tb-you${on(TAB_YOU)}>${I.you}<span>You</span></a></nav>`;
+  // (5 Dec) A maker's bar carries Albums, the room they send from: five, with You last.
+  const mkr = makerHere(), albums = mkr ? `<a href="/account/deliveries" data-tb-albums>${I.send}<span>Albums</span></a>` : '';
+  if (QUIET) return `<nav class="tb${mkr ? '' : ' tb-4'}" aria-label="The house"><a href="/wander" class="tb-w"${/^\/wander(\/|$)/.test(p) || (wander && p === '/') ? ' aria-current="page"' : ''}>${I.wave}<span>Wander</span></a><a href="/look"${wander ? '' : on(TAB_LOOK)}>${I.look}<span>Discover</span></a><button type="button" data-find-open="${wander ? 'stroll' : 'page'}">${I.find}<span>Find</span></button>${albums}<a href="/yours" data-tb-you${on(TAB_YOU)}>${I.you}<span>You</span></a></nav>`;
   return `<nav class="tb" aria-label="The house"><a href="/wander" class="tb-w"${/^\/wander(\/|$)/.test(p) || (wander && p === '/') ? ' aria-current="page"' : ''}>${I.wave}<span>Wander</span></a><a href="/look"${wander ? '' : on(TAB_LOOK)}>${I.look}<span>Look</span></a><button type="button" data-find-open="${wander ? 'stroll' : 'page'}">${I.find}<span>Find</span></button><a href="/library"${on(TAB_READ)}>${I.facing}<span>Read</span></a><a href="/yours" data-tb-you${on(TAB_YOU)}>${I.you}<span>You</span></a></nav>`;
 };
 function deskHeader(path = '') {
@@ -1931,7 +1936,7 @@ ${rows.length ? `<ul class="cn-c">${rows.map(p => `<li><div><b>${esc(p.name)}</b
 <p class="note">A partner reads <code>${esc(base)}/api/partner/v1</code> with <code>Authorization: Bearer &lt;key&gt;</code>.</p></section>` });
 }
 
-module.exports = { away, AWAY, setDeskCustodian, setLifeline, lifeOf, everything, DOORS, setQuiet, isQuiet, REQ, ROOMS, startPage, setTenant, setDeskInstitution, setDeskCompany, setDeskPrinter, vrPage, setLaunched, feedbackPage, feedbackDesk, connections, splitsPage, partnersDesk, GUIDE_SWITCH, plainRights, savePage, noticesPage, basketPage, WAVE_MARK, VER, handPage, sign, SIGNS, setHouseMaker, setDeskAdmin, setDeskGallery, openShelf: (...a) => require('./open').openShelf(...a), offline, appPage, library: (...a) => require('./library').library(...a), text: (...a) => require('./library').text(...a), verifyFile, hall, hallDesk, indexRow, notFound, setDeskPath, setDeskStatus, viewingRoom, farewell, artists, copyrightPage, swapNew, swap, guestbook, friends, friendThanks, keeping, makerSlug, mlink, seat, contractBody, contractPage, closerEdit, regTag, isRegistered, isReference, refTag, tidy, K_MARK, tip, tipThanks, SHIELD, shieldBlock, voicesEdit, signin, series, setThanks, claim, makerPage, patronThanks, journal, patronage, collectors, collector, layout, room, viewer, life, home, reported, collection, work, buy, ask, thanks, licenseForm, requested, certificate, verify, registerPage, about, terms, esc, money, date, termText };
+module.exports = { setMakerHere, away, AWAY, setDeskCustodian, setLifeline, lifeOf, everything, DOORS, setQuiet, isQuiet, REQ, ROOMS, startPage, setTenant, setDeskInstitution, setDeskCompany, setDeskPrinter, vrPage, setLaunched, feedbackPage, feedbackDesk, connections, splitsPage, partnersDesk, GUIDE_SWITCH, plainRights, savePage, noticesPage, basketPage, WAVE_MARK, VER, handPage, sign, SIGNS, setHouseMaker, setDeskAdmin, setDeskGallery, openShelf: (...a) => require('./open').openShelf(...a), offline, appPage, library: (...a) => require('./library').library(...a), text: (...a) => require('./library').text(...a), verifyFile, hall, hallDesk, indexRow, notFound, setDeskPath, setDeskStatus, viewingRoom, farewell, artists, copyrightPage, swapNew, swap, guestbook, friends, friendThanks, keeping, makerSlug, mlink, seat, contractBody, contractPage, closerEdit, regTag, isRegistered, isReference, refTag, tidy, K_MARK, tip, tipThanks, SHIELD, shieldBlock, voicesEdit, signin, series, setThanks, claim, makerPage, patronThanks, journal, patronage, collectors, collector, layout, room, viewer, life, home, reported, collection, work, buy, ask, thanks, licenseForm, requested, certificate, verify, registerPage, about, terms, esc, money, date, termText };
 
 // Tell us (beta): one page, a few fields, no account needed. What lands is read at Studio → Feedback.
 function feedbackPage({ from = '', sent = false, err = '' }) {

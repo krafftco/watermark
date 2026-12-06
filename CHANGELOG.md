@@ -12,6 +12,11 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - What was sent to an address opens only once that address has been proven with a sign-in code. An address that was only typed opens nothing.
 - Every album's foot leads to "Your albums", and the room offers the way to send an album of one's own.
 - A new album asks how long it stays open at the top of the form. It stays open unless a closing day is chosen.
+## 1.114.1 · Albums in reach · 5 December 2026
+
+- Albums is on the studio's row, after Add work.
+- On a phone, a maker's bar carries Albums between Find and You.
+- When an upload is in, the page offers to send those photographs as an album, already selected.
 
 ## 1.114.0 · The money, checked against Stripe · 5 December 2026
 
