@@ -5,6 +5,14 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.115.0 · Your albums · 5 December 2026
+
+- A person who is sent an album now has a place to come back to: "Your albums", under You. It holds the albums they were sent, the private galleries they are inside, and the photographs they kept and hearted.
+- Without signing in, a device remembers the albums it has opened. Signing in with an email shows what was sent to that address on any device.
+- What was sent to an address opens only once that address has been proven with a sign-in code. An address that was only typed opens nothing.
+- Every album's foot leads to "Your albums", and the room offers the way to send an album of one's own.
+- A new album asks how long it stays open at the top of the form. It stays open unless a closing day is chosen.
+
 ## 1.114.0 · The money, checked against Stripe · 5 December 2026
 
 - The Studio can read every priced licence against Stripe and see which were really paid, which were test charges, and which have no payment on record, with a sum for each.

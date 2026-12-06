@@ -1479,6 +1479,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   const auth = require('./auth').mountAuth(app, { db, C, buyerOf, setBuyer, ledger, V, makerOf: app.locals.accounts.makerOf, setMaker: app.locals.accounts.setMaker });
   // Signing in by email: a six-digit code or the link in the message; the same email opens a maker's room.
   require('./signin').mountSignin(app, { db, C, buyerOf, setBuyer, ledger, V, mail, makerOf: app.locals.accounts.makerOf, setMaker: app.locals.accounts.setMaker });
+  require('./guestplace').mountGuestPlace(app, { db, C, V, buyerOf, makerOf: app.locals.accounts.makerOf }); // (5 Dec) Your albums: what a person was sent, kept and hearted, in one place
   require('./door').mountDoor(app, { db, C, V, ledger, buyerOf, openStudio: res => app.locals.openStudio(res), isStudio, passkeysOf: b => (app.locals.passkeysOf ? app.locals.passkeysOf(b) : []) }); // the Studio door: email code + passkey
   // A collector records a print they have made of a work they hold. It shows on their wall and in the work's life.
   app.post('/yours/print', (req, res) => {
