@@ -21,6 +21,8 @@ const { createApp } = require('../src/app');
   // A stranger asking next is still a stranger (the bar is asked per request, never remembered).
   b = bar(await (await fetch(base + '/library')).text()); assert(/class="tb tb-4"/.test(b) && !/Albums/.test(b), 'and a stranger after a maker');
 
+  // A copy prepared for strangers is a stranger's, even when a maker's request makes it.
+  const V = require('../src/views'); assert(!/Albums/.test(V.REQ.run({ path: '/library', req: { preparing: true, cookies: jar } }, () => V.layout({ title: 't', body: '<p>x</p>', path: '/library' }))), 'a prepared copy never carries the maker’s tab');
   // The desk's row: Albums after Add work.
   const desk = await (await go('/account')).text(); const row = (desk.match(/<nav class="dh-rooms"[^>]*>.*?<\/nav>/s) || [''])[0];
   assert(row.indexOf('>Add work</a>') > 0 && row.indexOf('>Add work</a>') < row.indexOf('<a href="/account/deliveries"') && row.indexOf('>Albums</a>') < row.indexOf('>Requests</a>'), 'the row: Add work, Albums, Requests');

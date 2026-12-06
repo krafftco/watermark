@@ -144,7 +144,7 @@ const setDeskPath = h => { deskPath = h || ''; };
 // when a view passes no path. Set by a middleware in app.js through AsyncLocalStorage, so two requests never mix.
 const { AsyncLocalStorage } = require('async_hooks'); const REQ = new AsyncLocalStorage(); const reqPath = () => (REQ.getStore() || {}).path || '';
 // (5 Dec) Whether the person on this request keeps a studio: asked once a page, only where the bar is drawn. app.js gives the question (setMakerHere).
-let MAKER_HERE = null; const setMakerHere = fn => { MAKER_HERE = fn; }; const makerHere = () => { const st = REQ.getStore(); if (!st || !st.req || !MAKER_HERE) return false; if (st.mk === undefined) { try { st.mk = !!MAKER_HERE(st.req); } catch (e) { st.mk = false; } } return st.mk; };
+let MAKER_HERE = null; const setMakerHere = fn => { MAKER_HERE = fn; }; const makerHere = () => { const st = REQ.getStore(); if (!st || !st.req || !MAKER_HERE || st.req.preparing) return false; /* a copy being prepared for strangers is a stranger's, whoever asked for it (prepared.js) */ if (st.mk === undefined) { try { st.mk = !!MAKER_HERE(st.req); } catch (e) { st.mk = false; } } return st.mk; };
 const setDeskStatus = fn => { deskStatus = fn; };
 // Every maker is a collector. One switch, the same in the studio and the gallery: Studio | Gallery.
 let houseMaker = null; const setHouseMaker = h => { houseMaker = h; };
