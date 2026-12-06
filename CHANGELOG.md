@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.115.1 · An album scrolls freely · 5 December 2026
+
+- An album's page scrolls without catching. Each picture in the grid now loads at the size its place needs, the heart on each picture no longer blurs what is behind it, and pictures far off the screen are not drawn until they come near.
+
 ## 1.115.0 · Your albums · 5 December 2026
 
 - A person who is sent an album now has a place to come back to: "Your albums", under You. It holds the albums they were sent, the private galleries they are inside, and the photographs they kept and hearted.

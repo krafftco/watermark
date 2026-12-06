@@ -26,6 +26,8 @@ const { createApp } = require('../src/app');
 
   // Ines opens her link: the device keeps it, and the album's foot leads back.
   const ines = person(); let r = await ines(`/deliver/${dI.token}`); t = await r.text(); assert.strictEqual(r.status, 200); assert(ines.jar.wm_dv === 'd' + dI.token, 'the device keeps the album’s address'); assert(t.includes('<a href="/yours/albums">Your albums</a>'), 'the foot leads to her albums');
+  if (process.env.DBG) console.log((t.match(/<figure class="dv-w"[^]{0,700}/) || ['none'])[0]);
+  assert(new RegExp(`<img src="/img/${slugs[0]}/screen[^" ]*" srcset="/img/${slugs[0]}/thumb[^" ]* 600w, /img/${slugs[0]}/screen[^" ]* 1600w" sizes="[^"]+" alt="[^"]*" loading="lazy" decoding="async"`).test(t), 'a tile asks for the copy its column needs (5 Dec: the album’s scroll)'); { const css = fs.readFileSync(path.join(__dirname, '../public/style.css'), 'utf8'); assert(!/\.dvh-b\{[^}]*backdrop-filter/.test(css) && /\.dv-grid>\.dv-w[^{]*\{content-visibility:auto/.test(css), 'no blur a tile, and tiles far off are not drawn'); }
   t = await (await ines('/yours/albums')).text();
   assert(t.includes('<h2 class="gpl-h">Sent to you</h2>') && t.includes(`href="/deliver/${dI.token}"`) && t.includes('<b>The June shoot</b>') && t.includes('Mira Kell · 3 photographs') && t.includes('Kept open'), 'her album, here');
   assert(!t.includes('Otto at forty') && t.includes('remembered on this device'), 'only hers, and said to be on this device');
