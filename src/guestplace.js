@@ -22,6 +22,11 @@ function mountGuestPlace(app, { db, C, V, buyerOf, makerOf }) {
   const idOf = (kind, tok) => { const d = kind === 's' ? db.prepare('SELECT id, status, expires_at, door FROM deliveries WHERE share_token = ?').get(tok) : db.prepare('SELECT id, status, expires_at, door FROM deliveries WHERE token = ?').get(tok); return d && D().live(d) && !(kind === 's' && D().isPrivate(d)) ? d.id : null; };
   const keep = (buyerId, kind, tok) => { const id = idOf(kind, tok); if (!id) return; try { if (!db.prepare('SELECT 1 FROM album_opens WHERE buyer_id = ? AND delivery_id = ?').get(buyerId, id)) db.prepare('INSERT INTO album_opens (buyer_id, delivery_id, via) VALUES (?,?,?)').run(buyerId, id, kind === 's' ? 's' : 'd'); else if (kind === 'd') db.prepare("UPDATE album_opens SET via = 'd' WHERE buyer_id = ? AND delivery_id = ? AND via <> 'd'").run(buyerId, id); } catch (e) { console.error('[guest place] keep', e.message); } };
   const provenBuyer = req => { const pe = app.locals.provenEmail ? app.locals.provenEmail(req) : null; const b = pe ? buyerOf(req) : null; return b && b.email && String(b.email).toLowerCase() === pe ? b : null; };
+  // (6 Dec, Will: "they're downloading stuff and it collects in their app") A photograph downloaded by a person whose
+  // address is proven is listed for them (album_saves): no licence, no file kept twice, only that they took it and from
+  // which album.
+  db.exec(`CREATE TABLE IF NOT EXISTS album_saves (id INTEGER PRIMARY KEY, buyer_id INTEGER NOT NULL, delivery_id INTEGER NOT NULL, work_id INTEGER NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE (buyer_id, work_id))`);
+  function saved(req, d, w) { try { const pb = provenBuyer(req); if (!pb || !d || !w) return; if (!db.prepare('SELECT 1 FROM album_saves WHERE buyer_id = ? AND work_id = ?').get(pb.id, w.id)) db.prepare('INSERT INTO album_saves (buyer_id, delivery_id, work_id) VALUES (?,?,?)').run(pb.id, d.id, w.id); } catch (e) { console.error('[guest place] saved', e.message); } }
   function fold(req, buyer) { if (!buyer || !buyer.id) return; for (const [k, t] of listOf(req)) keep(buyer.id, k, t); }
   const listOf = req => String((req.cookies || {})[CK] || '').split('.').map(x => { const m = /^([ds])([\w-]{8,60})$/.exec(x); return m ? [m[1], m[2]] : null; }).filter(Boolean).slice(0, MOST);
   // A device keeps the address of an album it opened: the newest first, MOST at most.
@@ -51,13 +56,14 @@ function mountGuestPlace(app, { db, C, V, buyerOf, makerOf }) {
     // Hearts are kept under the device until a person has a gallery, then under the gallery: both are theirs.
     const whos = [b && b.id ? 'b:' + b.id : null, /^[\w-]{12,40}$/.test((req.cookies || {}).wm_dvh || '') ? 'v:' + req.cookies.wm_dvh : null].filter(Boolean);
     const hearts = whos.length ? db.prepare(`SELECT w.slug, w.title, ${DCOLS} FROM delivery_hearts h JOIN deliveries d ON d.id = h.delivery_id JOIN works w ON w.id = h.work_id WHERE h.who IN (${whos.map(() => '?').join(',')}) ORDER BY h.at DESC LIMIT ${SHOW}`).all(...whos).filter(r => dl.live(r)).map(r => ({ slug: r.slug, title: r.title, href: dl.isPrivate(r) || !dts.includes(r.token) ? `/a/${r.share_token || dl.shareOf(r)}` : `/deliver/${r.token}` })) : [];
-    return { albums, rooms, kept, hearts, signed: !!(b && b.email) || !!makerOf(req), proven: !!pe };
+    const saves = pb ? db.prepare(`SELECT w.slug, w.title, ${DCOLS} FROM album_saves x JOIN deliveries d ON d.id = x.delivery_id JOIN works w ON w.id = x.work_id WHERE x.buyer_id = ? ORDER BY x.id DESC LIMIT ${SHOW}`).all(pb.id).filter(r => dl.live(r)).map(r => ({ slug: r.slug, title: r.title, href: (dl.isPrivate(r) ? `/a/${r.share_token || dl.shareOf(r)}` : `/deliver/${r.token}`) + `#p-${r.slug}` })) : [];
+    return { albums, rooms, kept, hearts, saves, signed: !!(b && b.email) || !!makerOf(req), proven: !!pe };
   }
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const dayName = d => { const [y, mo, dd] = String(d).split('-'); return `${Number(dd)} ${MONTHS[Number(mo) - 1] || ''} ${y}`; };
 
   app.get('/yours/albums', (req, res) => {
-    const g = read(req); const none = !g.albums.length && !g.rooms.length && !g.kept.length && !g.hearts.length; const mk = makerOf(req);
+    const g = read(req); const none = !g.albums.length && !g.rooms.length && !g.kept.length && !g.hearts.length && !g.saves.length; const mk = makerOf(req);
     const card = a => `<a class="gpl-a" href="${esc(a.href)}">${a.cover ? `<img src="${esc(a.cover)}" alt="" loading="lazy">` : '<span class="gpl-no"></span>'}<b>${esc(a.title)}</b><span>${a.maker ? `${esc(a.maker)} · ` : ''}${Number(a.n)} ${Number(a.n) === 1 ? 'photograph' : 'photographs'}</span><small>${a.until ? `Open until ${esc(dayName(a.until))}` : 'Kept open'}</small></a>`;
     const room = a => `<a class="gpl-a" href="${esc(a.href)}">${a.cover ? `<img src="${esc(a.cover)}" alt="" loading="lazy">` : '<span class="gpl-no"></span>'}<b>${esc(a.title)}</b><span>${a.maker ? `${esc(a.maker)} · ` : ''}${Number(a.people)} inside</span><small>${Number(a.said) ? `${Number(a.said)} said on the bench` : 'A private gallery'}</small></a>`;
     const thumb = (slug, title, href) => `<a href="${esc(href)}"><img src="/img/${esc(slug)}/thumb" alt="${esc(tidy(title))}" loading="lazy"></a>`;
@@ -69,11 +75,12 @@ ${g.signed ? `<nav class="gpl-doors" aria-label="Your account"><a href="/yours">
 ${g.albums.length ? `<h2 class="gpl-h">Sent to you</h2><div class="gpl-g">${g.albums.map(card).join('')}</div>` : ''}
 ${g.rooms.length ? `<h2 class="gpl-h">Private galleries</h2><div class="gpl-g">${g.rooms.map(room).join('')}</div>` : ''}
 ${g.kept.length ? `<h2 class="gpl-h">Kept</h2><p class="gpl-n">Photographs you kept from an album. They are in <a href="/yours">your gallery</a>, with their files.</p><div class="gpl-t">${g.kept.map(k => thumb(k.slug, k.title, '/yours')).join('')}</div>` : ''}
+${g.saves.length ? `<h2 class="gpl-h">Downloaded</h2><p class="gpl-n">Photographs you downloaded from an album. Each leads back to it.</p><div class="gpl-t">${g.saves.map(h => thumb(h.slug, h.title, h.href)).join('')}</div>` : ''}
 ${g.hearts.length ? `<h2 class="gpl-h">Hearted</h2><div class="gpl-t">${g.hearts.map(h => thumb(h.slug, h.title, h.href)).join('')}</div>` : ''}
 <div class="gpl-own"><p><b>Send one of your own.</b> An album is one link: your photographs on a dark wall, each credited to you inside the file, open for as long as you choose.</p><p><a class="buy-btn" href="${mk ? '/account/deliveries/new' : '/join'}">${mk ? 'Make an album' : 'Start your own album'}</a></p></div>
 </section>` }));
   });
-  app.locals.guestPlace = { remember, read, listOf, fold };
+  app.locals.guestPlace = { remember, read, listOf, fold, saved };
   return app.locals.guestPlace;
 }
 module.exports = { mountGuestPlace };
