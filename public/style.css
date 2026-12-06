@@ -6296,4 +6296,11 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 .fwr-n{list-style:none;padding:0;margin:8px 0 34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px 28px}.fwr-n li{display:grid;gap:4px;border-top:1px solid var(--ln);padding-top:12px}.fwr-n b{font:400 clamp(30px,4vw,44px)/1 var(--disp);font-variant-numeric:tabular-nums}.fwr-n span{color:var(--mu);font-size:14px}
 .fwr-h{font:400 22px/1.2 var(--disp);margin:30px 0 8px}.fwr-note{color:var(--mu);font-size:13.5px;margin:0 0 10px;max-width:60ch}
 .fwr-m,.fwr-l{list-style:none;padding:0;margin:0;max-width:560px}.fwr-m li,.fwr-l li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-bottom:1px solid var(--ln)}.fwr-m b{font-weight:400;font-variant-numeric:tabular-nums}.fwr-l a{color:var(--ink)}.fwr-l small{color:var(--mu);font-size:13px;white-space:nowrap}
+/* (5 Dec) Your albums: the guest's own place. */
+.gpl{max-width:1100px;margin:0 auto;padding:44px 22px 80px}.gpl h1{font:400 clamp(34px,5vw,56px)/1.05 var(--disp);margin:6px 0 12px}.gpl-l{font-size:18px;line-height:1.5;max-width:60ch;margin:0 0 14px}.gpl-sign{color:var(--mu);font-size:15px;margin:0 0 8px;max-width:64ch}.gpl-sign a{color:var(--ink);white-space:nowrap}
+.gpl-h{font:400 24px/1.2 var(--disp);margin:40px 0 14px;letter-spacing:0;text-transform:none}.gpl-n{color:var(--mu);font-size:14px;margin:-6px 0 12px}.gpl-n a{color:var(--ink)}
+.gpl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:26px 20px}.gpl-a{display:grid;gap:4px;color:var(--ink);text-decoration:none}.gpl-a img,.gpl-no{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--ln);margin-bottom:6px}.gpl-a b{font-weight:500;font-size:16px}.gpl-a span{color:var(--mu);font-size:14px}.gpl-a small{color:var(--mu);font-size:13px}
+.gpl-t{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.gpl-t img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--ln)}
+.gpl-own{margin-top:56px;padding-top:24px;border-top:1px solid var(--ln);max-width:60ch}.gpl-own p{margin:0 0 14px;line-height:1.55}
+.dv-yours{margin-top:10px}
 

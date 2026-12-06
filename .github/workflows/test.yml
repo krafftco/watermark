@@ -170,6 +170,7 @@ jobs:
       # The artist's form (#320): a sentence, a lead, a dated statement, the facts, the doors; empty parts are not shown.
       - run: NODE_ENV=test node test/makerform.js
       - run: NODE_ENV=test node test/albumstab.js
+      - run: NODE_ENV=test node test/guestplace.js
       - run: NODE_ENV=test node test/moneycheck.js
       - run: NODE_ENV=test node test/tearsheet.js
       - run: NODE_ENV=test node test/following.js

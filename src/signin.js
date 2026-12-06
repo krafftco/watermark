@@ -30,6 +30,13 @@ function mountSignin(app, { db, C, buyerOf, setBuyer, makerOf, setMaker, mail, l
   // Once (12 Nov): addresses typed at the open door before this day, with nothing brought in, are unproven too, so the
   // first-week letters stop going to addresses a form-filler typed.
   try { if (!db.prepare("SELECT 1 FROM settings WHERE k='email_ok_1112'").get()) { db.prepare("UPDATE makers SET email_ok=0 WHERE door='record' AND NOT EXISTS (SELECT 1 FROM works w WHERE w.maker_id=makers.id)").run(); db.prepare("INSERT INTO settings (k, v) VALUES ('email_ok_1112','1') ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(); } } catch (e) { console.error('[signin] email_ok', e.message); }
+  try { if (!db.prepare("SELECT 1 FROM pragma_table_info('buyers') WHERE name='typed'").get()) db.exec('ALTER TABLE buyers ADD COLUMN typed INTEGER NOT NULL DEFAULT 0'); } catch (e) { console.error('[signin] typed', e.message); }
+  // (5 Dec) Proof of an address. A gallery can be opened on an address that was only typed (keeping a photograph from
+  // an album: buyers.typed 1). What was SENT to an address opens only for a person who has proven it is theirs: a
+  // maker whose address is proven, or a device that signed in to the gallery with a code, a link or a passkey (the
+  // cookie wm_bp, signed for that gallery, that address and its session generation).
+  const PROOF = 'wm_bp'; const proofOf = b => crypto.createHmac('sha256', String(C.secret || '')).update(`bp.${b.id}.${String(b.email || '').toLowerCase()}.${b.sess || 0}`).digest('base64url').slice(0, 32);
+  app.locals.provenEmail = req => { const m = makerOf(req); if (m && m.email && Number(m.email_ok) !== 0) return String(m.email).toLowerCase(); const b = buyerOf(req); return b && b.email && (req.cookies || {})[PROOF] === proofOf(b) ? String(b.email).toLowerCase() : null; };
   function admit(req, res, email, how = 'code') {
     let { maker } = whois(email); let { buyer } = whois(email);
     // (12 Nov) The open door lets a new address in unproven. The first time that address is proven (a code, a link,
@@ -52,8 +59,12 @@ function mountSignin(app, { db, C, buyerOf, setBuyer, makerOf, setMaker, mail, l
       if (!buyer.customer && cur.customer) db.prepare('UPDATE buyers SET customer=?, pm=COALESCE(pm, ?) WHERE id=?').run(cur.customer, cur.pm, buyer.id);
     }
     if (maker && !buyer.name) db.prepare('UPDATE buyers SET name=? WHERE id=?').run(maker.name, buyer.id);
+    // (5 Dec) A gallery opened on a typed address becomes its owner's the first time the address is proven: every
+    // device let in on the typed address alone is signed out.
+    if (how !== 'record') { const bb = db.prepare('SELECT typed FROM buyers WHERE id=?').get(buyer.id); if (bb && Number(bb.typed) === 1) db.prepare('UPDATE buyers SET typed=0, sess=COALESCE(sess,0)+1 WHERE id=?').run(buyer.id); }
     const fresh = db.prepare('SELECT * FROM buyers WHERE id=?').get(buyer.id);
     setBuyer(res, fresh, !!fresh.pm);
+    if (how !== 'record' && fresh.email) { const v = proofOf(fresh); res.cookie(PROOF, v, { maxAge: 365 * 864e5, httpOnly: true, sameSite: 'lax', secure: /^https:/.test(C.base || '') }); if (req.cookies) req.cookies[PROOF] = v; }
     if (maker) setMaker(res, maker);
     if (app.locals.claimStood) app.locals.claimStood(res, req, fresh);
     const first = ((maker && maker.name) || fresh.name || '').split(' ')[0];
