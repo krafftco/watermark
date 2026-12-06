@@ -16,37 +16,38 @@ const { chromium } = require('playwright'); const { createApp } = require('../sr
   await sp.request.post(base + '/account/deliveries', { data: body.toString(), headers: { origin: base, 'content-type': 'application/x-www-form-urlencoded' }, maxRedirects: 0 }).catch(() => {});
   const d = db.prepare("SELECT * FROM deliveries WHERE title='A portrait'").get(); assert(d, 'the album is made');
 
-  // A guest on a phone presses Download: the sheet, not the file.
+  // A guest on a phone presses Download: the file comes at once, and the sheet rises beside it.
   const g = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true }); const p = await g.newPage();
-  await p.goto(`${base}/deliver/${d.token}`); const dlLink = p.locator(`a[href*="/${slugs[0]}/file"]`).first();
-  assert(await dlLink.count(), 'a download is offered'); await dlLink.evaluate(a => a.click());
-  await p.waitForSelector('.dvj[role="dialog"]'); assert.strictEqual(await p.locator('#dvj-h').textContent(), 'Keep it in your Watermark.'); assert(await p.locator('.dvj-skip').isVisible(), 'Just download is there');
+  await p.goto(`${base}/deliver/${d.token}`); const dlLink = p.locator(`a[href*="/${slugs[0]}/file"]`).first(); assert(await dlLink.count(), 'a download is offered');
+  const [file] = await Promise.all([p.waitForEvent('download'), dlLink.evaluate(a => a.click())]); assert(/\.jpe?g$/i.test(file.suggestedFilename()), 'the download is never held: ' + file.suggestedFilename());
+  await p.waitForSelector('.dvj[role="dialog"]'); assert.strictEqual(await p.locator('#dvj-h').textContent(), 'Keep it in your Watermark.'); assert(/Your download has started/.test(await p.locator('.dvj-p').textContent()) && await p.locator('.dvj-skip').isVisible(), 'the offer, and Not now');
   assert.strictEqual(await p.evaluate(() => document.activeElement && document.activeElement.name), 'email', 'the email field has the focus');
   if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, 'keepit-1.png') });
 
-  // Her email, then the six digits: she is signed in, the album is hers, and the download follows.
+  // Her email, then the six digits: she is signed in, the album is hers, and what she just took is listed.
   await p.fill('.dvj-f input', 'ansley@example.com'); await p.click('.dvj-go'); await p.waitForFunction(() => document.querySelector('.dvj-f input') && document.querySelector('.dvj-f input').name === 'code');
   const row = db.prepare("SELECT * FROM signins WHERE email='ansley@example.com' ORDER BY id DESC LIMIT 1").get(); db.prepare('UPDATE signins SET code_hash=? WHERE id=?').run(crypto.createHash('sha256').update(`${row.salt}:246810`).digest('hex'), row.id);
   await p.fill('.dvj-f input', '000000'); await p.click('.dvj-go'); await p.waitForFunction(() => /Not that one/.test(document.querySelector('.dvj-say').textContent)); // a wrong code is said, and she can try again
   await p.fill('.dvj-f input', '246 810'); await p.click('.dvj-go'); await p.waitForFunction(() => document.getElementById('dvj-h').textContent === 'It is yours.');
   if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, 'keepit-2.png') });
-  const [file] = await Promise.all([p.waitForEvent('download'), p.click('.dvj-go')]); assert(/\.jpe?g$/i.test(file.suggestedFilename()), 'the download follows: ' + file.suggestedFilename());
-  assert.strictEqual(await p.locator('.dvj').count(), 0, 'the sheet is gone');
   const b = db.prepare("SELECT * FROM buyers WHERE email='ansley@example.com'").get(); assert(b, 'her account exists');
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM album_opens WHERE buyer_id=? AND delivery_id=?').get(b.id, d.id).n, 1, 'the album is on her account');
-  assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM album_saves WHERE buyer_id=?').get(b.id).n, 1, 'and the download is listed');
+  await p.waitForFunction(() => true); for (let i = 0; i < 20 && !db.prepare('SELECT COUNT(*) AS n FROM album_saves WHERE buyer_id=?').get(b.id).n; i++) await p.waitForTimeout(100);
+  assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM album_saves WHERE buyer_id=?').get(b.id).n, 1, 'and the photograph she took just before is listed');
+  await p.click('.dvj-go'); assert.strictEqual(await p.locator('.dvj').count(), 0, 'Done closes the sheet');
   // The next download asks nothing.
-  const [file2] = await Promise.all([p.waitForEvent('download'), p.locator(`a[href*="/${slugs[1]}/file"]`).first().evaluate(a => a.click())]); assert(file2, 'signed in: straight to the file'); assert.strictEqual(await p.locator('.dvj').count(), 0);
+  const [file2] = await Promise.all([p.waitForEvent('download'), p.locator(`a[href*="/${slugs[1]}/file"]`).first().evaluate(a => a.click())]); assert(file2, 'signed in: the file'); await p.waitForTimeout(1000); assert.strictEqual(await p.locator('.dvj').count(), 0, 'and no sheet');
   await p.goto(base + '/yours/albums'); const t = await p.content();
   assert(t.includes('<b>A portrait</b>') && t.includes('<h2 class="gpl-h">Downloaded</h2>') && t.includes(`/img/${slugs[0]}/thumb`) && t.includes(`/img/${slugs[1]}/thumb`) && t.includes(`/deliver/${d.token}#p-${slugs[0]}`), 'Your albums: the album, and both downloads leading back to it');
 
-  // Another guest says "Just download": the file comes, nothing is made, and the house does not ask again.
+  // Another guest says "Not now": nothing is made, and the house does not ask again.
   const g2 = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true }); const q = await g2.newPage(); const before = db.prepare('SELECT COUNT(*) AS n FROM buyers').get().n;
-  await q.goto(`${base}/deliver/${d.token}`); await q.locator(`a[href*="/${slugs[0]}/file"]`).first().evaluate(a => a.click()); await q.waitForSelector('.dvj');
-  const [file3] = await Promise.all([q.waitForEvent('download'), q.click('.dvj-skip')]); assert(file3, 'Just download downloads');
-  const [file4] = await Promise.all([q.waitForEvent('download'), q.locator(`a[href*="/${slugs[1]}/file"]`).first().evaluate(a => a.click())]); assert(file4 && !(await q.locator('.dvj').count()), 'and is not asked again');
+  await q.goto(`${base}/deliver/${d.token}`); const [file3] = await Promise.all([q.waitForEvent('download'), q.locator(`a[href*="/${slugs[0]}/file"]`).first().evaluate(a => a.click())]); assert(file3, 'the file comes first'); await q.waitForSelector('.dvj'); await q.click('.dvj-skip'); assert.strictEqual(await q.locator('.dvj').count(), 0);
+  const [file4] = await Promise.all([q.waitForEvent('download'), q.locator(`a[href*="/${slugs[1]}/file"]`).first().evaluate(a => a.click())]); await q.waitForTimeout(1000); assert(file4 && !(await q.locator('.dvj').count()), 'and is not asked again');
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM buyers').get().n, before, 'no account was made'); assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM album_saves').get().n, 2, 'nothing listed for a stranger');
-  // Escape closes the sheet and nothing downloads.
-  const g3 = await browser.newContext({ viewport: { width: 1200, height: 800 } }); const z = await g3.newPage(); await z.goto(`${base}/deliver/${d.token}`); await z.locator(`a[href*="/${slugs[0]}/file"]`).first().evaluate(a => a.click()); await z.waitForSelector('.dvj'); await z.keyboard.press('Escape'); assert.strictEqual(await z.locator('.dvj').count(), 0, 'Escape closes it');
+  // A stranger cannot have a photograph listed for anyone.
+  const sv = await q.request.post(`${base}/deliver/${d.token}/${slugs[0]}/saved`, { headers: { origin: base } }); assert(sv.ok(), 'the door answers'); assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM album_saves').get().n, 2, 'and lists nothing for someone not signed in');
+  // Escape closes the sheet.
+  const g3 = await browser.newContext({ viewport: { width: 1200, height: 800 }, acceptDownloads: true }); const z = await g3.newPage(); await z.goto(`${base}/deliver/${d.token}`); await z.locator(`a[href*="/${slugs[0]}/file"]`).first().evaluate(a => a.click()); await z.waitForSelector('.dvj'); await z.keyboard.press('Escape'); assert.strictEqual(await z.locator('.dvj').count(), 0, 'Escape closes it');
   await browser.close(); srv.close(); console.log('keep it: holds'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

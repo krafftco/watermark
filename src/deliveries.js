@@ -790,6 +790,13 @@ ${made ? `<div class="grp-made"><p><b>${esc(first(made.name))} is invited.</b>${
     else db.prepare('INSERT INTO delivery_hearts (delivery_id, work_id, who) VALUES (?,?,?) ON CONFLICT DO NOTHING').run(d.id, w.id, who);
     res.json({ ok: true, on: !on, n: heartsOf(d, who).size });
   });
+  // (6 Dec) A photograph taken just before its person signed in is listed for them once they have (album.js asks).
+  app.post(['/deliver/:token/:slug/saved', '/a/:share/:slug/saved'], (req, res) => {
+    const d = albumOf(req); if (!d || !live(d)) return res.status(404).json({ ok: false });
+    const can = capsOf(req, d, !!req.params.share); if (!can.see || !can.download) return res.status(403).json({ ok: false });
+    const w = findIn(d, req.params.slug); if (!w) return res.status(404).json({ ok: false });
+    if (app.locals.guestPlace) app.locals.guestPlace.saved(req, d, w); res.json({ ok: true });
+  });
   app.get(['/deliver/:token/all.zip', '/a/:share/all.zip'], async (req, res) => {
     const d = albumOf(req); if (!d || !live(d)) return res.sendStatus(404);
     const can = capsOf(req, d, !!req.params.share); if (!can.see || !can.download) return res.sendStatus(403);
