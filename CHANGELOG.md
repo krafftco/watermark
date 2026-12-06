@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.114.1 · Albums in reach · 5 December 2026
+
+- Albums is on the studio's row, after Add work.
+- On a phone, a maker's bar carries Albums between Find and You.
+- When an upload is in, the page offers to send those photographs as an album, already selected.
+
 ## 1.114.0 · The money, checked against Stripe · 5 December 2026
 
 - The Studio can read every priced licence against Stripe and see which were really paid, which were test charges, and which have no payment on record, with a sum for each.
