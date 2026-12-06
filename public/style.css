@@ -6309,4 +6309,10 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
    one far off the screen is not drawn until it comes near. */
 .dv-grid>.dv-w,.dvs .dv-w{content-visibility:auto;contain-intrinsic-size:auto 320px}
 .gpl-doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px;margin:22px 0 0;border-top:1px solid var(--ln)}.gpl-doors a{display:grid;gap:3px;padding:14px 0;border-bottom:1px solid var(--ln);color:var(--ink);text-decoration:none}.gpl-doors b{font-weight:500}.gpl-doors span{color:var(--mu);font-size:14px}
+/* (6 Dec) Keep it: the sheet a first download opens for someone not signed in. On the album's dark wall. */
+.dvj{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.62);display:grid;place-items:end center;padding:0}.dvj-b{width:min(520px,100%);background:#15130f;color:#f2ede4;padding:28px 24px calc(26px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12);display:grid;gap:14px}
+@media(min-width:640px){.dvj{place-items:center}.dvj-b{border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:32px}}
+.dvj-h{font:400 28px/1.1 var(--disp);margin:0;letter-spacing:0;text-transform:none;color:#f2ede4}.dvj-p{margin:0;color:#cfc8ba;font-size:15.5px;line-height:1.5}.dvj-f{display:grid;gap:10px}
+.dvj-f input{font:400 17px/1.2 var(--sans);padding:14px 12px;background:#0b0a09;color:#f2ede4;border:1px solid rgba(255,255,255,.28);border-radius:4px;width:100%}.dvj-f input::placeholder{color:#8f887b}
+.dvj-go{width:100%;font:500 16px/1 var(--sans);padding:16px;background:#f2ede4;color:#0b0a09;border:0;border-radius:4px;cursor:pointer}.dvj-go:disabled{opacity:.6}.dvj-skip{justify-self:center;background:none;border:0;color:#cfc8ba;font:400 15px/1 var(--sans);padding:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.dvj-say{margin:0;min-height:1.2em;color:#e9b8a0;font-size:14.5px}
 

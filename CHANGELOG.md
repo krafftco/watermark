@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.117.0 · Keep it · 6 December 2026
+
+- The first time someone who is not signed in downloads from an album, the house offers to keep it for them: their email, a six-digit code, and the album and what they download are theirs in one place. The download follows.
+- "Just download" is always there; the house then does not ask again for a week.
+- What a signed-in person downloads from an album is listed under "Downloaded" in Your albums, each picture leading back to its album.
+
 ## 1.116.0 · Albums follow the person · 6 December 2026
 
 - An album opened by someone who is signed in is kept on their account, and is in "Your albums" on any device.
