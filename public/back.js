@@ -86,8 +86,11 @@
       if (dx < 8) return;
       if (!chip) { chip = document.createElement('div'); chip.className = 'bks'; chip.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; chip.style.transition = 'background .15s'; document.body.appendChild(chip); }
       var d = Math.min(dx, 140); chip.style.top = (t.clientY - 22) + 'px'; chip.style.transform = 'translateX(' + (d * 0.6 - 44) + 'px)'; chip.classList.toggle('on', dx > 90);
-      if (dx > 8 && e.cancelable) e.preventDefault();
-    }, { passive: false });
+      // (6 Dec, Will: "the album page gets stuck… with scrolling it isn't responsive until you scroll a lot and then it
+      // catches up") This listener was not passive, on the whole window: on iOS every scroll on every page waited for
+      // it to say it would not stop the scroll, and on a busy page (an album of hundreds) the wait was felt. It only
+      // watches now; a page cannot scroll sideways, so there was nothing to stop.
+    }, { passive: true });
     addEventListener('touchend', function () {
       if (!on) return; on = false; var far = dx > 90;
       if (chip) { var c = chip; chip = null; c.style.transition = ''; c.offsetWidth; c.style.transform = far ? 'translateX(40px)' : 'translateX(-44px)'; c.style.opacity = '0'; setTimeout(function () { c.remove(); }, 260); }
