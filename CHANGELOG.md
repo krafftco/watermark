@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.117.2 · The words of an album · 6 December 2026
+
+- An album says it was sent, not delivered: "Sent with Watermark", "This album has closed", and "Start your own album" at its foot.
+- The maker's Albums room speaks of sending photographs to the people in them, or to anyone, not to a client; the new-album form asks who it is for.
+- The house's words are written down in the design guide: four roles on one account (maker, collector, curator, guest), work rather than content, ownership said one way.
+
 ## 1.117.1 · A work's page, in the order of use · 6 December 2026
 
 - On a work's page, what a person can do with it now comes straight after its name: collecting it, the uses, a print. Each use is one row.
