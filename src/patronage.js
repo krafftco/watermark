@@ -92,6 +92,13 @@ function mountPatronage(app, { db, C, stripe, maker, slugify, buyerOf, setBuyer,
     } catch (e) { console.error('[patron]', e.message); db.prepare("DELETE FROM patrons WHERE id=? AND status='pending'").run(id); res.redirect(`/m/${slugOf(m)}?unavailable=1#patron`); }
   });
 
+  // (6 Dec) A monthly patron is let into the maker's patrons' album (deliveries.js); let out when the last patronage they
+  // hold with that maker has ended.
+  const albums = () => app.locals.deliveries && app.locals.deliveries.patronsAlbum;
+  function inAlbum(p) { try { const A = albums(); if (!A || !p || p.status !== 'active' || !p.email) return; const m = db.prepare('SELECT * FROM makers WHERE id=?').get(p.maker_id); if (m) A.admit(m, { name: p.name, email: p.email }); } catch (e) { console.error('[patron] album', e.message); } }
+  function outOfAlbum(p) { try { const A = albums(); if (!A || !p || !p.email) return; const m = db.prepare('SELECT * FROM makers WHERE id=?').get(p.maker_id); if (!m) return; const still = db.prepare("SELECT 1 FROM patrons WHERE maker_id=? AND lower(email)=? AND status IN ('active','ending') AND id<>?").get(p.maker_id, String(p.email).toLowerCase(), p.id); A.release(m, p.email, !!still); } catch (e) { console.error('[patron] album', e.message); } }
+  // Patrons who joined before the album existed are let in once the house is up (each is invited once; invite() knows).
+  setImmediate(() => { try { if (!albums()) return; for (const p of db.prepare("SELECT * FROM patrons WHERE status IN ('active','ending') AND recurring = 1 AND email IS NOT NULL ORDER BY id LIMIT 500").all()) { const A = albums(); const m = db.prepare('SELECT * FROM makers WHERE id=?').get(p.maker_id); const d = m && A.of(m); if (d && db.prepare("SELECT 1 FROM delivery_members WHERE delivery_id=? AND lower(email)=? AND status='in'").get(d.id, String(p.email).toLowerCase())) continue; inAlbum({ ...p, status: 'active' }); } } catch (e) { console.error('[patron] album catch-up', e.message); } });
   function activate(id, s) {
     const p = db.prepare('SELECT * FROM patrons WHERE id=?').get(id); if (!p || p.status !== 'pending' || p.stripe_session !== s.id) return p;
     if (s.status !== 'complete' && s.payment_status !== 'paid') return p;
@@ -99,12 +106,13 @@ function mountPatronage(app, { db, C, stripe, maker, slugify, buyerOf, setBuyer,
     if (!db.prepare("UPDATE patrons SET status=?, stripe_sub=?, email=COALESCE(?, email), name=COALESCE(name, ?), started_at=datetime('now') WHERE id=? AND status='pending'")
       .run(p.recurring ? 'active' : 'given', s.subscription || null, d.email || null, d.name || null, id).changes) return db.prepare('SELECT * FROM patrons WHERE id=?').get(id); // (#123) the claim: once, whichever copy of the website comes first
     ledger.append(db, p.recurring ? 'patron.joined' : 'patron.gave', `patron-${id}`, { maker: db.prepare('SELECT handle FROM makers WHERE id=?').get(p.maker_id).handle, level: p.level });
-    return db.prepare('SELECT * FROM patrons WHERE id=?').get(id);
+    const fresh = db.prepare('SELECT * FROM patrons WHERE id=?').get(id); inAlbum(fresh); return fresh;
   }
+  app.locals.patronAlbum = { inAlbum, outOfAlbum };
   app.locals.patronEvent = event => {
     const o = event.data.object;
     if (event.type === 'checkout.session.completed' && o.metadata && o.metadata.patron) activate(Number(o.metadata.patron), o);
-    if (event.type === 'customer.subscription.deleted' && o.metadata && o.metadata.patron) db.prepare("UPDATE patrons SET status='ended', ended_at=datetime('now') WHERE id=?").run(Number(o.metadata.patron));
+    if (event.type === 'customer.subscription.deleted' && o.metadata && o.metadata.patron) { const pid = Number(o.metadata.patron); db.prepare("UPDATE patrons SET status='ended', ended_at=datetime('now') WHERE id=?").run(pid); outOfAlbum(db.prepare('SELECT * FROM patrons WHERE id=?').get(pid)); }
   };
 
   app.get('/patron/:id/thanks', async (req, res) => {
