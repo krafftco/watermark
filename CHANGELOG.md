@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.117.1 · A work's page, in the order of use · 6 December 2026
+
+- On a work's page, what a person can do with it now comes straight after its name: collecting it, the uses, a print. Each use is one row.
+- The paragraph explaining hats and bravos is gone; the hat says what it is on the button.
+- The medium and pixel size are in the "Provenance and record" fold.
+
 ## 1.117.0 · Keep it · 6 December 2026
 
 - The first time someone who is not signed in downloads from an album, the download starts as always and the house offers to keep it for them: their email, a six-digit code, and the album and what they download are theirs in one place.

@@ -6315,4 +6315,7 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 .dvj-h{font:400 28px/1.1 var(--disp);margin:0;letter-spacing:0;text-transform:none;color:#f2ede4}.dvj-p{margin:0;color:#cfc8ba;font-size:15.5px;line-height:1.5}.dvj-f{display:grid;gap:10px}
 .dvj-f input{font:400 17px/1.2 var(--sans);padding:14px 12px;background:#0b0a09;color:#f2ede4;border:1px solid rgba(255,255,255,.28);border-radius:4px;width:100%}.dvj-f input::placeholder{color:#8f887b}
 .dvj-go{width:100%;font:500 16px/1 var(--sans);padding:16px;background:#f2ede4;color:#0b0a09;border:0;border-radius:4px;cursor:pointer}.dvj-go:disabled{opacity:.6}.dvj-skip{justify-self:center;background:none;border:0;color:#cfc8ba;font:400 15px/1 var(--sans);padding:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.dvj-say{margin:0;min-height:1.2em;color:#e9b8a0;font-size:14.5px}
+/* (6 Dec) What a person can do with a work, straight under its name. */
+.lot-act{margin:18px 0 22px}.lot-act>h2:first-child,.lot-act .more-uses:first-child{margin-top:0}
+.lot-act .use{padding:13px 0;gap:3px 16px;align-items:baseline}.lot-act .use .un{font-size:20px;grid-column:1;grid-row:1}.lot-act .use .ua,.lot-act .use .up{grid-column:2;grid-row:1;justify-self:end}.lot-act .use .ud{grid-column:1/-1;grid-row:2;font-size:13.5px;line-height:1.35;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
