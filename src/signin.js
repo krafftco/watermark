@@ -65,6 +65,7 @@ function mountSignin(app, { db, C, buyerOf, setBuyer, makerOf, setMaker, mail, l
     const fresh = db.prepare('SELECT * FROM buyers WHERE id=?').get(buyer.id);
     setBuyer(res, fresh, !!fresh.pm);
     if (how !== 'record' && fresh.email) { const v = proofOf(fresh); res.cookie(PROOF, v, { maxAge: 365 * 864e5, httpOnly: true, sameSite: 'lax', secure: /^https:/.test(C.base || '') }); if (req.cookies) req.cookies[PROOF] = v; }
+    if (how !== 'record' && app.locals.guestPlace) { try { app.locals.guestPlace.fold(req, fresh); } catch (e) { console.error('[signin] albums', e.message); } } // (6 Dec) the albums this device opened are theirs now, on any device
     if (maker) setMaker(res, maker);
     if (app.locals.claimStood) app.locals.claimStood(res, req, fresh);
     const first = ((maker && maker.name) || fresh.name || '').split(' ')[0];

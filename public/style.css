@@ -6308,4 +6308,5 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
    sized by the column it sits in (the 600 copy in a grid, the 1,600 only where the tile is the width of a phone), and
    one far off the screen is not drawn until it comes near. */
 .dv-grid>.dv-w,.dvs .dv-w{content-visibility:auto;contain-intrinsic-size:auto 320px}
+.gpl-doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px;margin:22px 0 0;border-top:1px solid var(--ln)}.gpl-doors a{display:grid;gap:3px;padding:14px 0;border-bottom:1px solid var(--ln);color:var(--ink);text-decoration:none}.gpl-doors b{font-weight:500}.gpl-doors span{color:var(--mu);font-size:14px}
 

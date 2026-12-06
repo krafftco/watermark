@@ -44,16 +44,31 @@ const { createApp } = require('../src/app');
   t = await (await other('/yours/albums')).text(); assert(!t.includes('Otto at forty') && !t.includes(dO.token), 'a typed address opens nothing sent to it');
 
   // Otto proves the address (a code): on a new device, with no link, his album is there; the device that typed it is signed out.
-  const otto = person(); const signin = require('../src/signin');
-  r = await otto('/signin/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'otto@example.com' }) }); const sent = await r.json(); assert(sent.ok, 'a code is sent');
-  const row = db.prepare("SELECT * FROM signins WHERE email='otto@example.com' ORDER BY id DESC LIMIT 1").get(); const code = (app.locals.lastSigninCode && app.locals.lastSigninCode('otto@example.com')) || (signin.peek && signin.peek(row)) || null;
-  if (code) { r = await otto('/signin/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'otto@example.com', code }) }); assert((await r.json()).ok, 'signed in'); }
-  else { const link = require('crypto').randomBytes(24).toString('base64url'); db.prepare('UPDATE signins SET link=? WHERE id=?').run(link, row.id); r = await otto(`/signin/${link}`); assert(r.status < 400, 'signed in by the link ' + r.status); }
+  const otto = person();
+  const signIn = async (go, email) => { let q = await go('/signin/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) }); assert((await q.json()).ok, 'a code is sent'); const row = db.prepare('SELECT * FROM signins WHERE email=? ORDER BY id DESC LIMIT 1').get(email); const link = require('crypto').randomBytes(24).toString('base64url'); db.prepare('UPDATE signins SET link=? WHERE id=?').run(link, row.id); q = await go(`/signin/${link}`); assert(q.status < 400, 'signed in by the link ' + q.status); };
+  await signIn(otto, 'otto@example.com');
   assert.strictEqual(app.locals.provenEmail({ cookies: otto.jar }), 'otto@example.com', 'proven');
   t = await (await otto('/yours/albums')).text(); assert(t.includes('<b>Otto at forty</b>') && t.includes(`href="/deliver/${dO.token}"`) && /Open until \d+ [A-Z][a-z]+ \d{4}/.test(t), 'what was sent to his address, on a device that never had the link');
   assert(!t.includes('remembered on this device') && !t.includes('Sign in with your email'), 'nothing more to ask of him');
   assert.strictEqual(app.locals.buyerOf ? app.locals.buyerOf({ cookies: other.jar }) : null, null, 'the device that only typed his address is signed out');
   t = await (await other('/yours/albums')).text(); assert(!t.includes('Otto at forty'), 'and still sees nothing of his');
+
+  // (6 Dec) What a person opens is kept on their account. Ansley opens two links that were passed on to her (neither
+  // was sent to her address), then signs in: on a phone that never saw the links, both are there.
+  const ansley = person(); await ansley(`/deliver/${dI.token}`); await ansley(`/a/${dO.share_token || app.locals.deliveries.shareOf(dO)}`);
+  t = await (await ansley('/yours/albums')).text(); assert(t.includes('<b>The June shoot</b>') && t.includes('<b>Otto at forty</b>') && !t.includes('class="gpl-doors"'), 'on her device, signed out: both, and no account doors yet');
+  await signIn(ansley, 'ansley@example.com'); const ab = db.prepare("SELECT id FROM buyers WHERE email='ansley@example.com'").get();
+  assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM album_opens WHERE buyer_id=?').get(ab.id).n, 2, 'the device’s albums are folded into her account at the sign-in');
+  const phone = person(); await signIn(phone, 'ansley@example.com'); t = await (await phone('/yours/albums')).text();
+  assert(t.includes(`href="/deliver/${dI.token}"`) && t.includes('<b>The June shoot</b>') && t.includes('<b>Otto at forty</b>') && /href="\/a\/[\w-]+"/.test(t), 'on another device, signed in: both albums, each by the door she was given');
+  assert(t.includes('class="gpl-doors"') && t.includes('href="/yours"><b>Your gallery</b>') && t.includes('href="/yours/sitter"><b>Pictures of you</b>') && t.includes('href="/yours?tab=settings"><b>Settings</b>'), 'and the doors of her account');
+  // Signed in, a link she opens later is on her account at once.
+  const dN = await make('A third', 'Someone', 'someone@example.com', 0); r = await phone(`/deliver/${dN.token}`); t = await r.text(); assert(!t.includes('Sign in with your email</a> and this one'), 'signed in: the album does not ask her to');
+  t = await (await ansley('/yours/albums')).text(); assert(t.includes('<b>A third</b>'), 'opened on the phone, there on the first device');
+  // A device that only typed an address keeps nothing on that address's account.
+  assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM album_opens o JOIN buyers b ON b.id=o.buyer_id WHERE b.email='otto@example.com'").get().n, 0, 'nothing was kept for Otto by the device that typed his address');
+  // Signed out, the album's foot offers the way to keep it.
+  t = await (await person()(`/deliver/${dN.token}`)).text(); assert(t.includes('<a href="/signin?next=%2Fyours%2Falbums">Sign in with your email</a> and this one is kept with them'), 'the foot offers to keep it');
 
   // A closed album leaves the room.
   db.prepare("UPDATE deliveries SET status='closed' WHERE id=?").run(dI.id); t = await (await ines('/yours/albums')).text(); assert(!t.includes('<b>The June shoot</b>'), 'a closed album is not listed');
