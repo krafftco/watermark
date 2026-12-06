@@ -32,7 +32,7 @@ const { createApp } = require('../src/app.js');
   const asStudio = await go('/w/prep-one', studio);
   assert.strictEqual(asStudio.status, 200); assert.ok(!asStudio.h.get('x-prepared')); assert.strictEqual(asStudio.h.get('cache-control'), 'private, no-store', 'a person: private, no-store');
   const stranger0 = await go('/w/prep-one');
-  const personal = asStudio.body.split(/(?=<)/).filter(x => x.length > 20 && !stranger0.body.includes(x) && !/csrf|nonce|\d{10,}/i.test(x));
+  const personal = asStudio.body.split(/(?=<)/).filter(x => x.length > 20 && !stranger0.body.includes(x) && !/csrf|nonce|\d{10,}/i.test(x) && !/^<(rect|path|circle|line|polyline|polygon|ellipse)\b[^>]*\/?>\s*$/.test(x)); // (5 Dec) a bare shape of an icon says nothing of a person: the maker's Albums tab draws the same envelope a public page may
   assert.ok(personal.length > 0, 'the Studio sees what a stranger does not (its edit controls), so the test can tell them apart');
   const n0 = Number(db.prepare('SELECT COUNT(*) n FROM prepared_pages').get().n);
   assert.strictEqual(n0, 0, 'a person’s visit (or a stranger’s) writes no copy: only the worker makes them');
