@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.118.0 · Albums that grow · 6 December 2026
+
+- An album can be added to for as long as it is open. Each addition is a chapter, dated, with a line if the maker writes one ("Friday night"), and goes in at the top; everything sent before is below it.
+- The people an album was sent to are told once, by email, when a chapter is added.
+- After an upload, the new-album page first offers the albums already shared, most recent first, so new photographs can go into an album that is already there.
+
 ## 1.117.2 · The words of an album · 6 December 2026
 
 - An album says it was sent, not delivered: "Sent with Watermark", "This album has closed", and "Start your own album" at its foot.
