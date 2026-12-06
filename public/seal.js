@@ -73,5 +73,7 @@
 (function () {
   if (!window.matchMedia || !matchMedia('(hover:none)').matches) return;
   var root = document.documentElement, t;
-  addEventListener('scroll', function () { root.classList.add('wm-scrolling'); clearTimeout(t); t = setTimeout(function () { root.classList.remove('wm-scrolling'); }, 700); }, { passive: true });
+  // (6 Dec) Only where there are marks to hide (.pl .pb): a class put on the root restyles the whole page, twice a
+  // scroll, and an album of hundreds has none of these marks to hide.
+  addEventListener('scroll', function () { if (!root.classList.contains('wm-scrolling') && !document.querySelector('.pl .pb')) return; root.classList.add('wm-scrolling'); clearTimeout(t); t = setTimeout(function () { root.classList.remove('wm-scrolling'); }, 700); }, { passive: true });
 })();

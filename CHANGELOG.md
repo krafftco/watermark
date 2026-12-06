@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.118.1 · An album no longer waits to scroll · 6 December 2026
+
+- In the installed app, every scroll waited on the swipe-back gesture's touch handler before moving; on a long album that wait was felt as a page that would not move and then caught up. The handler now only watches.
+- Pages without marks on their photographs, albums among them, are no longer restyled at the start and end of every scroll.
+
 ## 1.118.0 · Albums that grow · 6 December 2026
 
 - An album can be added to for as long as it is open. Each addition is a chapter, dated, with a line if the maker writes one ("Friday night"), and goes in at the top; everything sent before is below it.

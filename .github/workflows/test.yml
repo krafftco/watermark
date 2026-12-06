@@ -156,6 +156,7 @@ jobs:
       # An album in Wander (PR #200): the order, the acts as the rules allow, the way back, the card, a stranger refused.
       - run: NODE_ENV=test node test/albumwander.js
       - run: NODE_ENV=test node test/keepit.js
+      - run: NODE_ENV=test node test/albumscroll.js
       # Folders on a phone (#250): Save, the confirmation, a held press, a new folder, the cover on You, the grid, remove, rename, delete.
       - run: NODE_ENV=test node test/folderswander.js
       # The tab bar in Wander on a phone (#235): away on arrival and when still, back on a tap.
