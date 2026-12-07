@@ -1,0 +1,40 @@
+# The embed, and the embed on a host site
+
+Written 7 Dec 2026 (#353, #354). What a site does to show the house's work, and what the house does in return.
+
+## One work, anywhere
+
+The line is on every work's page under "For publishers", and in `/api/v1/works/:slug` as `embed.html`:
+
+    <script src="https://watermark.world/embed.js" defer></script>
+    <watermark-image work="SLUG" width="W" height="H"><a href="https://watermark.world/w/SLUG">Title, photograph by Maker. Held on Watermark.</a></watermark-image>
+
+It shows the house's screen-size copy (never more), the mark, and the card. The link inside is what a reader has if the script never arrives, or if the maker has since said the work is not for other sites (the terms' "On other sites" switch; `rules.embed === false`). `src/embedline.js` is the one place that decides.
+
+## A whole site (first host: Krafft Studios)
+
+One line, in the site's page template:
+
+    <script src="https://watermark.world/host.js" defer></script>
+
+Nothing is set per picture: no selector, no key. The script reads the page's `<img>` addresses, asks the house once which it holds and may show (`GET /api/host/match?p=…`), and lays the house's copy over each, in the same box. The site's own `<img>` is left exactly as it was: for search engines, sharing cards, screen readers, and as the fallback.
+
+- A click on the picture is still the site's click (its link, its viewer). Only the mark opens the card.
+- Pictures smaller than 160 px across are left alone. Pictures added later (a gallery, a viewer) are found.
+- To try it before readers see it: `<script src="…/host.js" defer data-preview></script>` runs only on addresses with `?wm=1`.
+- A site that drew its own mark before removes that drawing code, or the mark is drawn twice. For Studios (theme 1.30.0): `assets/js/wm-mark.js`, and the licence lookup in `viewer.js`.
+
+## How the house knows a picture on a site
+
+By its address, from the Studios sync (`studios_imports`). Two ways an address is tied to a work:
+
+1. The file on the site is the very file the house holds (the sync fetches it and finds it already held).
+2. The file is the house's own copy for a site, named `wm-SLUG.jpg` (a maker takes it from the work's terms page: "the house's copy for your site"). The sync knows it by its name and fetches nothing.
+
+The second is the order of work to move to: master to the house first; the house's copy to the site. A master uploaded to a site is on the open web at that site's address, whatever the embed does.
+
+## What this is and is not
+
+Layers that deter, not a wall (Will, 7 Dec). The master stays in the house; every copy served carries the maker's name and copyright inside it; each placement is counted for the maker; a work withdrawn stops being served. A browser cannot stop a screenshot, and nothing here says it can. Public words never say "DRM" or "protected".
+
+Not here yet: where a work is shown, for its maker, and going dark on one site (#355); sightings answered against embeds and licences (#356); the terms beside the line (counsel).

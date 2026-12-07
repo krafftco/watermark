@@ -103,6 +103,11 @@ function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = 
           n++;
           if (done.added + done.held_private >= limit) return done;
           if (db.prepare('SELECT 1 FROM studios_imports WHERE src=?').get(p.src)) { done.known++; continue; }
+          // (#354) The house's own copy, put on the site by its maker (wm-<slug>.jpg, as /account/works/:slug/site.jpg names
+          // it; a site may add -1, -2 to a name it has seen): it is that work, known by its name, and nothing is fetched.
+          { const own = /(?:^|\/)wm-([a-z0-9-]+?)(?:_o)?\.(?:jpe?g|png|webp)$/i.exec(p.src.split('?')[0]);
+            if (own) { const tryS = [own[1].toLowerCase(), own[1].toLowerCase().replace(/-\d+$/, '')]; let ow = null; for (const sl of tryS) { ow = db.prepare("SELECT id FROM works WHERE slug=? AND status IN ('held','hidden')").get(sl); if (ow) break; }
+              if (ow) { db.prepare('INSERT OR IGNORE INTO studios_imports (src, work_id, post_slug, outcome) VALUES (?,?,?,?)').run(p.src, ow.id, post.slug, 'own copy'); db.prepare('INSERT OR IGNORE INTO collection_works (collection_id, work_id, sort) VALUES (?,?,?)').run(c.id, ow.id, n); done.known++; continue; } } }
           let file;
           try {
             file = await fetchTo(p.src, fetchImpl, stageDir);

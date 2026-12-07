@@ -1154,11 +1154,39 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     let r = null; try { r = db.prepare("SELECT w.slug, w.title, w.rules FROM studios_imports s JOIN works w ON w.id=s.work_id WHERE w.status='held' AND s.src LIKE ?").get('%' + p); } catch (e) { /* none */ }
     res.json({ work: r ? { slug: r.slug, title: r.title, page: `${C.base}/w/${r.slug}`, license: `${C.base}/license/${r.slug}`, collect: COL.on() && R.allows(R.parse(r.rules), 'social') } : null });
   });
+  // (#354) The host script's question: of these image addresses on my page, which does the house hold and may show?
+  // One answer for a page of pictures. Only work on view whose maker allows embedding is named; anything else is
+  // simply absent, so the mark never appears on what the house does not hold. The table of addresses is read once
+  // in five minutes (named columns, a limit), not once a picture.
+  let HOSTED = { at: 0, m: new Map() };
+  const hosted = () => {
+    if (Date.now() - HOSTED.at < 300e3) return HOSTED.m;
+    const m = new Map();
+    try { for (const r of db.prepare("SELECT s.src, w.id, w.slug, w.title, w.rules, w.status, w.keep_back, w.width, w.height, w.maker_id FROM studios_imports s JOIN works w ON w.id=s.work_id WHERE w.status='held' ORDER BY s.rowid DESC LIMIT 20000").all()) { const k = imgPath(r.src); if (k && !m.has(k)) m.set(k, r); } } catch (e) { /* no imports yet */ }
+    HOSTED = { at: Date.now(), m }; return m;
+  };
+  app.locals.hostedForget = () => { HOSTED.at = 0; };
+  app.get('/api/host/match', (req, res) => {
+    res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300' });
+    const EL = require('./embedline'); const m = hosted(); const works = {};
+    for (const raw of [].concat(req.query.p || []).slice(0, 40)) {
+      const k = imgPath(String(raw).slice(0, 400)); const r = k && m.get(k); if (!r || !EL.allowed(r)) continue;
+      const mkr = mk(r);
+      works[k] = { slug: r.slug, title: V.tidy(r.title), maker: mkr ? mkr.name : '', width: r.width, height: r.height, embed: true, image: `${C.base}/img/${r.slug}/screen`, images: { thumb: `${C.base}/img/${r.slug}/thumb`, screen: `${C.base}/img/${r.slug}/screen` }, page: `${C.base}/w/${r.slug}`, license: `${C.base}/license/${r.slug}` };
+    }
+    res.json({ works });
+  });
+  app.get('/host.js', (req, res) => { res.set({ 'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*' }); res.type('application/javascript').send(addressed('host.js')); });
   // house.js and k.js run on other sites, so they cannot ask where the house stands: it is written in as they are served (#215).
   const ADDRESSED = {}; const addressed = name => ADDRESSED[name] || (ADDRESSED[name] = fs.readFileSync(path.join(__dirname, '..', 'public', name), 'utf8').split('{{HOUSE}}').join(C.base)); // read once: the file changes only with a deploy
   app.get('/k.js', (req, res) => { res.set('Cache-Control', 'public, max-age=600'); res.type('application/javascript').send(addressed('k.js')); });
-  app.post('/api/seen', (req, res) => {
+  // (#354) From another site a browser sends this as plain text: a JSON beacon across origins is refused before it leaves
+  // (it asks leave first, with the reader's cookies, and '*' cannot grant that), so no placement on another site was
+  // ever counted in Chrome. Plain text needs no leave; the body is the same JSON.
+  app.post('/api/seen', express.text({ type: 'text/plain', limit: '2kb' }), (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
+    if (typeof req.body === 'string') { try { req.body = JSON.parse(req.body) || {}; } catch (e) { req.body = {}; } }
+    if (!req.body || typeof req.body !== 'object') req.body = {};
     const w = q.work.get(String(req.body.work || req.query.work || ''));
     const maker = mk(w); // the work's own maker
     const host = String(req.body.host || '').toLowerCase().replace(/[^a-z0-9.\-:]/g, '').slice(0, 120);
@@ -2851,6 +2879,18 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   }
   app.get('/studio/works/:slug', studioOnly, (req, res) => { const w = q.work.get(req.params.slug); if (!w) return res.sendStatus(404); workDesk(req, res, w); });
   app.get('/account/works/:slug', (req, res) => { const w = q.work.get(req.params.slug); if (!w) return res.sendStatus(404); if (!mayEdit(req, w)) return res.redirect('/signin?next=' + encodeURIComponent(req.originalUrl)); workDesk(req, res, w); });
+  // (#354) The house's own copy for a maker's site: the screen-size copy, named so that the house knows it again when it
+  // finds it on a site it reads (studios-sync.js). The master never needs to be uploaded anywhere else.
+  async function siteCopy(req, res, w) {
+    try {
+      const CP = app.locals.copies; const got = await images.derivativeOf(() => originalPath(w), cache, w.slug, 'screen', 'jpg', { standIn: false, noMaster: CP && CP.noMaster(), onMiss: CP ? CP.ask : null });
+      const file = typeof got === 'string' ? got : got && !got.making && !got.standIn && got.fmt === 'jpg' ? got.file : null; // the screen copy itself, never a stand-in of another size
+      if (!file) return res.status(202).type('text/plain').send('The house is making this copy now. Ask again in a minute.');
+      res.set({ 'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="wm-${w.slug}.jpg"` }); res.type('image/jpeg').sendFile(file);
+    } catch (e) { console.error('[site copy]', w.slug, e.message); res.fault ? res.fault(e) : res.status(500).type('text/plain').send('The copy could not be made just now.'); }
+  }
+  app.get('/studio/works/:slug/site.jpg', studioOnly, (req, res) => { const w = q.work.get(req.params.slug); if (!w) return res.sendStatus(404); siteCopy(req, res, w); });
+  app.get('/account/works/:slug/site.jpg', (req, res) => { const w = q.work.get(req.params.slug); if (!w) return res.sendStatus(404); if (!mayEdit(req, w)) return res.redirect('/signin?next=' + encodeURIComponent(req.originalUrl)); siteCopy(req, res, w); });
   function saveTerms(req, res, w) {
     const arr = v => v == null ? [] : Array.isArray(v) ? v : [v];
     const all = q.uses.all(mk(w).id).map(u => u.key);
