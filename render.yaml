@@ -52,7 +52,7 @@ services:
       - key: PAYOUTS
         value: ""
       - key: MAIL_FROM
-        value: Watermark <house@watermark.krafftco.com>
+        value: Watermark <house@watermark.world>
       - key: TRUST_PROXY # 2 behind CloudFront (25 Oct), else 1
         value: 2
       - key: CLOUDFRONT_DISTRIBUTION # the edge in front; set so a new master drops the edge's copies at once

@@ -9,6 +9,9 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 - The house tells of the same fault once a day, not once an hour. A new fault is still told within the hour.
 - Alarms can go to their own address, apart from the letters a person must answer.
+## 1.119.2 · Letters from watermark.world · 7 December 2026
+
+- The house's letters now come from house@watermark.world.
 
 ## 1.119.1 · A first visitor's walk · 7 December 2026
 
