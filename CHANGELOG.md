@@ -12,7 +12,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - "As a background" is shown to the people who hold the work, not to everyone.
 - The hat says what it is. Frame a detail is a plain line after the buttons.
 - In Wander, the switch at the bottom left: the half you are on does nothing; the other opens the Watermark.
-- The way in for makers reads "For photographers".
+- The way in for makers reads "For artists".
 
 ## 1.119.0 · The patrons' album · 6 December 2026
 
