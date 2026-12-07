@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.120.1 · A part replaced · 7 December 2026
+
+- A part the house is built with was found wanting by its makers; the house now uses their repaired version.
+
 ## 1.120.0 · The embed · 7 December 2026
 
 - A work's page offers one line to place it on another site, shown from the house with the maker's name and the way to a license.
