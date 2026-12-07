@@ -850,6 +850,9 @@
   [].forEach.call(root.querySelectorAll('[data-st-sx2]'), function (b) { b.addEventListener('click', closeSheets); });
   if (ssheet) ssheet.addEventListener('click', function (e) { if (e.target === ssheet) closeSheets(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ssheet && !ssheet.hidden) { e.stopImmediatePropagation(); closeSheets(); } }, true);
+  /* (#357: "wander or watermark in bottom left, they both bring you to the same place") the switch says where you are
+     (Wander) and where you can go (Watermark): the half you are already on does nothing. */
+  root.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.st-tog b'); if (b) e.preventDefault(); });
   // (#248) Opened from a square on a page's grid (public/pagegrid.js leaves the page's path): × is the way back to the
   // grid at that square, as the browser's Back is. Wander only ever replaces its own address, so one step back is the grid.
   (function () {

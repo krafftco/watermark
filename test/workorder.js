@@ -21,5 +21,11 @@ const { createApp } = require('../src/app');
   assert(!t.includes('class="ap-why"') && !/Hat<\/b> is a nod/.test(t) && t.includes('title="A tip of the hat: I saw it. Free."'), 'the hat says what it is on the button, not in a paragraph');
   assert(at('<details class="lot-fold" id="record">') < at('<p class="lot-md">') && at('<p class="lot-md">') < at('<dl class="facts">'), 'the medium is in the record');
   const words = t.slice(at('<h1 class="lot-t">'), at('<div class="uses">')).replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length; assert(words < 20, 'nothing to read between the name and the uses: ' + words + ' words');
+  // (#357, #358; a first visitor, 7 Dec) the uses are named by a heading a person can read; what each is, is not cut
+  // off; nothing about the maker's years or a background stands between a stranger and the uses; the hat says its name.
+  assert(/<div class="lot-act" id="use">[\s\S]{0,200}<h2>Use this work<\/h2>/.test(t) || t.includes('class="more-uses"'), 'the uses have their heading');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'style.css'), 'utf8'); const ud = (css.match(/\.lot-act \.use \.ud\{[^}]*\}/) || [''])[0]; assert(ud && !/ellipsis|nowrap/.test(ud), 'what a use is, is read whole: ' + ud);
+  assert(!t.includes('class="lfl"') && !t.includes('id="backgrounds"'), 'no life line and no background offer for a stranger');
+  assert(t.includes('>Tip your hat<') && !t.includes('ap-frame') && t.includes('class="lot-hint-f"'), 'the hat is named; Frame is by the picture, not among the gestures');
   srv.close(); console.log('work order: holds'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
