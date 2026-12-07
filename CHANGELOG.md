@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.119.3 · Fewer alarms · 7 December 2026
+
+- The house tells of the same fault once a day, not once an hour. A new fault is still told within the hour.
+- Alarms can go to their own address, apart from the letters a person must answer.
 ## 1.119.2 · Letters from watermark.world · 7 December 2026
 
 - The house's letters now come from house@watermark.world.
