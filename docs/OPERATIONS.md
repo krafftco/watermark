@@ -115,6 +115,7 @@ Done 2 Dec 2026, about 23:17 ET (Will, Render): `BASE_URL` and `OLD_HOSTS=none` 
 **9. Mail.** Letters keep going out, from the old sending domain with links to the new address, until this step. It can wait.
 - The mail service is Resend, and it has verified only `watermark.krafftco.com`. Resend → Domains → Add `watermark.world` → put its records (DKIM, SPF, the return path) into the `watermark.world` zone → wait for "Verified".
 - Then Render, on the web service and the worker: `MAIL_FROM` = `Watermark <house@watermark.world>`. If Resend refuses a sender, the house falls back to the old verified address by itself, so a mistake here delays nothing.
+- `ALERT_EMAIL` (#362, 7 Dec): where the alarm and a failed backup or drill are written to. Unset, they go to `HOUSE_EMAIL`. Set it to an address that is read but filtered out of the inbox; keep `HOUSE_EMAIL` for letters a person answers (claims, enquiries, prints asked for, payments, the morning digest). The alarm tells the same set of faults once a day, a changed set within the hour.
 - `HOUSE_EMAIL` is where people write to the house and where the digest and the alarm go. Unsure: this repository does not record where `house@watermark.krafftco.com` is received. Set `HOUSE_EMAIL` to a new address only after a letter sent to it from outside has arrived; until then the house keeps printing the old one, which still works.
 - Check: sign in with an email code at the new address; the letter's sender, its links and its foot name `watermark.world`.
 
