@@ -10,7 +10,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - A work's page says less. "Use this work" is a heading you can read, and what each use is, is no longer cut off.
 - The line about a maker's years is on the maker's own page, not on every work.
 - "As a background" is shown to the people who hold the work, not to everyone.
-- The hat says what it is. Frame a detail is beside the picture.
+- The hat says what it is. Frame a detail is a plain line after the buttons.
 - In Wander, the switch at the bottom left: the half you are on does nothing; the other opens the Watermark.
 - The way in for makers reads "For photographers".
 

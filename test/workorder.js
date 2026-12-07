@@ -26,6 +26,6 @@ const { createApp } = require('../src/app');
   assert(/<div class="lot-act" id="use">[\s\S]{0,200}<h2>Use this work<\/h2>/.test(t) || t.includes('class="more-uses"'), 'the uses have their heading');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'style.css'), 'utf8'); const ud = (css.match(/\.lot-act \.use \.ud\{[^}]*\}/) || [''])[0]; assert(ud && !/ellipsis|nowrap/.test(ud), 'what a use is, is read whole: ' + ud);
   assert(!t.includes('class="lfl"') && !t.includes('id="backgrounds"'), 'no life line and no background offer for a stranger');
-  assert(t.includes('>Tip your hat<') && !t.includes('ap-frame') && t.includes('class="lot-hint-f"'), 'the hat is named; Frame is by the picture, not among the gestures');
+  assert(t.includes('>Tip your hat<') && !t.includes('ap-frame') && t.includes('class="lot-hint-f"'), 'the hat is named; Frame is a plain line after the gestures, not a button among them');
   srv.close(); console.log('work order: holds'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
