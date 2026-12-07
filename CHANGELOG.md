@@ -5,6 +5,15 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.119.1 · A first visitor's walk · 7 December 2026
+
+- A work's page says less. "Use this work" is a heading you can read, and what each use is, is no longer cut off.
+- The line about a maker's years is on the maker's own page, not on every work.
+- "As a background" is shown to the people who hold the work, not to everyone.
+- The hat says what it is. Frame a detail is a plain line after the buttons.
+- In Wander, the switch at the bottom left: the half you are on does nothing; the other opens the Watermark.
+- The way in for makers reads "For artists".
+
 ## 1.119.0 · The patrons' album · 6 December 2026
 
 - A maker's monthly patrons now have an album of their own, by invitation. A patron is let in with their own link and a letter the moment their patronage begins, and let out when it ends.

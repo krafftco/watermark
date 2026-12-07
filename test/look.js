@@ -17,7 +17,7 @@ const { createApp } = require('../src/app');
   // The nav and Wander.
   // The quiet house (4 Nov): Keep your work in the nav, Wander · Find · You at the foot; every room in Find and on /everything.
   const V = require('../src/views'); assert.ok(V.isQuiet(), 'quiet by default');
-  let t = await get('/library'); assert.ok(/<nav class="nv-verbs"[^>]*><a href="\/makers"[^>]*>Keep your work<\/a>/.test(t) && /class="tb tb-4"/.test(t) && !/<span>Read<\/span>/.test(t.slice(t.indexOf('class="tb tb-4"'))), 'the quiet nav and tab bar');
+  let t = await get('/library'); assert.ok(/<nav class="nv-verbs"[^>]*><a href="\/makers"[^>]*>For artists<\/a>/.test(t) && /class="tb tb-4"/.test(t) && !/<span>Read<\/span>/.test(t.slice(t.indexOf('class="tb tb-4"'))), 'the quiet nav and tab bar');
   assert.ok(/class="tb tb-4"[^>]*>(?:(?!<\/nav>).)*href="\/look"(?:(?!<\/nav>).)*<span>Discover<\/span>/s.test(t), 'the quiet tab bar carries Discover (28 Nov)');
   t = await get('/everything'); assert.ok(t.includes('Every room.') && t.includes('href="/listening"') && t.includes('href="/keys"') && t.includes('href="/met"'), '/everything lists the rooms');
   let fj = await fetch(base + '/api/find?q=listening').then(r => r.json()); assert.ok(fj.doors && fj.doors.some(d => d.href === '/listening') && fj.doorsFirst, 'Find finds a room by name');
