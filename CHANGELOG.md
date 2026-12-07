@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.119.2 · Letters from watermark.world · 7 December 2026
+
+- The house's letters now come from house@watermark.world.
+
 ## 1.119.1 · A first visitor's walk · 7 December 2026
 
 - A work's page says less. "Use this work" is a heading you can read, and what each use is, is no longer cut off.
