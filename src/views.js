@@ -602,7 +602,7 @@ function work({ wallLabel = null, onview = null, seen = '', prints = '', objectL
     ['Accession', w.accession], ['Maker', maker.name], ['House', maker.house], ['Place', w.place], ['Taken', date(w.taken_at)],
     ['Camera', w.camera], ['Lens', w.lens], ['Entered', date(w.created_at)],
   ].filter(f => f[1]).map(f => `<div><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join('');
-  const embed = `&lt;script src="${esc(base)}/embed.js" defer&gt;&lt;/script&gt;\n&lt;watermark-image work="${esc(w.slug)}"&gt;&lt;/watermark-image&gt;`;
+  const EL = require('./embedline'); const embed = EL.allowed(w) ? esc(EL.line(base, { ...w, title: tidy(w.title) }, maker.name)) : ''; // (#353) one line, with its proportions and a plain credited link inside; none when the maker has said no
   const share = uses.find(u => u.key === 'social' && u.price_cents != null);
   // The K toggles between uses: Collect is the default; the others are a tap away, and the seal commits.
   const tUses = share ? [{ k: 'social', l: 'Collect', b: ed ? `Collect No.\u00a0${ed.sold + 1}` : 'Collect', d: `Yours to keep and to share, credited. ${FEE.on() ? 'The price is the maker’s.' : '85% goes to the maker.'}` },
@@ -697,7 +697,7 @@ ${ap.notes.length ? `<ol class="gb">${ap.notes.slice().reverse().map(n => `<li><
 <details class="lot-fold" id="record"><summary>Provenance and record <span>${esc(w.accession || '')}${w.accession ? ' &middot; ' : ''}fingerprinted, registered</span></summary><div class="lot-sec"><p class="lot-md">${esc(medium)}${dims ? `<br>${dims}` : ''}</p><dl class="facts">${facts}</dl>
 <p class="note"><a href="/w/${esc(w.slug)}/life">The life of this work</a>: its registration and every license since, recorded in the <a href="/ledger">register</a>.</p>
 ${rules && rules.never.length ? `<p class="never"><span>The maker says never</span>${rules.never.map(k => esc(NEVER[k])).join(' &middot; ')}</p>` : ''}<p class="note wk-claim-door"><a href="/w/${esc(w.slug)}/claim">Is this yours, or are you in it? Say so.</a></p></div></details>
-<details class="lot-fold"><summary>For publishers</summary><p class="note">Embed it with credit. Every license is written in plain language, carries its own reference, and is recorded on the register.</p><pre class="code">${embed}</pre>
+<details class="lot-fold"><summary>For publishers</summary><p class="note">${embed ? 'Embed it with credit. ' : ''}Every license is written in plain language, carries its own reference, and is recorded on the register.</p>${embed ? `<pre class="code" data-embed-line>${embed}</pre>` : ''}
 <p class="fp">Fingerprint <code>${esc(w.sha256.slice(0, 16))}&hellip;</code>${w.source_url ? ` &middot; <a href="${esc(w.source_url)}" target="_blank" rel="noopener">See where it was published</a>` : ''}</p></details>
 <script>(function(){function o(){var h=location.hash.slice(1),d=h&&document.getElementById(h);if(d&&d.tagName==='DETAILS'){d.open=true;}}o();addEventListener('hashchange',o);})();</script>
 <details class="lot-fold report" id="report"><summary>Seen this photograph used somewhere?</summary>

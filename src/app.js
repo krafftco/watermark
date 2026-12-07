@@ -1114,9 +1114,12 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const w = q.work.get(req.params.slug);
     const maker = mk(w); // the work's own maker
     res.set('Access-Control-Allow-Origin', '*');
-    if (!w || w.status !== 'held') return res.status(404).json({ error: 'not found' });
-    res.json({ slug: w.slug, title: w.title, maker: maker.name, house: maker.house, width: w.width, height: w.height,
-      image: `${C.base}/img/${w.slug}/screen`, page: `${C.base}/w/${w.slug}`, license: `${C.base}/license/${w.slug}`, source: w.source_url });
+    if (!w || w.status !== 'held' || Number(w.keep_back || 0)) return res.status(404).json({ error: 'not found' });
+    res.set('Cache-Control', 'public, max-age=60');
+    // (#353) the maker's say: a work whose maker has turned embedding off answers with its credit and its doors, and no picture
+    if (!require('./embedline').allowed(w)) return res.json({ slug: w.slug, title: w.title, maker: maker.name, embed: false, page: `${C.base}/w/${w.slug}`, license: `${C.base}/license/${w.slug}` });
+    res.json({ slug: w.slug, title: w.title, maker: maker.name, house: maker.house, width: w.width, height: w.height, embed: true,
+      image: `${C.base}/img/${w.slug}/screen`, images: { thumb: `${C.base}/img/${w.slug}/thumb`, screen: `${C.base}/img/${w.slug}/screen` }, page: `${C.base}/w/${w.slug}`, license: `${C.base}/license/${w.slug}`, source: w.source_url });
   });
   // Krafft Studios ↔ Watermark: which photographs in a Studios story are held here, so the K on each
   // one can open it on Watermark. Matched by the image's path, whatever size Ghost serves.
@@ -2852,7 +2855,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const arr = v => v == null ? [] : Array.isArray(v) ? v : [v];
     const all = q.uses.all(mk(w).id).map(u => u.key);
     const open = arr(req.body.uses).filter(k => all.includes(k));
-    const rules = { uses: open.length === all.length ? null : open, approve: req.body.approve === '1', never: arr(req.body.never).filter(k => R.NEVER[k]), credit: req.body.credit === '1', showEarned: req.body.showEarned === '1', ...(open.includes('social') ? {} : { social: false }) };
+    const rules = { uses: open.length === all.length ? null : open, approve: req.body.approve === '1', never: arr(req.body.never).filter(k => R.NEVER[k]), credit: req.body.credit === '1', showEarned: req.body.showEarned === '1', ...(open.includes('social') ? {} : { social: false }), ...(req.body.embed_asked === '1' ? (req.body.embed === '1' ? {} : { embed: false }) : (R.parse(w.rules).embed === false ? { embed: false } : {})) /* (#353) the switch is read only from a form that shows it; any other save keeps what was said */, ...(R.parse(w.rules).transfer ? { transfer: true } : {}) /* (#353) saving the terms kept nothing it did not ask about: transfer was dropped */ };
     db.prepare('UPDATE works SET rules=? WHERE id=?').run(JSON.stringify(rules), w.id);
     ledger.append(db, 'work.terms', w.slug, { open: rules.uses || 'all', approve: rules.approve, never: rules.never });
     res.redirect(`${deskBase(req)}/${w.slug}?ok=${encodeURIComponent('Your terms are saved. They apply to every new license.')}`);

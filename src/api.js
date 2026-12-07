@@ -10,7 +10,7 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
   const cors = (req, res, next) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Cache-Control': 'public, max-age=60', 'X-Watermark-Api': 'v1' }); if (req.method === 'OPTIONS') return res.sendStatus(204); next(); };
   const L = limiter({ name: 'api', max: 600, windowMs: 60000 });
   app.use('/api/v1', cors, L);
-  const base = C.base;
+  const base = C.base; const EL = require('./embedline');
   const img = w => ({ thumb: `${base}/img/${w.slug}/thumb`, screen: `${base}/img/${w.slug}/screen`, large: `${base}/img/${w.slug}/large` });
   const pages = (w, m) => ({ work: `${base}/m/${V.makerSlug(m)}/${w.slug}`, maker: `${base}/m/${V.makerSlug(m)}`, license: `${base}/license/${w.slug}`, life: `${base}/w/${w.slug}/life`, verify: `${base}/verify` });
   const creditOf = (w, m) => `${V.tidy(w.title)}, ${m.name}${w.taken_at ? `, ${String(w.taken_at).slice(0, 4)}` : ''}. © ${m.name}. Held and licensed at the source on Watermark.`;
@@ -29,7 +29,7 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
       rules: { never: rules.never || [], ai_training: !(rules.never || []).includes('ai') ? 'not permitted without a license' : 'never', transfer: !!rules.transfer },
       open: open ? { licence: open.key, name: open.name, url: open.url, take: `${base}/open/${w.slug}/take` } : null,
       uses: open ? [] : (memo ? memo.uses(m.id) : q.uses.all(m.id)).filter(u => listed(rules, u.key, w)).map(u => { const p = priced(u, w); const now = offered(rules, u.key, w) && p.price_cents != null; return { key: u.key, name: u.key === 'social' ? 'Collect' : u.name, price_cents: p.price_cents != null && !(rules && rules.approve) ? p.price_cents : null, currency: 'usd', instant: now, ask: !now, url: `${base}/license/${w.slug}?use=${u.key}` }; }),
-      images: img(w), pages: pages(w, m), embed: { oembed: `${base}/oembed?url=${encodeURIComponent(`${base}/w/${w.slug}`)}`, html: `<script src="${base}/embed.js" defer></script><watermark-image work="${w.slug}"></watermark-image>` } };
+      images: img(w), pages: pages(w, m), embed: { allowed: EL.allowed(w), oembed: `${base}/oembed?url=${encodeURIComponent(`${base}/w/${w.slug}`)}`, html: EL.allowed(w) ? EL.line(base, { ...w, title: V.tidy(w.title) }, m.name) : null } /* (#353) the maker's say: no line when it is no */ };
   }
   const held = slug => { const w = q.work.get(String(slug)); return w && w.status === 'held' ? w : null; };
   app.locals.workJSON = workJSON;
@@ -96,7 +96,8 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
     if (!w) return res.status(404).json({ error: 'Not a Watermark photograph.' });
     const mk0 = mk(w); const maxw = Math.min(1600, Number(req.query.maxwidth) || 800); const h = w.width && w.height ? Math.round(maxw * w.height / w.width) : Math.round(maxw * 0.667);
     const body = { version: '1.0', type: req.query.format === 'photo' ? 'photo' : 'rich', provider_name: 'Watermark', provider_url: base, title: V.tidy(w.title), author_name: mk0.name, author_url: `${base}/m/${V.makerSlug(mk0)}`, width: maxw, height: h, thumbnail_url: `${base}/img/${w.slug}/thumb`, thumbnail_width: 600, thumbnail_height: Math.round(600 * (h / maxw)) };
-    if (body.type === 'photo') body.url = `${base}/img/${w.slug}/screen`; else body.html = `<script src="${base}/embed.js" defer></script><watermark-image work="${esc(w.slug)}" style="max-width:${maxw}px"></watermark-image>`;
+    if (!EL.allowed(w)) return res.json({ ...body, type: 'link' }); // (#353) not for embedding: its name and its maker, no picture
+    if (body.type === 'photo') body.url = `${base}/img/${w.slug}/screen`; else body.html = EL.line(base, { ...w, title: V.tidy(w.title) }, mk0.name, { maxWidth: maxw });
     res.json(body);
   });
   // The developers' page: plain, with the endpoints and the rule.
