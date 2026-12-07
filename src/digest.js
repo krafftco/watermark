@@ -105,10 +105,16 @@ function mountDigest(app, { db, C, mail, ledger }) {
   async function alarm({ force } = {}) {
     const w = wrongs(); if (!w.length && !force) return null;
     const last = +get('alarm_at') || 0; if (!force && Date.now() - last < 3600e3) return null;
+    // (#362; Will, 7 Dec: "how do we make it where I don't get spammed") The same faults were told every hour for as
+    // long as they stood: one standing fault was 24 letters a day. The same set is told once a day; a set that has
+    // changed (a new fault, or one gone and another come) is still told within the hour.
+    const sig = require('crypto').createHash('sha256').update(w.join('\n').replace(/\d+/g, '#')).digest('hex').slice(0, 16);
+    if (!force && get('alarm_sig') === sig && Date.now() - last < 24 * 3600e3) return null;
+    set('alarm_sig', sig);
     set('alarm_at', Date.now());
     const text = `Something is wrong at the house:\n\n${w.map(x => '  · ' + x).join('\n') || '  (nothing, a test)'}\n\nHealth: ${C.base}/healthz\n\nWatermark`;
     ledger.append(db, 'house.alarm', 'house', { n: w.length });
-    if (mail.on()) await mail.send({ to: TO, subject: `Watermark: ${w.length ? w[0] : 'the alarm, a test'}`, text }).catch(e => console.error('[digest] alarm', e.message));
+    if (mail.on()) await mail.send({ to: require('./address').alerts(), subject: `Watermark: ${w.length ? w[0] : 'the alarm, a test'}`, text }).catch(e => console.error('[digest] alarm', e.message));
     else console.log('[digest] alarm\n' + text);
     return w;
   }

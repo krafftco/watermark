@@ -14,6 +14,9 @@ const base = () => String(process.env.BASE_URL || `https://${FIRST}`).replace(/\
 const hostOf = b => { try { return new URL(b).host.toLowerCase(); } catch (e) { return ''; } };
 const host = () => hostOf(base()) || FIRST;
 const email = () => process.env.HOUSE_EMAIL || `house@${FIRST}`;
+// (#362) ALERT_EMAIL: where the house's own alarms go (the alarm, a backup or a drill that failed), so the letterbox
+// keeps what a person must answer. Unset, alarms go to the letterbox as before.
+const alerts = () => process.env.ALERT_EMAIL || email();
 const sender = () => `Watermark <house@${FIRST}>`; // the verified sending domain: mail.js falls back to it when MAIL_FROM is refused
 // The hosts the house has left, for a house standing at `at` (a base URL; the setting when not given).
 const oldHosts = (at, list) => {
@@ -26,4 +29,4 @@ const leftHosts = (at, list) => { const here = hostOf(at || base()); return [...
 // The live house, as the test house names it on its banner (the test house's own BASE_URL is its own address).
 const live = () => String(process.env.LIVE_URL || `https://${FIRST}`).replace(/\/+$/, '');
 const NS = { xmp: `https://${FIRST}/ns/1.0/`, vc: `https://${FIRST}/ns#` };
-module.exports = { base, host, hostOf, email, sender, oldHosts, leftHosts, live, NS };
+module.exports = { base, host, hostOf, email, alerts, sender, oldHosts, leftHosts, live, NS };
