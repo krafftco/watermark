@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.120.0 · The embed · 7 December 2026
+
+- A work's page offers one line to place it on another site, shown from the house with the maker's name and the way to a license.
+- The line holds the picture's place while it loads, and leaves a plain credited link if the script never arrives.
+- A maker can say a work is not for other sites: its terms have a switch.
+- Inside a link, the picture follows the link; the mark opens the card.
+
 ## 1.119.2 · Letters from watermark.world · 7 December 2026
 
 - The house's letters now come from house@watermark.world.
