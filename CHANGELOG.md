@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.123.3 · A site's numbers · 8 December 2026
+
+- A site that carries the house's line can be told what its placements did in a week: how often they were seen, how often the mark was pressed, how many readers went through to the work, and how many reached a licence page.
+- The bar the Krafft sites share can now be loaded without holding up the page.
+
 ## 1.123.0 · A check before a site publishes · 8 December 2026
 
 - A site that carries the house's line can check a page before it is published: open it with ?wm=check and every picture is listed as held or not, with the reason for each that is not.

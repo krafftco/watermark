@@ -37,6 +37,8 @@ function mountDigest(app, { db, C, mail, ledger }) {
     lines.push(`  ${n(cur.collects)} collected for ${money(cur.cents || 0)} · ${n(cur.firstTimers)} first-time collectors · ${n(cur.signins)} sign-ins · ${n(cur.newMakers)} new makers · ${n(cur.asked)} asked`);
     if (yesterday) lines.push(`  yesterday: ${n(yesterday.visitors)} visitors, ${n(yesterday.views)} pages`);
     lines.push('');
+    try { for (const l of require('./hostnumbers').lines(db, { days: 7 })) lines.push(l); } catch (e) { lines.push('ON OTHER SITES', '  not read: ' + e.message); }
+    lines.push('');
     lines.push('WHAT WENT WRONG');
     const errs = (R && R.errs) || [];
     const five = errs.filter(e => e.status >= 500).reduce((a, e) => a + e.n, 0), four = errs.filter(e => e.status === 404).reduce((a, e) => a + e.n, 0);

@@ -54,3 +54,15 @@ of that name, not on Watermark). Those pictures are outlined on the page. Nothin
 The same answer as data: `GET /api/host/check?p=<picture address>&p=…` (up to 80).
 
 The house's own copy, `wm-<slug>.jpg`, is known by its name: it carries the mark the moment it is on a page.
+
+## A site's numbers (8 Dec 2026, #382)
+
+The house counts, per work, per site, per day: a placement seen, the mark pressed, a reader gone through to the work, and
+a reader who reached its licence page. The last two come from the card's own links, which carry `?on=<the site>`. Counts
+only. They are read in the digest, by site and by story, for the last seven days.
+
+## The house bar, deferred (8 Dec 2026, #382)
+
+`<script src="https://watermark.world/house.js" defer data-bar="strip"></script>`. `data-bar="strip"` keeps the strip above
+the site's header whenever the script runs. So nothing jumps, the theme holds the strip's height until the bar is in:
+`html:not(.kh-on) body::before{content:"";display:block;height:30px;background:#111}`.

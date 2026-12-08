@@ -18,6 +18,8 @@
     '.a a{color:#ece7de;font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid #b39a68;padding-bottom:3px}.w{margin:12px 0 0;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#7d766b}.w a{color:inherit;text-decoration:none}' +
     '@container (max-width:380px){.card{left:8px;right:8px;bottom:8px;padding:10px 12px}.t{font-size:15px}.c{font-size:9.5px;margin:0 0 8px}.a{flex-direction:column;gap:7px}.a a{font-size:9.5px;align-self:flex-start}.w{display:none}}';
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* The card's links say which site they were pressed on, so the house can count who went through (a count, no more). */
+  function on(u) { try { if (location.origin === BASE) return u; return u + (u.indexOf('?') < 0 ? '?' : '&') + 'on=' + encodeURIComponent(location.hostname); } catch (e) { return u; } }
   function seen(work, kind) { try { navigator.sendBeacon(BASE + '/api/seen', new Blob([JSON.stringify({ work: work, host: location.hostname, kind: kind })], { type: 'text/plain' })); } catch (e) {} }
   class WatermarkImage extends HTMLElement {
     connectedCallback() {
@@ -42,7 +44,7 @@
         fig.innerHTML = '<img alt="' + esc(w.title + ', photograph by ' + w.maker) + '" loading="lazy" decoding="async" draggable="false" src="' + esc(w.image) + '"' + set + '><span class="sh"></span>' +
           '<button class="k" type="button" aria-label="About this photograph" aria-expanded="false">' + MARK + '</button>' +
           '<div class="card" role="group" aria-label="Credit and license"><p class="t">' + esc(w.title) + '</p><p class="c">Photograph by ' + esc(w.maker) + '</p>' +
-          '<div class="a"><a href="' + esc(w.license) + '" target="_blank" rel="noopener">License this photograph</a><a href="' + esc(w.page) + '" target="_blank" rel="noopener">See the work</a></div>' +
+          '<div class="a"><a href="' + esc(on(w.license)) + '" target="_blank" rel="noopener">License this photograph</a><a href="' + esc(on(w.page)) + '" target="_blank" rel="noopener">See the work</a></div>' +
           '<p class="w"><a href="' + BASE + '/about" target="_blank" rel="noopener">Held on Watermark</a></p></div>';
         var btn = root.querySelector('.k'), card = root.querySelector('.card');
         var linked = !!(self.closest && self.closest('a[href]')); /* inside a link: the picture follows the link, the mark opens the card */
