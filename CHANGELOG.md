@@ -8,7 +8,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 ## 1.126.0 · The rights desk · 10 December 2026
 
 - A company, or anyone who has licensed work here, sees every license they hold on one page: the work, the maker, the use, where it may run, from when and until when, and the days left. What ends within thirty days comes first and can be renewed from there. The list downloads as a file for their own records.
-- It is private to the address the licenses are held at; signing in with that address opens it.
+- It is private to the address the licenses are held at; signing in with that address opens it. The holder can show the desk to colleagues, who see it and can change nothing.
 - A license can now say which online channels a work may run on, and that it may not be paid for as advertising. Either one is agreed with the maker, who replies with the fee; a license that names neither reads as it always has.
 
 ## 1.125.0 · Where the original is kept, and Seen · 9 December 2026

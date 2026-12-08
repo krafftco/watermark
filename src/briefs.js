@@ -91,6 +91,7 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
     const to = req.query.to ? db.prepare("SELECT * FROM makers WHERE handle=?").get(String(req.query.to)) : null;
     res.send(page('Work with an artist', `<p class="k">For brands</p><h1>${to ? `Commission ${esc(to.name)}.` : 'Work with an artist.'}</h1>
 <p class="lede">Say once what you need. ${to ? esc(first(to.name)) + ' answers' : 'Artists answer'} with a fee and work of theirs to judge by. Choose, pay once, and the house carries the rest: the agreement, the money held until you approve, the delivery of photographs and films, the license in writing, and the artist paid.</p>
+<p class="brf-held">Already hold licenses here? <a href="/yours/licenses">See what you may use, and until when</a>.</p>
 <ol class="brf-how"><li><b>The brief.</b> Two minutes, below.</li><li><b>Answers.</b> A fee, a line, and their work.</li><li><b>Choose and pay.</b> The agreement is written from your brief; the money is held.</li><li><b>Delivery.</b> Photographs, reels, films, straight to your desk.</li><li><b>Approve.</b> The license starts; the artist is paid on Friday.</li></ol>
 <form method="post" action="/brands/brief" class="brf-f">${to ? `<input type="hidden" name="to" value="${esc(to.handle)}">` : ''}
 <label>Your company<input name="company" required maxlength="120"></label><label>Your name<input name="contact" maxlength="80"></label><label>Your email<input name="email" type="email" required maxlength="160"></label>

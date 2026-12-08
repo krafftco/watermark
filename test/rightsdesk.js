@@ -3,6 +3,8 @@
 //   2. The desk lists the licenses held at the signed-in address and no one else's: use, where, until, days left.
 //   3. What ends within thirty days comes first and offers a renewal; what has ended says so; a print is not a license of a use.
 //   4. The same list as a file, with a value that looks like a formula written as text.
+//   5. The team: the holder names colleagues, who see and cannot change.
+//   6. The API says where a license may run.
 process.env.NODE_ENV = 'test';
 const assert = require('assert'); const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http'); const sharp = require('sharp');
 const { createApp } = require('../src/app');
@@ -25,11 +27,11 @@ const { createApp } = require('../src/app');
   const cookieOf = email => { const id = db.prepare("INSERT INTO buyers (customer, email, code) VALUES (?,?,?)").run('cus_' + email, email, 'c' + (++k)).lastInsertRowid; const jar = {}; app.locals.setBuyer({ cookie: (n, v) => { jar[n] = v; } }, db.prepare('SELECT * FROM buyers WHERE id=?').get(id)); return Object.entries(jar).map(([n, v]) => `${n}=${encodeURIComponent(v)}`).join('; '); };
   const get = async (u, cookie) => { const r = await fetch(B + u, { redirect: 'manual', headers: cookie ? { cookie } : {} }); return { status: r.status, loc: r.headers.get('location'), type: r.headers.get('content-type'), cc: r.headers.get('cache-control'), body: await r.text() }; };
   // 1
-  let r = await get('/rights'); assert(r.status === 302 && r.loc === '/signin?next=%2Frights', 'signed out, the door: ' + r.status + ' ' + r.loc);
-  r = await get('/rights.csv'); assert(r.status === 302 && /^\/signin/.test(r.loc));
+  let r = await get('/yours/licenses'); assert(r.status === 302 && r.loc === '/signin?next=%2Fyours%2Flicenses', 'signed out, the door: ' + r.status + ' ' + r.loc);
+  r = await get('/yours/licenses.csv'); assert(r.status === 302 && /^\/signin/.test(r.loc));
   // 2
   const dana = cookieOf('dana@lumen.example');
-  r = await get('/rights', dana); assert.strictEqual(r.status, 200); assert(/no-store/.test(r.cc), 'never kept by a cache');
+  r = await get('/yours/licenses', dana); assert.strictEqual(r.status, 200); assert(/no-store/.test(r.cc), 'never kept by a cache');
   assert(/2 licenses in force, 1 ending within 30 days, 1 ended, 1 waiting\./.test(r.body), 'the count: ' + (r.body.match(/<p class="rgd-n">[^<]*/) || [])[0]);
   assert(r.body.includes('Harbor at Dusk') && r.body.includes('The Long Table') && r.body.includes('Winter Field') && !r.body.includes('WM-2026-000201') && !r.body.includes('Elsewhere'), 'its own licenses, whatever the case of the address, and no one else’s');
   assert(!r.body.includes('WM-2026-000105'), 'a print is the person’s own, not a license of a use');
@@ -38,11 +40,28 @@ const { createApp } = require('../src/app');
   const order = [...r.body.matchAll(/href="\/c\/(WM-2026-\d+)"/g)].map(m => m[1]); assert.deepStrictEqual(order, ['WM-2026-000102', 'WM-2026-000101', 'WM-2026-000104', 'WM-2026-000103'], 'what ends soonest first, what has ended last');
   assert(/1[12] days left/.test(r.body) && /16[45] days left/.test(r.body) && /Ended [A-Z][a-z]{2} \d+, \d{4}/.test(r.body) && /Asked of the maker/.test(r.body), 'until when, said plainly');
   assert(r.body.includes(`href="/license/${b.slug}?use=campaign&amp;renews=WM-2026-000102"`) && r.body.includes(`href="/license/${c.slug}?use=commercial&amp;renews=WM-2026-000103"`) && !r.body.includes('renews=WM-2026-000101'), 'a renewal is offered where one is due, through the license’s own door');
-  r = await get('/rights', cookieOf('nobody@nowhere.example')); assert(r.status === 200 && /No license is held at this address yet/.test(r.body), 'an address with none is told so');
+  r = await get('/yours/licenses', cookieOf('nobody@nowhere.example')); assert(r.status === 200 && /No license is held at this address yet/.test(r.body), 'an address with none is told so');
   // 4
-  r = await get('/rights.csv', dana); assert(r.status === 200 && /text\/csv/.test(r.type)); const lines = r.body.replace(/^﻿/, '').trim().split('\r\n');
+  r = await get('/yours/licenses.csv', dana); assert(r.status === 200 && /text\/csv/.test(r.type)); const lines = r.body.replace(/^﻿/, '').trim().split('\r\n');
   assert.strictEqual(lines.length, 5); assert(lines[0].startsWith('"Reference","Work","Maker","Use","Where","Held by","From","Until","State","Days left","Record"'));
   assert(lines[1].startsWith('"WM-2026-000102","The Long Table"') && lines[1].includes('"France only; online only on Instagram and TikTok; not as paid advertising","Lumen Goods"') && lines[1].endsWith('"http://localhost/c/WM-2026-000102"'), lines[1]);
   assert(lines.some(l => l.includes('"\'=Formula Title"')), 'a title that looks like a formula is text');
+  // 5. the team: the holder names a colleague, who sees the desk and can change nothing
+  const post = async (u, o, cookie) => { const r = await fetch(B + u, { method: 'POST', redirect: 'manual', headers: { cookie: cookie || '', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() }); return { status: r.status, loc: r.headers.get('location') }; };
+  const sam = cookieOf('sam@lumen.example');
+  r = await get('/yours/licenses', sam); assert(/No license is held at this address yet/.test(r.body), 'a colleague sees nothing until named');
+  r = await post('/yours/licenses/share', { email: 'not an address' }, dana); assert.strictEqual(r.loc, '/yours/licenses?said=bad'); r = await post('/yours/licenses/share', { email: 'dana@lumen.example' }, dana); assert.strictEqual(r.loc, '/yours/licenses?said=bad', 'not oneself');
+  r = await post('/yours/licenses/share', { email: ' Sam@Lumen.example ' }, dana); assert.strictEqual(r.loc, '/yours/licenses'); await post('/yours/licenses/share', { email: 'sam@lumen.example' }, dana);
+  assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM rights_shares').get().n, 1, 'named once, whatever the case');
+  r = await get('/yours/licenses', dana); assert(/Who else sees this desk/.test(r.body) && r.body.includes('<span>sam@lumen.example</span>'), 'the holder sees who is named');
+  r = await get('/yours/licenses', sam); assert(r.body.includes('WM-2026-000102') && /Held at dana@lumen\.example/.test(r.body) && /You also see the desk of dana@lumen\.example/.test(r.body) && !r.body.includes('renews=WM-2026-000102') && !r.body.includes('WM-2026-000201'), 'the colleague sees the holder’s licenses, cannot renew, and sees no one else’s');
+  r = await get('/yours/licenses.csv', sam); assert(r.body.includes('WM-2026-000101'), 'and may take the list');
+  r = await post('/yours/licenses/share', { email: 'x@y.example' }); assert(r.status === 302 && /^\/signin/.test(r.loc), 'signed out, the door');
+  r = await post('/yours/licenses/share', { email: 'sam@lumen.example', undo: '1' }, sam); assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM rights_shares').get().n, 1, 'a colleague cannot take themselves or anyone off another’s desk by another’s name');
+  r = await post('/yours/licenses/share', { email: 'sam@lumen.example', undo: '1' }, dana); r = await get('/yours/licenses', sam); assert(!r.body.includes('WM-2026-000102'), 'taken off, the desk closes');
+  // 6. the API says where a license may run
+  let j = await (await fetch(B + '/api/v1/licenses/WM-2026-000102')).json(); assert.deepStrictEqual([j.territory, j.channels, j.paid_placement, j.status], [{ code: 'FR', name: 'France' }, ['instagram', 'tiktok'], false, 'active']);
+  j = await (await fetch(B + '/api/v1/licenses/WM-2026-000101')).json(); assert.deepStrictEqual([j.territory, j.channels, j.paid_placement], [null, null, true], 'a license that narrows nothing says so');
+  r = await get('/brands'); assert(r.body.includes('href="/yours/licenses"'), 'the brands door leads to the desk');
   srv.close(); console.log('rightsdesk: holds');
 })().catch(e => { console.error(e); process.exit(1); });
