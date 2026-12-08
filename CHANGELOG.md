@@ -10,6 +10,10 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - The house says who it is for in wider words: "For artists" where it said "For photographers", on the front page, the makers' page, the door to a studio, About and the menus.
 - A maker whose page names no role reads "Artist" where it read "Photographer".
 - Where the house said "the photographer" and meant whoever made the work (who is paid, who signs a print, who answers a request), it says "the maker". Lines about a photograph as such are unchanged.
+## 1.121.1 · The sign-in door and strangers' addresses · 8 December 2026
+
+- A sign-in code to an address the house has never seen now goes only to a page that was opened first. A script typing addresses into the form is answered in words and nothing is sent.
+- There is a ceiling on codes to never-seen addresses, and an address that uses none is sent two in a day. People the house knows are never counted.
 
 ## 1.121.0 · The embed on a site of your own · 7 December 2026
 

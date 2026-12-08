@@ -49,6 +49,7 @@ function createApp(cfg = {}) {
     base: (cfg.base || process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, ''),
     adminPassword: cfg.adminPassword || process.env.ADMIN_PASSWORD || '',
     secret: cfg.secret || process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+    signinStamp: cfg.signinStamp, // (#369) tests post straight to the sign-in door; one test turns the stamp on
     stripeKey: cfg.stripeKey !== undefined ? cfg.stripeKey : process.env.STRIPE_SECRET_KEY,
     // Public by design: lets the page open Apple Pay / Google Pay / Link in place.
     stripePk: cfg.stripePk !== undefined ? cfg.stripePk : process.env.STRIPE_PUBLISHABLE_KEY,
