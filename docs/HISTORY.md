@@ -648,3 +648,7 @@ The third narrowing after territory and size (#183), in the same pattern: `terms
 ## 8 Dec 2026 (night): the desk's address, its team, and the API (rightsdesk.js, api.js, #391)
 
 The desk moved from `/rights` to `/yours/licenses` the hour it was built: `/rights/<handle>` is already a maker's reply link and an institution's rights door (rights.js, iiif.js), and a post to `/rights/share` was answered by that room. A holder can now name up to 25 colleagues (`rights_shares`), who sign in with their own address and see the holder's licenses; they cannot renew or name anyone, and naming sends no letter. `/api/v1/licenses/<ref>` now says `territory`, `channels` and `paid_placement`. Doors: a line on /brands, and "Licenses you hold" under Collected on You.
+
+## 8 Dec 2026 (night, later): a brief states its channels; brief licenses on the desk (briefs.js, rightsdesk.js, #391)
+
+A brand's brief now asks "Which channels" and "Posted only" (`briefs.channels`, `briefs.organic`), and `said(b)`, the one phrase the brief's desk, letters and agreement all use, says them; a brief that names none reads as before. A license that came by a brief is not a row of `licenses` (it is the brief's agreement, from the day of approval), so the rights desk now lists approved brand briefs held at the address beside the licenses (`byBrief`): from `approved_at`, until that plus the term, with the brief's own desk as the record for the holder and the reference alone for a colleague. Counsel's question 58.

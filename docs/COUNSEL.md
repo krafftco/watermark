@@ -114,6 +114,8 @@ The Standard Content License can now carry two more narrowings, each only when t
 56. The No Paid Placement clause: "You may publish the Content only as an ordinary post or page from accounts and pages that you own or control. You may not pay, or allow any other person to pay, to place, promote or amplify the Content as advertising, including by boosting a post, running the Content as an advertisement, or running it as an advertisement from another person’s account." Is this clear enough to cover an advertisement run from the maker's own account at the licensee's cost?
 57. The rights desk (/yours/licenses) shows a licensee every license held at their address, with its use, territory, channels and end date, and says "What you may use". It is a list of the licenses, not advice. Is a sentence to that effect needed on the page?
 
+58. A brief's agreement (the house's own short agreement between a company and an artist, `src/briefs.js`) now says, in its license clause, the channels and "never as paid advertising" when the company's brief states them, in the same sentence as the use, the territory and the term: "…, online only on Instagram and TikTok, never as paid advertising". Is one sentence enough there, or should the brief's agreement carry the two clauses of the Standard Content License (55, 56)?
+
 ## What the house has already built for this
 - Every acceptance recorded with version, fingerprint, who, when, and the licence or show it came with; visible at Studio → Agreements, where each document is marked reviewed once counsel has read it (the page then drops its draft notice).
 - The register: hash-chained, Ed25519-signed, public key at /ledger.json; private matters as hidden entries.

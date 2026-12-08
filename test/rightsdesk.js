@@ -5,6 +5,7 @@
 //   4. The same list as a file, with a value that looks like a formula written as text.
 //   5. The team: the holder names colleagues, who see and cannot change.
 //   6. The API says where a license may run.
+//   7. A brief states its channels; a license that came by a brief is on the desk.
 process.env.NODE_ENV = 'test';
 const assert = require('assert'); const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http'); const sharp = require('sharp');
 const { createApp } = require('../src/app');
@@ -63,5 +64,17 @@ const { createApp } = require('../src/app');
   let j = await (await fetch(B + '/api/v1/licenses/WM-2026-000102')).json(); assert.deepStrictEqual([j.territory, j.channels, j.paid_placement, j.status], [{ code: 'FR', name: 'France' }, ['instagram', 'tiktok'], false, 'active']);
   j = await (await fetch(B + '/api/v1/licenses/WM-2026-000101')).json(); assert.deepStrictEqual([j.territory, j.channels, j.paid_placement], [null, null, true], 'a license that narrows nothing says so');
   r = await get('/brands'); assert(r.body.includes('href="/yours/licenses"'), 'the brands door leads to the desk');
+  // 7. a brief states its channels, and a license that came by a brief is on the desk
+  assert(/Which channels/.test(r.body) && r.body.includes('name="ch" value="tiktok"') && r.body.includes('name="organic"'), 'the brief asks');
+  const fd = new URLSearchParams({ company: 'Lumen Goods', contact: 'Dana', email: 'dana@lumen.example', title: 'Spring portraits', body: 'Six portraits.', kinds: 'photographs', n: '6', uses: 'commercial', territory: 'world', term: '12', organic: '1' }); fd.append('ch', 'tiktok'); fd.append('ch', 'instagram'); fd.append('ch', 'myspace');
+  let pr = await fetch(B + '/brands/brief', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: fd.toString() }); assert(pr.status === 302 || pr.status === 303 || pr.status === 200, 'the brief is taken: ' + pr.status);
+  const br = db.prepare("SELECT * FROM briefs WHERE title='Spring portraits'").get(); assert.deepStrictEqual([br.channels, br.organic], ['tiktok,instagram', 1], 'known channels kept, an unknown one dropped');
+  r = await get(`/b/${br.token}`); assert(/For a company, worldwide, for a year, not exclusively, online only on Instagram and TikTok, never as paid advertising/.test(r.body), 'said on the brief’s desk, and so in its agreement');
+  const plain = new URLSearchParams({ company: 'Plain Co', email: 'p@plain.example', title: 'Plain brief', kinds: 'photographs', n: '1', uses: 'commercial', territory: 'us', term: '12' }); await fetch(B + '/brands/brief', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: plain.toString() });
+  const pb = db.prepare("SELECT * FROM briefs WHERE title='Plain brief'").get(); r = await get(`/b/${pb.token}`); assert(/For a company, in the United States, for a year, not exclusively</.test(r.body.replace(/\s*<\/p>/, '<')) || /not exclusively<\/p>/.test(r.body), 'a brief that names none reads as before');
+  db.prepare("UPDATE briefs SET status='done', approved_at=? WHERE id=?").run(new Date(Date.now() - 350 * 864e5).toISOString(), br.id);
+  r = await get('/yours/licenses', dana); assert(r.body.includes(br.ref) && r.body.includes('Spring portraits') && /Worldwide; online only on Instagram and TikTok; not as paid advertising/.test(r.body) && r.body.includes(`href="/b/${br.token}"`), 'a license that came by a brief is on the desk, with its own desk as the record');
+  assert(/3 licenses in force, 2 ending within 30 days/.test(r.body), 'and counted: ' + (r.body.match(/<p class="rgd-n">[^<]*/) || [])[0]);
+  await post('/yours/licenses/share', { email: 'sam@lumen.example' }, dana); r = await get('/yours/licenses', sam); assert(r.body.includes(br.ref) && !r.body.includes(br.token), 'a colleague sees it and is not handed the brief’s desk');
   srv.close(); console.log('rightsdesk: holds');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -55,8 +55,29 @@ function mountRightsDesk(app, { db, V, C = {}, buyerOf }) {
     out.sort((a, b) => rank[a.state] - rank[b.state] || (a.ends_at && b.ends_at ? (a.state === 'lapsed' ? b.ends_at.localeCompare(a.ends_at) : a.ends_at.localeCompare(b.ends_at)) : a.ends_at ? -1 : b.ends_at ? 1 : 0));
     return out;
   }
+  // A license that came by a brief (briefs.js) is not a row of `licenses`: it is the brief's own agreement, running
+  // from the day the work was approved. The desk lists those too, in the same shape.
+  const BUSES = { commercial: 'For a company', campaign: 'Before an audience' };
+  function byBrief(email, now = Date.now()) {
+    let rows = []; try { rows = db.prepare(`SELECT b.ref, b.token, b.title, b.company, b.uses, b.territory, b.term, b.exclusive, b.channels, b.organic, b.approved_at, m.name AS maker
+      FROM briefs b LEFT JOIN brief_answers a ON a.id=b.proposal_id LEFT JOIN makers m ON m.id=a.maker_id
+      WHERE LOWER(b.email)=? AND b.kind='brand' AND b.status='done' AND b.approved_at IS NOT NULL ORDER BY b.approved_at DESC, b.id DESC LIMIT 500`).all(String(email).toLowerCase()); } catch (e) { rows = []; }
+    return rows.map(b => {
+      const start = Date.parse(String(b.approved_at).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(b.approved_at) ? '' : 'Z'));
+      const end = +b.term ? (() => { const d = new Date(start); d.setUTCMonth(d.getUTCMonth() + +b.term); return d; })() : null;
+      const ends_at = end ? end.toISOString() : null, lapsed = !!end && end.getTime() < now;
+      const state = lapsed ? 'lapsed' : end && end.getTime() - now <= SOON_DAYS * 864e5 ? 'ending' : 'in force';
+      const c = K.channelsOf({ on: String(b.channels || '').split(',').filter(Boolean), paid: b.organic ? 'no' : '' });
+      const wh = [b.territory === 'world' ? 'Worldwide' : 'United States only', c && c.on.length ? `online only on ${K.channelNames(c)}` : null, c && !c.paid ? 'not as paid advertising' : null, b.exclusive ? 'exclusive' : null].filter(Boolean).join('; ');
+      return { ref: b.ref, brief: b.token, title: b.title, maker: b.maker || '', use_name: String(b.uses || '').split(',').filter(Boolean).map(k => BUSES[k] || k).join(' and ') || 'For a company', where: wh, holder: b.company,
+        starts_at: isNaN(start) ? null : new Date(start).toISOString(), ends_at, state, days: end && !lapsed ? Math.max(0, Math.ceil((end.getTime() - now) / 864e5)) : null, at: String(email).toLowerCase(), work_status: null, slug: null };
+    });
+  }
+  const rank = { ending: 0, 'in force': 1, unpaid: 2, asked: 3, lapsed: 4 };
+  const order = rows => rows.sort((a, b) => rank[a.state] - rank[b.state] || (a.ends_at && b.ends_at ? (a.state === 'lapsed' ? b.ends_at.localeCompare(a.ends_at) : a.ends_at.localeCompare(b.ends_at)) : a.ends_at ? -1 : b.ends_at ? 1 : 0));
+  const all = email => order([...held(email), ...byBrief(email)]);
   // The desk a person sees: their own licenses, then those of each holder who named them.
-  const desk = email => { const mine = held(email); const theirs = sharedWith(email).flatMap(o => held(o).map(l => ({ ...l, shared: true }))); return theirs.length ? [...mine, ...theirs] : mine; };
+  const desk = email => { const mine = all(email); const theirs = sharedWith(email).flatMap(o => all(o).map(l => ({ ...l, shared: true }))); return theirs.length ? [...mine, ...theirs] : mine; };
   const tally = rows => ({ force: rows.filter(r => r.state === 'in force' || r.state === 'ending').length, ending: rows.filter(r => r.state === 'ending').length, lapsed: rows.filter(r => r.state === 'lapsed').length, waiting: rows.filter(r => r.state === 'asked' || r.state === 'unpaid').length });
   const renewHref = l => `/license/${encodeURIComponent(l.slug)}?use=${encodeURIComponent(l.use_key)}&renews=${encodeURIComponent(l.ref)}`;
   const until = l => (l.state === 'asked' ? 'Asked of the maker' : l.state === 'unpaid' ? 'Waiting for payment' : !l.ends_at ? 'No end' : l.state === 'lapsed' ? `Ended ${said(l.ends_at)}` : `${said(l.ends_at)} · ${l.days} day${l.days === 1 ? '' : 's'} left`);
@@ -71,7 +92,7 @@ function mountRightsDesk(app, { db, V, C = {}, buyerOf }) {
 <td data-k="Where">${esc(l.where)}</td>
 <td data-k="From">${l.starts_at ? esc(said(l.starts_at)) : ''}</td>
 <td data-k="Until"><span class="rgd-s">${esc(until(l))}</span></td>
-<td data-k="Record"><a href="/c/${esc(l.ref)}">${esc(l.ref)}</a>${(l.state === 'ending' || l.state === 'lapsed') && l.work_status === 'held' && !l.shared ? ` <a class="rgd-renew" href="${esc(renewHref(l))}">Renew</a>` : ''}${l.shared ? `<span class="rgd-m">Held at ${esc(l.at)}</span>` : ''}</td></tr>`;
+<td data-k="Record">${l.brief ? (l.shared ? esc(l.ref) : `<a href="/b/${esc(l.brief)}">${esc(l.ref)}</a>`) : `<a href="/c/${esc(l.ref)}">${esc(l.ref)}</a>`}${(l.state === 'ending' || l.state === 'lapsed') && l.work_status === 'held' && !l.shared ? ` <a class="rgd-renew" href="${esc(renewHref(l))}">Renew</a>` : ''}${l.shared ? `<span class="rgd-m">Held at ${esc(l.at)}</span>` : ''}</td></tr>`;
     const body = `<section class="rgd">
 <header class="rgd-h"><p class="k">Rights · private to you</p><h1>What you may use</h1>
 <p class="rgd-n">${rows.length ? `${t.force} license${t.force === 1 ? '' : 's'} in force${t.ending ? `, ${t.ending} ending within ${SOON_DAYS} days` : ''}${t.lapsed ? `, ${t.lapsed} ended` : ''}${t.waiting ? `, ${t.waiting} waiting` : ''}.` : 'Every license held at your address, in one place.'} Held at ${esc(b.email)}.</p></header>
@@ -109,7 +130,7 @@ ${from.length ? `<p class="rgd-m">You also see the desk${from.length === 1 ? '' 
     const cell = v => { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
     const base = String(C.base || '').replace(/\/$/, '');
     const lines = [['Reference', 'Work', 'Maker', 'Use', 'Where', 'Held by', 'From', 'Until', 'State', 'Days left', 'Record'].map(cell).join(',')];
-    for (const l of desk(b.email)) lines.push([l.ref, l.title, l.maker, l.use_name, l.where, l.holder, (l.starts_at || '').slice(0, 10), (l.ends_at || '').slice(0, 10), l.state, l.days == null ? '' : l.days, `${base}/c/${l.ref}`].map(cell).join(','));
+    for (const l of desk(b.email)) lines.push([l.ref, l.title, l.maker, l.use_name, l.where, l.holder, (l.starts_at || '').slice(0, 10), (l.ends_at || '').slice(0, 10), l.state, l.days == null ? '' : l.days, l.brief ? '' : `${base}/c/${l.ref}`].map(cell).join(','));
     res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', 'attachment; filename="watermark-rights.csv"').send('﻿' + lines.join('\r\n') + '\r\n');
   });
 
