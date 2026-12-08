@@ -189,7 +189,7 @@ function titleOf(c) {
   let t = m ? `${ADJ[m.slug] || m.name} ${what}` : what;
   if (c.artist) t += ` by ${c.artist.name}`;
   if (c.century) t += `, ${centuryName(c.century)}`; else if (c.from != null && c.to != null) t += c.from === c.to ? `, ${c.from}` : `, ${c.from} to ${c.to}`; else if (c.from != null) t += `, from ${c.from}`; else if (c.to != null) t += `, to ${c.to}`;
-  if (c.kept) t += `, the original kept in ${/^the /i.test(c.kept.name) ? c.kept.name : (/museum|gallery|institute|library|collection|foundation|academy/i.test(c.kept.name) ? 'the ' : '') + c.kept.name}`;
+  if (c.kept) t += `${c.century || c.from != null || c.to != null ? ',' : ''} whose originals are kept in ${/^the /i.test(c.kept.name) ? c.kept.name : (/museum|gallery|institute|library|collection|foundation|academy/i.test(c.kept.name) ? 'the ' : '') + c.kept.name}`;
   if (!c.kind && !m && !c.artist && !c.kept && !c.century && c.from == null && c.to == null) return 'Every work';
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
