@@ -73,8 +73,8 @@ ${S('why', 'The problem', `
 <p>There is no registry for made work that is neutral, open, and trusted the way a title company is trusted for land. Title companies do not build houses.</p>`)}
 ${S('record', 'The record', `
 <ul class="ph-facts">
-<li>${n(v.works)} works. ${gb.toFixed(1)} GB of masters${perWork ? `, ${perWork.toFixed(0)} MB each` : ''}. ${n(g.makers && g.makers.n)} makers. ${N.institutions} institution${N.institutions === 1 ? '' : 's'}. ${n(v.books)} books. ${n(v.records)} records.</li>
-<li>${n(reg.entries)} entries on the register, ${reg.ok ? 'every one intact' : 'a break'}${reg.anchors && reg.anchors.bitcoin ? `; in Bitcoin to entry ${n(reg.anchors.bitcoin.seq)}` : ''}.</li>
+<li>${n(v.works)} works. ${gb.toFixed(1)} GB of masters${perWork ? `, ${perWork.toFixed(0)} MB each` : ''}. ${(() => { const c = require('./census').census(db, { rights: require('./art').rights }); return `${n(c.artists)} artists: ${n(c.own)} keeping their own work here, ${n(c.past)} of the past whose work is in the public domain${c.named ? `, ${n(c.named)} named on photographs of their work` : ''}`; })()}. ${N.institutions} institution${N.institutions === 1 ? '' : 's'}. ${n(v.books)} books. ${n(v.records)} records.</li>
+<li>${n(reg.entries)} entries on the register, ${reg.ok ? 'every one intact' : 'a break'}.</li>
 <li>${n(g.collectors && g.collectors.n)} people have paid for a piece. ${n(O.theNumber && O.theNumber.strangersThisWeek)} pieces collected by strangers this week; ${n(O.theNumber && O.theNumber.strangersLastWeek)} last week.${g.comeBack && g.comeBack.n >= 3 ? ` ${g.comeBack.pct} in a hundred come back within sixty days.` : ''}</li>
 <li>${money(m.all ? m.all.total : 0)} taken since the first day; ${money(m.all ? m.all.makers : 0)} of it the makers'. ${money(m.week ? m.week.total : 0)} this week.${m.fridayLast ? ` Last Friday ${money(m.fridayLast.amount || 0)} went out.` : ''}</li>
 <li>${n(O.people && O.people.visitors7d)} visitors this week; ${n(O.people && O.people.visitorsPrior)} the week before.</li>
