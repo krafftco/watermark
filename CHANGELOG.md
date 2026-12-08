@@ -14,6 +14,24 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 - A sign-in code to an address the house has never seen now goes only to a page that was opened first. A script typing addresses into the form is answered in words and nothing is sent.
 - There is a ceiling on codes to never-seen addresses, and an address that uses none is sent two in a day. People the house knows are never counted.
+## 1.123.3 · A site's numbers · 8 December 2026
+
+- A site that carries the house's line can be told what its placements did in a week: how often they were seen, how often the mark was pressed, how many readers went through to the work, and how many reached a licence page.
+- The bar the Krafft sites share can now be loaded without holding up the page.
+
+## 1.123.0 · A check before a site publishes · 8 December 2026
+
+- A site that carries the house's line can check a page before it is published: open it with ?wm=check and every picture is listed as held or not, with the reason for each that is not.
+- The house's own copy of a work is known by its name the moment it is on a page, so a story's pictures carry the mark as soon as it is out.
+
+## 1.122.0 · One catalogue across media · 8 December 2026
+
+- A written piece published on Krafft Studios is now a work in its maker's catalogue, beside the photographs: its own entry, its own accession number, its fingerprint, and its line in the register.
+- The piece is read on Studios. The house keeps the words so the record is of something, and does not show them.
+- A revised piece keeps its earlier words and fingerprint. A piece that leaves the magazine keeps its record.
+- A maker's page shows their pieces from the house's own shelf.
+- Under a story on a site that carries the house's line, the closing line now leads to the record of the piece.
+- It begins with pieces published from 20 December 2026; earlier ones are brought in on the maker's word.
 
 ## 1.121.0 · The embed on a site of your own · 7 December 2026
 

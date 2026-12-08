@@ -7,6 +7,11 @@
    on to your last page there. */
 (function () {
   if (window.__krafftHouse) return; window.__krafftHouse = 1;
+  // (8 Dec) Safe to defer. Loaded in the head without defer, this ran before the theme's header existed and so always
+  // drew the strip above it; deferred, it found the theme's header and moved into it, where Studios' theme does not show
+  // it. A site says which it wants: data-bar="strip" on the tag keeps the strip whenever the script runs. The page is
+  // told when the bar is in (html.kh-on), so a theme can hold its 30px until then and nothing jumps.
+  var TAG = document.currentScript, STRIP = !!(TAG && TAG.getAttribute('data-bar') === 'strip');
   // Where Watermark stands. The house writes its address in as it serves this file; read raw (from /static), it is
   // wherever this script came from.
   var WM = '{{HOUSE}}'; if (WM.charAt(0) === '{') WM = (function () { try { return new URL(document.currentScript.src).origin; } catch (e) { return location.origin; } })();
@@ -120,9 +125,10 @@
     bar.appendChild(right);
     // On Studios the magazine keeps one top row (Will, 18 Oct: drop the subheader, make it the magazine): the
     // switch lives inside the theme's own header, beside its menu, instead of a strip above it.
-    var nav = here === 'studios' ? document.querySelector('.k-nav__inner') : null;
+    var nav = here === 'studios' && !STRIP ? document.querySelector('.k-nav__inner') : null;
     if (nav) { bar.classList.add('kh-embed'); nav.insertBefore(bar, nav.firstChild); document.documentElement.classList.add('kh-mag'); } // the theme's own Krafft menu gives way: the K holds the company
     else if (!pre) document.body.insertBefore(bar, document.body.firstChild);
+    document.documentElement.classList.add('kh-on');
     // The phone: the bar out of the way, the K when you need it.
     // Watermark (Will, 18 Oct): no K by the wordmark; the house bar stays out of the way and the footer leads to Krafft.
     var quiet = !!document.querySelector('meta[name="kh-dot"][content="off"]');

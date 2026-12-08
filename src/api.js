@@ -50,7 +50,14 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
     const m = makerBySlug(String(req.params.slug)); if (!m || m.standing === 'held') return res.status(404).json({ error: 'No maker at this address.' });
     const works = db.prepare(`SELECT ${app.locals.leanCols()} FROM works WHERE maker_id=? AND status='held' ORDER BY curated DESC, stars DESC, id DESC LIMIT 2000`).all(m.id);
     const st = regard ? regard.standing(db, m.id) : null;
-    res.json({ name: m.name, slug: V.makerSlug(m), kind: m.kind || 'maker', house: m.house || null, place: m.place || null, bio: m.bio || null, site: m.site || null, page: `${base}/m/${V.makerSlug(m)}`, shown: works.length, held: st ? st.held : works.length, standing: st ? st.standing : null,
+    // (#373) What another Krafft site needs to show this maker once and the same: the portrait, the role line, where else
+    // they are, and their written pieces (the entry and where each is read). Entered here; read there.
+    const pcs = app.locals.pieces ? app.locals.pieces.by(m.id, 24) : [];
+    const links = (() => { try { return JSON.parse(m.links || '[]').filter(l => l && /^https?:\/\//.test(l.url || '')).slice(0, 8).map(l => ({ label: String(l.label || '').slice(0, 60) || null, url: l.url })); } catch (e) { return []; } })();
+    const roles = [m.kind === 'gallery' ? 'Gallery' : m.kind === 'institution' ? 'Institution' : m.kind === 'company' ? 'Company' : works.length ? 'Artist' : null, pcs.length ? 'Writer' : null].filter(Boolean);
+    res.json({ name: m.name, slug: V.makerSlug(m), kind: m.kind || 'maker', roles, portrait: m.portrait ? `${base}/portrait/${m.handle}` : null, instagram: m.instagram || null, links,
+      pieces: pcs.map(p => ({ id: p.accession, slug: p.slug, title: V.tidy(p.title), standfirst: p.standfirst || null, published: p.published_at || null, record: `${base}/piece/${p.slug}`, read: p.url || null })),
+      house: m.house || null, place: m.place || null, bio: m.bio || null, site: m.site || null, page: `${base}/m/${V.makerSlug(m)}`, shown: works.length, held: st ? st.held : works.length, standing: st ? st.standing : null,
       works: works.slice(0, 50).map(w => ({ id: w.accession, slug: w.slug, title: V.tidy(w.title), year: (w.taken_at || '').slice(0, 4) || null, images: img(w), page: `${base}/m/${V.makerSlug(m)}/${w.slug}` })) });
   });
   // Is this license good? A platform asks before it shows a copy; the answer names the work, the use and the term, and a company, never a person.
@@ -107,7 +114,7 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
 <dl class="dev-dl">
 <div><dt><code>GET /api/v1/works/:slug</code></dt><dd>A photograph: maker, year, place, credit line, copyright and registration, fingerprint, register entry, Content Credentials, what it never allows, the uses offered with prices, image and page addresses, embed code.</dd></div>
 <div><dt><code>GET /api/v1/works?q=&amp;maker=&amp;limit=&amp;offset=</code></dt><dd>Search what is shown.</dd></div>
-<div><dt><code>GET /api/v1/makers/:slug</code></dt><dd>A maker and their shown work.</dd></div>
+<div><dt><code>GET /api/v1/makers/:slug</code></dt><dd>A maker: name, roles, portrait, place, bio, where else they are, their shown work and their written pieces.</dd></div>
 <div><dt><code>GET /api/v1/licenses/:ref</code></dt><dd>Is this license good: status, use, term, the work; a company, never a person. Ask before you show a copy.</dd></div>
 <div><dt><code>POST /api/v1/verify</code> (a file) · <code>GET /api/v1/verify?sha256=</code></dt><dd>What a file is: the original, a copy the house delivered (and under which license, on which day), a copy of a held work, or nothing. Reads the bytes, the record in the file, and the mark within the picture.</dd></div>
 <div><dt><code>GET /api/v1/match?src=</code></dt><dd>A Krafft image address or a sha256 → the work.</dd></div>
