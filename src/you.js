@@ -85,11 +85,10 @@ function mountYou({ db, V, app }) {
       return `<section class="yu-sec"><header><h2>${label}</h2>${more ? `<a href="/yours?k=${x}">All ${list.length}</a>` : ''}</header><div class="yu-row">${list.slice(0, 8).map(t => tile(t)).join('')}</div></section>`;
     };
     const acts = x => ({
-      collected: `<a href="/wander?in=mine">Wander them</a><a href="/yours?tab=gallery">Show it</a><a href="/yours?tab=files">Papers and licenses</a>${b.public ? `<a href="/g/${esc(b.code)}">Your public gallery</a>` : ''}`,
+      collected: `<a href="/wander?in=mine">Wander them</a><a href="/yours?tab=gallery">Show it</a><a href="/yours?tab=files">Papers and licenses</a><a href="/yours/licenses">Licenses you hold</a>${b.public ? `<a href="/g/${esc(b.code)}">Your public gallery</a>` : ''}`,
       reading: `<a href="/yours/reading">Your reading</a><a href="/library">The Library</a>`,
       walls: `<a href="/yours?tab=hangs">Make a wall</a>`,
       folders: '<span class="yu-hint">Private to you. In Wander, hold Save to put a work in a folder.</span>',
-      collected: '<a href="/yours/licenses">Licenses you hold</a>',
       seen: '<a href="/yours/seen">What you have seen</a><a href="/art/visit">Where the originals are kept</a><span class="yu-hint">Private to you.</span>',
       albums: '',
       work: `<a href="/account">Your studio</a><a href="/account/table">The Library</a><a href="/account/upload">Add work</a>`,
