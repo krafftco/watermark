@@ -6322,3 +6322,12 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 /* (6 Dec) Add to an album already shared: one row an album, a line, the button. */
 .dvd-to ul{list-style:none;padding:0;margin:0 0 6px;border-top:1px solid var(--ln)}.dvd-to li form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ln)}.dvd-to b{font-weight:500}.dvd-to span{color:var(--mu);font-size:14px;grid-column:1}.dvd-to input[name=line]{grid-column:1;font:inherit;padding:9px 10px;border:1px solid var(--ln);border-radius:4px;background:#fff;min-width:0}.dvd-to .btn{grid-column:2;grid-row:1/4;align-self:center}.dvd-or{color:var(--mu);margin:22px 0 8px}
 
+
+/* A written piece's entry (pieces.js, 8 Dec) */
+.pce{padding-top:clamp(32px,5vw,72px)}.pce h1{font-family:var(--read);font-weight:400;font-size:clamp(30px,4.4vw,52px);line-height:1.08;margin:8px 0 14px}
+.pce-st{font-family:var(--read);font-size:clamp(18px,2vw,22px);line-height:1.45;color:var(--mu);max-width:38em;margin:0 0 14px}
+.pce-by{color:var(--mu);font-size:14px;margin:0 0 26px}.pce-by a{color:inherit}
+.pce-im{display:block;margin:0 0 26px}.pce-im img{display:block;width:100%;height:auto}
+.pce-go{margin:0 0 34px}
+.pce-rec{display:grid;grid-template-columns:max-content 1fr;gap:10px 20px;border-top:1px solid var(--ln);padding-top:20px;font-size:14px;margin:0}
+.pce-rec dt{color:var(--mu)}.pce-rec dd{margin:0;min-width:0}.pce-rec code{font-size:12px;word-break:break-all}

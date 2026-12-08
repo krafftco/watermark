@@ -69,7 +69,7 @@ async function fetchTo(url, fetchImpl, dir) {
   throw new Error('not found: ' + url);
 }
 
-function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = fetch, stageDir = os.tmpdir() }) {
+function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = fetch, stageDir = os.tmpdir(), pieces = null }) {
   db.exec(`CREATE TABLE IF NOT EXISTS studios_imports (
     src TEXT PRIMARY KEY, work_id INTEGER, post_slug TEXT, outcome TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
   let running = false;
@@ -89,7 +89,7 @@ function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = 
     running = true;
     const done = { added: 0, held_private: 0, known: 0, failed: 0 };
     try {
-      const r = await fetchImpl(`${API}/posts/?key=${KEY}&limit=all&include=tags&formats=html&order=published_at%20asc`);
+      const r = await fetchImpl(`${API}/posts/?key=${KEY}&limit=all&include=tags,authors&formats=html,plaintext&order=published_at%20asc`);
       if (!r.ok) throw new Error(`Studios API ${r.status}`);
       const { posts = [] } = await r.json();
       let sort = 0;
@@ -130,6 +130,8 @@ function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = 
           }
         }
       }
+      // (8 Dec) The words, after the pictures: a piece's lead picture is then already a work the house holds.
+      if (pieces) { try { done.pieces = pieces.takeAll(posts); } catch (e) { log('[studios-sync] pieces', e.message); } }
       return done;
     } finally {
       running = false;

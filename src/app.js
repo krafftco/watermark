@@ -1787,6 +1787,8 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   // Stories by a maker, from Krafft Studios (Ghost), by author slug; ten minutes' cache per maker.
   const storiesCache = new Map();
   async function storiesBy(m) {
+    // (8 Dec) The pieces the house holds, from its own shelf: no call to the magazine while a visitor waits. Each opens its entry.
+    if (app.locals.pieces && m && m.id) { const held = app.locals.pieces.by(m.id, 12); if (held.length) return held.map(p => ({ title: p.title, slug: p.slug, url: `/piece/${p.slug}`, custom_excerpt: p.standfirst, excerpt: p.standfirst, feature_image: p.cover ? `/img/${p.cover}/screen` : null, published_at: p.published_at, held: true })); }
     const slug = slugify(m.name); const hit = storiesCache.get(slug); if (hit && Date.now() - hit.at < 10 * 60e3) return hit.posts;
     let posts = [];
     try {
@@ -3062,7 +3064,9 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   if (!cfg.noTimers) BK.schedule();
   app.post('/studio/backup', studioOnly, async (req, res) => { try { const k = await backupDb(); res.redirect(`/studio/activity?ok=${encodeURIComponent('Backed up to the vault: ' + k)}`); } catch (e) { res.redirect(`/studio/activity?ok=${encodeURIComponent('Backup failed: ' + e.message)}`); } });
   // Studios → Watermark: every photograph published on Krafft Studios is held here (see studios-sync.js).
-  const sync = require('./studios-sync').createSync({ db, registerWork, slugify, fetchImpl: cfg.fetchImpl || fetch, stageDir: path.join(C.dataDir, 'incoming') });
+  // One catalogue across media (8 Dec): a written piece on Studios is a work in its maker's catalogue (pieces.js).
+  const pieces = require('./pieces').mountPieces(app, { db, V, ledger, houseMaker: () => db.prepare('SELECT id, name, handle FROM makers WHERE id=?').get(maker.id) });
+  const sync = require('./studios-sync').createSync({ db, registerWork, slugify, fetchImpl: cfg.fetchImpl || fetch, stageDir: path.join(C.dataDir, 'incoming'), pieces });
   if (!cfg.noTimers && ROLE.chores && process.env.STUDIOS_SYNC !== 'off') { setTimeout(() => sync.run().catch(e => console.error('[studios-sync]', e.message)), 20e3).unref(); setInterval(() => sync.run().catch(e => console.error('[studios-sync]', e.message)), 6 * 3600e3).unref(); }
   app.post('/studio/sync', studioOnly, (req, res) => { sync.run().catch(e => console.error('[studios-sync]', e.message)); res.redirect('/studio?ok=' + encodeURIComponent('Pulling new photographs from Krafft Studios. They appear as they arrive.')); });
   app.post('/studio/renewals', studioOnly, (req, res) => res.redirect(`/studio/activity?ok=${encodeURIComponent(sweep() + ' renewal notices sent.')}`));

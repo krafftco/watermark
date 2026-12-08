@@ -5,6 +5,14 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.122.0 · One catalogue across media · 8 December 2026
+
+- A written piece published on Krafft Studios is now a work in its maker's catalogue, beside the photographs: its own entry, its own accession number, its fingerprint, and its line in the register.
+- The piece is read on Studios. The house keeps the words so the record is of something, and does not show them.
+- A revised piece keeps its earlier words and fingerprint. A piece that leaves the magazine keeps its record.
+- A maker's page shows their pieces from the house's own shelf.
+- It begins with pieces published from 20 December 2026; earlier ones are brought in on the maker's word.
+
 ## 1.121.0 · The embed on a site of your own · 7 December 2026
 
 - One line on a site shows every picture there that the house holds from the house itself, with the mark and the card, over the site's own picture. Nothing is set per picture.
