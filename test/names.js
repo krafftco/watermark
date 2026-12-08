@@ -70,7 +70,7 @@ let dir;
   let pl = await plate(); assert.deepStrictEqual([pl.name, pl.href], ['Mira Kell', '/m/mira-kell'], 'the plate names the maker and goes to the page, not to a Wander');
   await p.tap('.st-i .st-by'); await p.waitForURL(u => u.pathname === '/m/mira-kell', { timeout: 8000 }); await p.waitForTimeout(700);
   let g = await page(); assert.ok(g && g.shown, 'the maker\'s page opens on the short header');
-  assert.deepStrictEqual([g.name, g.line, g.count, g.goWord, g.go, g.follow], ['Mira Kell', 'Photographer · Lisbon', '70 works', 'Wander', '/wander?maker=mira-kell', 'Follow'], `the header: the name, one line, the count, Follow, Wander (${JSON.stringify(g)})`);
+  assert.deepStrictEqual([g.name, g.line, g.count, g.goWord, g.go, g.follow], ['Mira Kell', 'Artist · Lisbon', '70 works', 'Wander', '/wander?maker=mira-kell', 'Follow'], `the header: the name, one line, the count, Follow, Wander (${JSON.stringify(g)})`);
   assert.ok(g.imgOk && g.goBox[1] >= 44 && g.followBox && g.followBox[1] >= 44, `a cover, and buttons a thumb can press (${JSON.stringify([g.img, g.goBox, g.followBox])})`);
   assert.deepStrictEqual(g.h1s, ['Mira Kell'], `the name is the page's one heading (${g.h1s.join(' | ')})`);
   // (4 Dec, #316) A living maker's page leads with one photograph whole; the tiles under it keep their proportions (test/makershow.js).

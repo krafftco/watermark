@@ -58,7 +58,7 @@ function mountPatronage(app, { db, C, stripe, maker, slugify, buyerOf, setBuyer,
         const n = works.length < cap ? works.length : Number(db.prepare("SELECT COUNT(*) n FROM works WHERE maker_id=? AND status='held'").get(m.id).n); // a museum's count is read from the index (works_maker_best), once a minute for strangers
         const top = works.find(w => w.curated) || works[0];
         grid = G.head({ kind: 'maker', id: m.id, slug: slugOf(m), name: m.name, n, img: m.portrait ? `/portrait/${m.handle}` : `/img/${top.slug}/thumb`, round: !!m.portrait, follow: app.locals.museums ? app.locals.museums.button('maker:' + m.id) : '',
-          line: V.esc([m.kind === 'institution' ? null : m.kind === 'gallery' ? 'Gallery' : m.estate_at ? 'Estate' : 'Photographer', m.place].filter(Boolean).join(' · ')),
+          line: V.esc([m.kind === 'institution' ? null : m.kind === 'gallery' ? 'Gallery' : m.estate_at ? 'Estate' : 'Artist', m.place].filter(Boolean).join(' · ')),
           // (4 Dec) A living maker's page, on a phone: one photograph whole under the name, one sentence of theirs, and the work in its own proportions.
           ...((!m.kind || m.kind === 'maker') ? { whole: true, lead: (app.locals.makerForm && app.locals.makerForm.leadOf(m)) || true, say: app.locals.makerForm ? app.locals.makerForm.lineOf(m) : '', commission: `/commission?to=${encodeURIComponent(m.handle)}`, second: 'Catalogue' } : {}) });
       }

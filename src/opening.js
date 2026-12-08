@@ -42,7 +42,7 @@ function mountOpening(app, { db, C, V, mail, buyerOf, isStudio }) {
       mail.send({ to: email, subject: `${h.title}: you are on the list`, text: `${name},\n\nYou are on the list for ${h.title}: ${where}.${plus ? ' Your guest is welcome.' : ''}\n\nThe photographs are on the wall now: ${C.base}${back}\n${maker ? `\nYou make photographs. Watermark shows a small number of makers, by invitation; the application is here: ${C.base}/join?name=${encodeURIComponent(name)}&email=${encodeURIComponent(email)}\n` : ''}\nWatermark` });
       const owner = h.buyer_id ? db.prepare('SELECT email FROM buyers WHERE id=?').get(h.buyer_id) : null;
       const line = `${name} (${email})${plus ? ' and a guest' : ''}${maker ? ', makes photographs' : ''}, for ${h.title}.\n\nThe list: ${C.base}/hang/${h.id}/guests`;
-      for (const to of new Set([HOUSE, owner && owner.email].filter(Boolean))) mail.send({ to, subject: `The opening: ${name}${maker ? ' (a photographer)' : ''}`, text: line });
+      for (const to of new Set([HOUSE, owner && owner.email].filter(Boolean))) mail.send({ to, subject: `The opening: ${name}${maker ? ' (a maker)' : ''}`, text: line });
     }
     res.redirect(303, `${back}?rsvp=yes&maker=${maker}&n=${encodeURIComponent(name)}&e=${encodeURIComponent(email)}#opening`);
   });
