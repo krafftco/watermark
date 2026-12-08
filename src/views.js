@@ -310,8 +310,14 @@ const TABS = (path, wander) => {
   const on = (re) => re.test(p) ? ' aria-current="page"' : '';
   // (28 Nov, Will: "Discover is hidden on the iPhone; guide people") the quiet bar is four: Discover is the way to the museums, the artists and the years.
   // (5 Dec) A maker's bar carries Albums, the room they send from: five, with You last.
-  const mkr = makerHere(), albums = mkr ? `<a href="/account/deliveries" data-tb-albums>${I.send}<span>Albums</span></a>` : '';
-  if (QUIET) return `<nav class="tb${mkr ? '' : ' tb-4'}" aria-label="The house"><a href="/wander" class="tb-w"${/^\/wander(\/|$)/.test(p) || (wander && p === '/') ? ' aria-current="page"' : ''}>${I.wave}<span>Wander</span></a><a href="/look"${wander ? '' : on(TAB_LOOK)}>${I.look}<span>Discover</span></a><button type="button" data-find-open="${wander ? 'stroll' : 'page'}">${I.find}<span>Find</span></button>${albums}<a href="/yours" data-tb-you${on(TAB_YOU)}>${I.you}<span>You</span></a></nav>`;
+  // (8 Dec, Will: "I want people who have albums to be able to find… maybe find should be into discover") Find leaves the
+  // bar for Discover, which opens on its search box, and for the top bar, which keeps its glass. Albums is on the bar for
+  // anyone who has one: a maker's leads to the room they send from; anyone else's to Your albums, and is shown only on
+  // a device the house has marked as having an album (the cookie wm_al, set when an album is opened or listed; it
+  // says nothing but that). The mark is read on the device, so a page kept for strangers stays a stranger's.
+  const mkr = makerHere(), albums = mkr ? `<a href="/account/deliveries" data-tb-albums>${I.send}<span>Albums</span></a>`
+    : `<a href="/yours/albums" data-tb-albums hidden${on(/^\/yours\/albums/)}>${I.send}<span>Albums</span></a><script>(function(){try{if(/(?:^|; )wm_al=1/.test(document.cookie)){var a=document.currentScript.previousElementSibling;a.hidden=false}}catch(e){}})()</script>`;
+  if (QUIET) return `<nav class="tb tb-n" aria-label="The house"><a href="/wander" class="tb-w"${/^\/wander(\/|$)/.test(p) || (wander && p === '/') ? ' aria-current="page"' : ''}>${I.wave}<span>Wander</span></a><a href="/look"${wander ? '' : on(TAB_LOOK)}>${I.look}<span>Discover</span></a>${albums}<a href="/yours" data-tb-you${on(TAB_YOU)}>${I.you}<span>You</span></a></nav>`;
   return `<nav class="tb" aria-label="The house"><a href="/wander" class="tb-w"${/^\/wander(\/|$)/.test(p) || (wander && p === '/') ? ' aria-current="page"' : ''}>${I.wave}<span>Wander</span></a><a href="/look"${wander ? '' : on(TAB_LOOK)}>${I.look}<span>Look</span></a><button type="button" data-find-open="${wander ? 'stroll' : 'page'}">${I.find}<span>Find</span></button><a href="/library"${on(TAB_READ)}>${I.facing}<span>Read</span></a><a href="/yours" data-tb-you${on(TAB_YOU)}>${I.you}<span>You</span></a></nav>`;
 };
 function deskHeader(path = '') {
