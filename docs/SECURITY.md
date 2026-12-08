@@ -6,6 +6,7 @@ What stands, what is next, and the hands that hold the keys. Plain, so it can be
 - Headers and a content security policy on every HTML response (guardrails.js); no framing; HSTS; strict referrers.
 - Cross-site writes refused: every POST must come from the house's own origin (or the Krafft sites for the few shared endpoints); cookies are SameSite=Lax, HttpOnly, Secure.
 - Rates on every public door (sign-in codes, the Studio door, uploads, notes, the market, verification, quotes).
+- The guests' add door (#218): the album first, then the files; a rate by address and by album; a day's ceiling on confirming letters and on unproven studios per album. `test/albumguests.js`.
 - The bag check: every upload sniffed by its bytes, searched for cargo and decoded whole before it enters, by every door.
 - The Studio door: two factors (email code + passkey), STUDIO_EMAILS names who may enter; every Studio action audited on the register (hidden).
 - Secrets only in the host's environment; the vault sealed at rest (VAULT_KEY) before anything leaves the server; nightly sealed backups with a restore drill that fails on a tampered copy.

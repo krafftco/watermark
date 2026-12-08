@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.123.1 · The guests' door · 8 December 2026
+
+- Adding photographs to someone's album is checked before any file is taken, and one album can have the house write to only so many new addresses a day.
+
 ## 1.121.0 · The embed on a site of your own · 7 December 2026
 
 - One line on a site shows every picture there that the house holds from the house itself, with the mark and the card, over the site's own picture. Nothing is set per picture.
