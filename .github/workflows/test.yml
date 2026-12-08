@@ -246,7 +246,7 @@ jobs:
   # is raised in full by scripts/engine-findings.js, named "webkit". A WebKit that will not install fails the job.
   reach-webkit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       WM_ENGINE: webkit
       # A gate (#55). Its first two runs were advisory (WM_WEBKIT_ADVISORY: '1', findings as warnings) because WebKit
@@ -266,12 +266,17 @@ jobs:
           path: ~/.cache/ms-playwright
           key: pw-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - id: install
-        # (8 Dec) The runner's own package manager is sometimes at work as the job starts and holds the dpkg lock; both tries
-        # then failed within seconds of each other ("Unable to acquire the dpkg frontend lock") and the WebKit pass did not
-        # run, on every branch, for a morning. Each try now waits for the lock to be free (five minutes at most) first.
+        # (8 Dec) Twice this morning the WebKit pass did not run, on every branch. What happened, read from the logs: the
+        # install's own `apt-get update` stalled on the runner's mirror; at ten minutes the install was stopped, but its
+        # apt-get (run as root) lived on holding the dpkg lock, so the second try failed at once ("held by process … apt-get").
+        # Now apt gives up on a silent mirror and tries again by itself; a leftover apt-get is ended and its lock cleared
+        # before another try; and there are three tries. The gate is as it was: no WebKit, the job fails.
         run: |
-          free() { for i in $(seq 1 60); do sudo fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1 || return 0; sleep 5; done; echo "the dpkg lock was still held after five minutes"; }
-          { free; timeout 600 npx playwright install --with-deps webkit; } || { sleep 20; free; timeout 600 npx playwright install --with-deps webkit; } || { echo "::error title=reach-webkit::WebKit could not be installed (npx playwright install --with-deps webkit failed or stalled twice); the WebKit pass did not run"; exit 1; }
+          echo 'Acquire::http::Timeout "25"; Acquire::https::Timeout "25"; Acquire::Retries "4"; Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99-watermark >/dev/null
+          free() { for i in $(seq 1 36); do sudo fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1 || return 0; sleep 5; done; return 0; }
+          clear() { sudo pkill -9 -x apt-get || true; sudo pkill -9 -x apt || true; sudo pkill -9 -x dpkg || true; sleep 2; sudo rm -f /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock /var/cache/apt/archives/lock; sudo dpkg --configure -a || true; }
+          try() { free; timeout 420 npx playwright install --with-deps webkit; }
+          try || { clear; sleep 10; try; } || { clear; sleep 30; try; } || { echo "::error title=reach-webkit::WebKit could not be installed (npx playwright install --with-deps webkit failed or stalled three times); the WebKit pass did not run"; exit 1; }
       - run: |
           rc=0
           NODE_ENV=test REACH_JSON=/tmp/reach-webkit.json node scripts/reach-walk.js > /tmp/reach-webkit.txt 2>&1 || rc=$?
