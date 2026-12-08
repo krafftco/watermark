@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.124.1 · A word on the albums · 8 December 2026
+
+- "Favorites" on an album is spelled as its readers spell it.
+
 ## 1.124.0 · Finding a work by what it is · 8 December 2026
 
 - Every work on view can be found by its kind, its movement and when it was made, in any combination and in the order the works were made: Impressionist paintings; drawings of the nineteenth century; everything by one artist.

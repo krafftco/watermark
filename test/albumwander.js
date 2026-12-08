@@ -1,5 +1,5 @@
 // An album in Wander (PR #200; Will, 22 Nov: "Wander is the way we want people to thumb through the albums, but we still
-// want people to favourite, like, print, etc."; and "an album should play from the earliest photograph to the latest,
+// want people to favorite, like, print, etc."; and "an album should play from the earliest photograph to the latest,
 // so a night is seen in the order it happened"). In a real browser (Playwright's Chromium; CHROME=/path to use a system
 // Chrome), at a phone's size and a desk's:
 //   1. the order: an album made latest-first (the picker's order) shows earliest first on the album page, in the film's

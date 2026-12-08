@@ -32,7 +32,7 @@
 
   // An album (31 Oct, Will: "view photos in deliveries in Wander, and download from Wander; make the Instax option
   // there"; 22 Nov: "Wander is the way we want people to thumb through the albums, but we still want people to
-  // favourite, like, print"). In an album every screen carries two things more: the heart beside the title (the album's
+  // favorite, like, print"). In an album every screen carries two things more: the heart beside the title (the album's
   // own, the same endpoint and the same state as the album page) and Album on the rail, which opens one sheet with what the album's
   // rules allow this viewer for the photograph on screen: Download · Share (Post, Story, Message) · Print · More (Keep
   // it, Full size, Instax, That's me, That's a friend, Ask to license it), and the way back to the album at this photograph.
@@ -45,7 +45,7 @@
     if (!AL || !el || el.__dv || !/^[a-z0-9-]+$/i.test(w.slug || '')) return; el.__dv = 1; var rail = el.querySelector('.st-rail'); if (!rail) return;
     // The heart beside the title on the plate (the rail stays its own height on a phone); Album on the rail, before More.
     var t = el.querySelector('.st-plate .st-t');
-    if (t) { var row = document.createElement('span'); row.className = 'st-altr'; t.parentNode.insertBefore(row, t); row.appendChild(t); row.insertAdjacentHTML('beforeend', '<button type="button" class="st-alh" data-st-alh="' + esc(w.slug) + '" aria-pressed="' + (alHearts[w.slug] ? 'true' : 'false') + '" aria-label="Favourite" title="Favourite: your heart, as in the album">' + HEART + '</button>'); }
+    if (t) { var row = document.createElement('span'); row.className = 'st-altr'; t.parentNode.insertBefore(row, t); row.appendChild(t); row.insertAdjacentHTML('beforeend', '<button type="button" class="st-alh" data-st-alh="' + esc(w.slug) + '" aria-pressed="' + (alHearts[w.slug] ? 'true' : 'false') + '" aria-label="Favorite" title="Favorite: your heart, as in the album">' + HEART + '</button>'); }
     var box = document.createElement('div'); box.className = 'st-dv';
     box.innerHTML = '<button type="button" class="st-b st-alo" data-st-alo="' + esc(w.slug) + '" aria-haspopup="dialog" title="Download, share, print, keep: what the album allows">' + ALBUM + '<span>Album</span></button>';
     rail.insertBefore(box, rail.querySelector('[data-st-more]'));
