@@ -10,6 +10,9 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - One line on a site shows every picture there that the house holds from the house itself, with the mark and the card, over the site's own picture. Nothing is set per picture.
 - A maker can take the house's copy of a work for their site, so a master is never uploaded anywhere else.
 - A placement on another site is now counted; before, a browser refused the count.
+## 1.120.1 · A part replaced · 7 December 2026
+
+- A part the house is built with was found wanting by its makers; the house now uses their repaired version.
 
 ## 1.120.0 · The embed · 7 December 2026
 
