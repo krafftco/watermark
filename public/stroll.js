@@ -69,13 +69,13 @@
     if (c.social || AL.msg) row += '<button type="button" class="st-alb" data-st-alpb="share" aria-expanded="false">' + ((root.querySelector('template[data-st-ic="share"]') || {}).innerHTML || ic.share || '') + '<span>Share</span></button>';
     if (AL.print && AL.print[slug]) row += '<a class="st-alb" href="' + esc(AL.print[slug]) + '">' + (ic.print || '') + '<span>Print</span></a>';
     if (c.social) sh += alOpt('data-st-alstory="post"', 'Post', 'For a feed, 4:5, credited') + alOpt('data-st-alstory="story"', 'Story', 'Full height, 9:16, credited');
-    if (AL.msg) sh += alOpt('data-st-almsg', 'Message', 'The album’s link: they see it, the files stay with ' + (c.download ? 'you' : 'the photographer'));
+    if (AL.msg) sh += alOpt('data-st-almsg', 'Message', 'The album’s link: they see it, the files stay with ' + (c.download ? 'you' : 'the maker'));
     if (c.keep) mo += alOpt('data-st-alkeep', 'Keep it', 'In a gallery of your own, yours for good, with its papers');
     if (c.full) mo += alOpt('download', 'Full size', 'The full file, for printing', base + '/file?full=1');
     if (AL.instax) mo += alOpt('download', 'Instax', 'The exact pixels an Instax mini printer lays down', base + '/instax?film=mini');
     mo += alMine[slug] ? '<p class="st-alin">You are in it.</p>' : alOpt('data-st-altag="me"', 'That’s me', 'A letter asks you to confirm; then it is in your Pictures of you');
     mo += alOpt('data-st-altag="friend"', 'That’s a friend', 'They are asked by letter; nothing is linked until they say yes');
-    if (c.ask) mo += alOpt('', 'Ask to license it', 'For a company, a story, a wall: the request goes to the photographer', base + '/ask');
+    if (c.ask) mo += alOpt('', 'Ask to license it', 'For a company, a story, a wall: the request goes to the maker', base + '/ask');
     if (AL.guests) mo += alOpt('', 'From the guests', 'The pictures the group took, credited to each', AL.guests);
     if (AL.add) mo += alOpt('', 'Add your photographs', 'Were you there too? Yours stay yours, credited to you', AL.add);
     row += '<button type="button" class="st-alb" data-st-alpb="more" aria-expanded="false">' + (ic.more || '') + '<span>More</span></button>';

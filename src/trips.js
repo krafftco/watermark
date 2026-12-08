@@ -114,7 +114,7 @@ function mountTrips(app, { db, V, C, images, cache, originalPath, ledger, makerO
     const data = JSON.stringify({ seq, mine, back: `/m/${encodeURIComponent(V.makerSlug ? V.makerSlug(m) : m.handle)}` }).replace(/</g, '\\u003c');
     res.send(V.layout({ title: `${t.place} · ${m.name} · Watermark`, path: '/wander', bare: true, body: `<main class="trp" data-trp>
 <section class="trp-open" data-trp-open><p class="trp-k">A trip, as it was shot</p><h1>${esc(t.place)}</h1><p class="trp-by">${esc(m.name)}${span ? ` · ${esc(span)}` : ''}</p>
-<p class="trp-n">${t.ws.length} frames, in the order they were taken${nHeld ? ` · <span class="trp-gem">◆</span> ${nHeld} held back by the photographer, kept in the archive` : ''}</p>
+<p class="trp-n">${t.ws.length} frames, in the order they were taken${nHeld ? ` · <span class="trp-gem">◆</span> ${nHeld} held back by the maker, kept in the archive` : ''}</p>
 <button type="button" class="trp-go" data-trp-go>Play it</button> <a class="trp-x" href="/m/${esc(V.makerSlug ? V.makerSlug(m) : m.handle)}">${esc(first)}’s page</a>
 ${mine ? `<p class="trp-own">This is your trip. Every frame shows true to you; tap <b>On view</b> or <b>Held back</b> on any frame to hide or unhide it. Held-back frames show to others only as a wash of colour.</p>` : ''}</section>
 <section class="trp-film" data-trp-film hidden><div class="trp-stage" data-trp-stage></div>

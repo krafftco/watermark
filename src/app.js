@@ -32,7 +32,7 @@ const DEFAULT_USES = [
   ['campaign', 'Before an audience', 'A campaign, a film, a billboard, a package. Non-exclusive; exclusivity on request.', 12, 'license', 3, 250000],
   // The Reference: the full original, for photographs held at reference quality (40 megapixels or more). Draft price.
   ['reference', 'Collect the Reference', 'The full original at reference quality, straight from the camera file. Yours to keep, to print large and to share, credited. Personal, not for a business.', null, 'license', 0, 2500],
-  ['print', 'On a wall', 'An archival print, signed by the photographer, to live with for good.', null, 'print', 4, 25000],
+  ['print', 'On a wall', 'An archival print, signed by the maker, to live with for good.', null, 'print', 4, 25000],
   // Delivered (21 Oct): the maker's own client, by link, no money through the house; never offered on a wall (kind 'delivery' is left out of q.uses).
   ['delivery', 'Delivered', 'Delivered by the maker to their own client, under the terms agreed between them. The house keeps the record.', null, 'delivery', 9, null],
 ];
@@ -2308,7 +2308,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
       numbered: db.prepare("SELECT COUNT(*) n FROM licenses WHERE collector_no IS NOT NULL AND status IN ('active','expired')").get().n,
       collectors: db.prepare("SELECT COUNT(DISTINCT buyer_id) n FROM licenses WHERE buyer_id IS NOT NULL AND collector_no IS NOT NULL AND status IN ('active','expired')").get().n,
       seen30: HT.seen30, complete: HT.complete };
-    const streams = [{ name: 'Collected', cents: collected }, { name: 'Licensed', cents: licensed }, { name: 'Resale', cents: resale.r + resale.f, note: `${resale.n} trade${resale.n === 1 ? '' : 's'} · ${V.money(resale.r)} royalties, ${V.money(resale.f)} fees` }, { name: 'Tips', cents: tipped.s, note: `${tipped.n} from readers, to writers and photographers` }, { name: 'Patronage', cents: monthly, per: ' / mo', note: `${patrons} patron${patrons === 1 ? '' : 's'}${gifts ? ` · ${V.money(gifts)} in gifts` : ''}` }];
+    const streams = [{ name: 'Collected', cents: collected }, { name: 'Licensed', cents: licensed }, { name: 'Resale', cents: resale.r + resale.f, note: `${resale.n} trade${resale.n === 1 ? '' : 's'} · ${V.money(resale.r)} royalties, ${V.money(resale.f)} fees` }, { name: 'Tips', cents: tipped.s, note: `${tipped.n} from readers, to writers and makers` }, { name: 'Patronage', cents: monthly, per: ' / mo', note: `${patrons} patron${patrons === 1 ? '' : 's'}${gifts ? ` · ${V.money(gifts)} in gifts` : ''}` }];
     const n = sql => db.prepare(sql).get().n;
     const needs = [
       { n: n("SELECT COUNT(*) n FROM licenses WHERE status='requested'"), label: ' license requests to answer', href: '/studio/licenses' },

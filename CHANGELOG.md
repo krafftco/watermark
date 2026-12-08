@@ -8,6 +8,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 ## 1.121.2 · For artists · 8 December 2026
 
 - The house says who it is for in wider words: "For artists" where it said "For photographers", on the front page, the makers' page, the door to a studio, About and the menus.
+- Where the house said "the photographer" and meant whoever made the work (who is paid, who signs a print, who answers a request), it says "the maker". Lines about a photograph as such are unchanged.
 
 ## 1.121.0 · The embed on a site of your own · 7 December 2026
 

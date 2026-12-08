@@ -28,7 +28,7 @@ const { createApp } = require('../src/app');
   assert.deepStrictEqual(fr.map(x => x.slug), s.slice(0, 4), 'in the order taken, the left-out frame absent');
   assert.ok(!fr[2].shown && !fr[2].open && fr[0].open, 'the held frame stays closed to a stranger');
   assert.ok(cards.some(c => /That evening/.test(c)) && cards.some(c => /The next morning/.test(c)), 'the cards: ' + cards.join(' | '));
-  assert.ok(/held back by the photographer/.test(t), 'said on the door');
+  assert.ok(/held back by the maker/.test(t), 'said on the door');
   assert.strictEqual((await go(`/img/${s[2]}/large`, {}, st)).status, 404, 'a kept-back picture to no one else');
   const held = await go(`/img/${s[2]}/held`, {}, st); assert.strictEqual(held.status, 200); const hm = await sharp(Buffer.from(await held.arrayBuffer())).metadata(); assert.ok(hm.width === 900, 'a wash');
   assert.strictEqual((await go(`/img/${s[4]}/held`, {}, st)).status, 404, 'a frame out of the trip has no wash either');
