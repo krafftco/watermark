@@ -43,7 +43,7 @@ Watermark is a Krafft company that takes art and copyright seriously: a gallery 
 
 ## The map
 - `src/app.js` routes and the core (works, licences, grant, images route); `src/views.js` public pages, layout, `DOORS`, `ROOMS`; `src/studio-views.js`, `src/account-views.js` the desks.
-- Looking: `src/stroll.js` + `public/stroll.js` (Wander), `src/look.js` (Discover), `src/find.js`, `src/walk.js`, `src/wall.js` (the wall standard), `src/art.js` + `src/artistpage.js` (the hall), `src/easel.js`.
+- Looking: `src/stroll.js` + `public/stroll.js` (Wander), `src/look.js` (Discover), `src/find.js`, `src/walk.js`, `src/wall.js` (the wall standard), `src/art.js` + `src/artistpage.js` (the hall), `src/facets.js` (kinds, movements, centuries: finding a work by what it is), `src/easel.js`.
 - Pictures: `src/images.js` (copies), `src/copies.js` (tickets, scribes), `src/frick.js` (the standard), `src/conservation.js`, `src/bagcheck.js` (every upload), `src/storage.js` (the vault), `src/arrivals.js` + `src/imports.js` (uploads).
 - Makers: `src/accounts.js`, `src/table.js` (the Library), `src/cull.js`, `src/hangbest.js`, `src/deliveries.js` (albums), `src/postit.js` (Instagram cards, the placard), `src/payouts.js` (Friday pay), `src/own.js`, `src/museums.js`.
 - Collectors: `src/you.js`, `src/keep.js` (the holder's room, prints), `src/editions.js`, `src/printshops.js` + `src/lab.js` (the press), `src/fee.js` (the house's share).
