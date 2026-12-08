@@ -2516,6 +2516,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./grid').mountGrid(app, { db, V }); // (#248) a page is a header and a grid: a maker's, a museum's, an artist's
   require('./frame').mountFrame(app, { db, C, V, stripe, buyerOf, ledger, pocket: app.locals.pocket, nextRef, grant, SERIES: require('./series'), collectUse: w => { if (!w) return null; const m = mk(w); const u = q.uses.all(m.id).find(x => x.key === 'social'); return u && u.price_cents > 0 && offered(R.parse(w.rules), 'social', w) ? u : null; } });
   require('./hangs').mountHangs(app, { db, C, V, stripe, buyerOf, setBuyer, ledger, pocket: app.locals.pocket, mk, isStudio, houseMaker: () => db.prepare('SELECT * FROM makers WHERE id=?').get(maker.id) });
+  require('./rightsdesk').mountRightsDesk(app, { db, V, C, buyerOf }); // (8 Dec, #391) every license a company holds, in one place
   require('./sawit').mountSawIt(app, { db, V, buyerOf }); // (8 Dec) Seen: the originals a person has stood in front of, theirs alone
   require('./folders').mountFolders(app, { db, V, buyerOf }); // (#250) folders: a name for some of what a person saved, theirs alone
   require('./tours').mountTours(app, { db, C, V, store, buyerOf, ledger, isStudio });

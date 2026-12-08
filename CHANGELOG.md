@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.126.0 · The rights desk · 10 December 2026
+
+- A company, or anyone who has licensed work here, sees every license they hold on one page: the work, the maker, the use, where it may run, from when and until when, and the days left. What ends within thirty days comes first and can be renewed from there. The list downloads as a file for their own records.
+- It is private to the address the licenses are held at; signing in with that address opens it.
+
 ## 1.125.0 · Where the original is kept, and Seen · 9 December 2026
 
 - Seen: on a work whose original hangs in a collection, "I have seen it" keeps it under You, grouped by visit: the collection and the day. It is private to you. The day of a visit can be changed.
