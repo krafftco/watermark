@@ -63,5 +63,21 @@ const { createApp } = require('../src/app'); const FX = require('../src/facets')
   j = JSON.parse((await get('/api/v1/works?from=1880&to=1889')).body); assert.deepStrictEqual(j.works.map(w => w.title), ['La Grande Jatte']);
   j = JSON.parse((await get('/api/v1/artists?movement=post-impressionism')).body); assert.deepStrictEqual(j.artists.map(a => [a.name, a.works]), [['Georges Seurat', 1]]);
   j = JSON.parse((await get('/api/v1/works?limit=2')).body); assert(Array.isArray(j.works), 'the plain search still answers');
+  // 5. where the original is kept (8 Dec): read from the catalogue's row for the house's own copy
+  db.prepare("INSERT INTO keepers (qid, name, city, country) VALUES ('Q239303','Art Institute of Chicago','Chicago','United States'), ('Q160236','Metropolitan Museum of Art','New York','United States')").run();
+  const cat = db.prepare('INSERT INTO catalogue (artist_id, qid, title, year, image, collection, collection_qid) VALUES (?,?,?,?,?,?,?)');
+  cat.run(seurat, 'Q1', 'A Sunday on La Grande Jatte', 1884, 'Grande Jatte.jpg', 'Art Institute of Chicago', 'Q239303'); cat.run(monet, 'Q2', 'Stacks of Wheat', 1891, 'Hay stacks.jpg', 'Art Institute of Chicago', 'Q239303'); cat.run(monet, 'Q3', 'Undated Thing', 1899, 'No date.jpg', 'Metropolitan Museum of Art', 'Q160236');
+  const src = db.prepare('UPDATE works SET source_url=? WHERE id=?'); src.run('https://commons.wikimedia.org/wiki/File:Grande_Jatte.jpg', grande.id); src.run('https://commons.wikimedia.org/wiki/File:Hay_stacks.jpg', hay.id); src.run('https://commons.wikimedia.org/wiki/File:No_date.jpg', undated.id);
+  assert.strictEqual(F.tend(50), 0, 'nothing is read again until it is asked for'); F.again.artist(seurat); F.again.artist(monet); F.again.work(undated.id); while (F.tend(10));
+  assert.deepStrictEqual([grande, hay, lilies, photo].map(w => db.prepare('SELECT keeper_qid FROM works WHERE id=?').get(w.id).keeper_qid), ['Q239303', 'Q239303', null, null], 'a work knows where its original is kept; one the catalogue does not place says nothing');
+  assert.deepStrictEqual([row(undated.slug).made_year, row(hay.slug).made_year], [1899, 1891], 'a work with no date of its own takes the catalogue’s; its own stays');
+  L = F.lists(); assert.deepStrictEqual(L.keepers.map(x => [x.name, x.n]), [['Art Institute of Chicago', 2], ['Metropolitan Museum of Art', 1]]); assert.deepStrictEqual(L.kept, { collections: 2, works: 3 });
+  r = await get('/art/kept/Q239303'); assert.strictEqual(r.status, 200); assert.deepStrictEqual(order(r.body), ['La Grande Jatte', 'Haystacks, 1891']); assert(/the original kept in the Art Institute of Chicago/.test(r.body), 'named: ' + (r.body.match(/<h1>[^<]*/) || [])[0]);
+  assert(/Art Institute of Chicago has no part in this page/.test(r.body) && r.body.includes('href="/art/visit/Q239303"'), 'it says whose page this is, and leads to the visit');
+  r = await get('/art/works?kind=painting&movement=impressionism&kept=Q239303'); assert.deepStrictEqual(order(r.body), ['Haystacks, 1891'], 'with the other cuts'); assert(r.body.includes('href="/art/works?kind=painting&amp;movement=impressionism"'), 'and taken off by pressing it');
+  r = await get('/art/works'); assert(/Original kept in/.test(r.body) && r.body.includes('href="/art/kept/Q239303"') && /All 2<\/a>/.test(r.body), 'the shelves offer the collections');
+  r = await get('/art/kept/Q999'); assert.strictEqual(r.status, 404, 'a collection the house does not know is not a shelf'); r = await get('/art/kept/drop'); assert.strictEqual(r.status, 404);
+  j = JSON.parse((await get('/api/v1/works?kept=Q239303')).body); assert.deepStrictEqual(j.works.map(w => [w.title, w.original_kept_in]), [['La Grande Jatte', 'Q239303'], ['Haystacks, 1891', 'Q239303']]); assert.strictEqual(j.cuts.kept, 'Q239303');
+  j = JSON.parse((await get('/api/v1/categories')).body); assert(j.kept.collections === 2 && j.kept.top[0].id === 'Q239303' && j.kept.top[0].works === 2 && /no collection named here has any part/.test(j.note));
   srv.close(); console.log('facets: hold');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -26,7 +26,8 @@ const { createApp } = require('../src/app'); const CEN = require('../src/census'
   for (const [m, a, t, st] of [[mus, monet, 'Water Lilies'], [mus, monet, 'Haystacks'], [house, degas, 'Dancers'], [ada, living, 'A Painting by Wren'], [mus, unseen, 'Not On View', 'hidden']]) { const w = await mk(m, t, st || 'held'); db.prepare('UPDATE works SET artist_id=? WHERE id=?').run(a, w.id); }
   await mk(mus, 'An Object With No Name On It'); // a museum's work with no artist named is a work, and nobody's count
   const c = CEN.census(db, { rights: require('../src/art').rights, fresh: true });
-  assert.deepStrictEqual(c, { works: 7, artists: 5, own: 2, past: 2, named: 1 }, JSON.stringify(c));
+  assert.deepStrictEqual(c, { works: 7, artists: 5, own: 2, past: 2, named: 1, kept: { works: 0, collections: 0 } }, JSON.stringify(c));
+  assert(!/kept in/.test(CEN.line(c)), 'nothing is said of where originals are kept when none is known'); assert(/ The originals of 3 are kept in 2 collections, by the public record\.$/.test(CEN.line({ ...c, kept: { works: 3, collections: 2 } })) && / The original of 1 is kept in 1 collection, /.test(CEN.line({ ...c, kept: { works: 1, collections: 1 } })), 'and said plainly when it is');
   const r = await fetch(B + '/collection'); const html = await r.text(); if (process.env.DUMP) fs.writeFileSync(process.env.DUMP, html); assert.strictEqual(r.status, 200);
   assert(/7 works by 5 artists: 2 keep their own work here; 2 are artists of the past, whose work is in the public domain; 1 is named on photographs of their work\./.test(html), 'the collection says who is in the house');
   assert(!/each held by the person who made it/.test(html), 'and no longer says what is untrue of a museum’s work'); assert(!/\d+ makers\b/.test(html.replace(/<script[\s\S]*?<\/script>/g, '')), 'nor counts accounts as makers');

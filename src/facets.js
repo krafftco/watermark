@@ -61,9 +61,9 @@ const ordinal = n => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st',
 const centuryName = c => `${ordinal(c)} century`; // c: 19 is 1800 to 1899
 const N = n => Number(n || 0).toLocaleString('en-US');
 
-function createFacets({ db, log = console.log }) {
-  for (const [c, t] of [['made_year', 'INTEGER'], ['movement', 'TEXT'], ['movement_by', 'TEXT'], ['facet_at', 'TEXT']]) { try { if (!db.prepare("SELECT 1 FROM pragma_table_info('works') WHERE name=?").get(c)) db.exec(`ALTER TABLE works ADD COLUMN ${c} ${t}`); } catch (e) { /* has it */ } }
-  for (const ix of ['CREATE INDEX IF NOT EXISTS works_movement ON works (movement, made_year)', 'CREATE INDEX IF NOT EXISTS works_made ON works (made_year)', 'CREATE INDEX IF NOT EXISTS works_kind_made ON works (kind, made_year)', 'CREATE INDEX IF NOT EXISTS works_facet_at ON works (facet_at)']) { try { db.exec(ix); } catch (e) { log('[facets] index', e.message); } }
+function createFacets({ db, log = console.log, catalogue = () => null }) {
+  for (const [c, t] of [['made_year', 'INTEGER'], ['movement', 'TEXT'], ['movement_by', 'TEXT'], ['facet_at', 'TEXT'], ['keeper_qid', 'TEXT'], ['keeper_at', 'TEXT']]) { try { if (!db.prepare("SELECT 1 FROM pragma_table_info('works') WHERE name=?").get(c)) db.exec(`ALTER TABLE works ADD COLUMN ${c} ${t}`); } catch (e) { /* has it */ } }
+  for (const ix of ['CREATE INDEX IF NOT EXISTS works_movement ON works (movement, made_year)', 'CREATE INDEX IF NOT EXISTS works_made ON works (made_year)', 'CREATE INDEX IF NOT EXISTS works_kind_made ON works (kind, made_year)', 'CREATE INDEX IF NOT EXISTS works_facet_at ON works (facet_at)', 'CREATE INDEX IF NOT EXISTS works_keeper ON works (keeper_qid, made_year)', 'CREATE INDEX IF NOT EXISTS works_keeper_at ON works (keeper_at)']) { try { db.exec(ix); } catch (e) { log('[facets] index', e.message); } }
   let AP = null; try { AP = require('./artistpage'); } catch (e) { /* */ }
 
   // One work, read: the year it was made and its movement. Its own made-date first, then the year the artist's page
@@ -77,16 +77,25 @@ function createFacets({ db, log = console.log }) {
     return { made_year: y || null, movement: mv || null };
   }
   // The chores' turn: a few hundred works not yet read. Returns how many it did; 0 when there is nothing left.
+  // (8 Dec, where the original is kept) A work the house has from the catalogue's own photograph carries the collection
+  // that keeps the original (`keeper_qid`, from its catalogue row), and takes the catalogue's year when it has none of
+  // its own. Read on the same turn; a work read before this was built is read once more (`keeper_at`).
   function tend(limit = 400) {
-    const rows = db.prepare('SELECT id, taken_at, obj_made, title, caption, artist_id, movement, movement_by FROM works WHERE facet_at IS NULL ORDER BY id LIMIT ?').all(Math.min(2000, limit));
+    const rows = db.prepare('SELECT id, taken_at, obj_made, title, caption, artist_id, movement, movement_by, source_url FROM works WHERE facet_at IS NULL OR keeper_at IS NULL ORDER BY id LIMIT ?').all(Math.min(2000, limit));
     if (!rows.length) return 0;
     const arts = new Map(); const artist = id => { if (!id) return null; if (!arts.has(id)) arts.set(id, db.prepare('SELECT id, name, born, died, movement FROM artists WHERE id=?').get(id) || null); return arts.get(id); };
-    const up = db.prepare("UPDATE works SET made_year=?, movement=?, facet_at=datetime('now') WHERE id=?");
-    for (const w of rows) { let a = null; try { a = artist(w.artist_id); } catch (e) { a = null; } const r = read(w, a); up.run(r.made_year, r.movement, w.id); }
+    const up = db.prepare("UPDATE works SET made_year=?, movement=?, keeper_qid=?, facet_at=datetime('now'), keeper_at=datetime('now') WHERE id=?");
+    const cat = catalogue();
+    for (const w of rows) {
+      let a = null; try { a = artist(w.artist_id); } catch (e) { a = null; } const r = read(w, a);
+      let row = null; try { row = cat && w.source_url ? cat.rowOfWork(w) : null; } catch (e) { row = null; }
+      if (!r.made_year && row && row.year && row.year >= 1000) r.made_year = row.year;
+      up.run(r.made_year, r.movement, row && row.collection_qid ? row.collection_qid : null, w.id);
+    }
     forget(); return rows.length;
   }
   // An artist's movement or dates changed, or a work's own dates: its works are read again on the next turn.
-  const again = { artist: id => { try { db.prepare('UPDATE works SET facet_at=NULL WHERE artist_id=?').run(id); } catch (e) { /* */ } }, work: id => { try { db.prepare('UPDATE works SET facet_at=NULL WHERE id=?').run(id); } catch (e) { /* */ } } };
+  const again = { artist: id => { try { db.prepare('UPDATE works SET facet_at=NULL, keeper_at=NULL WHERE artist_id=?').run(id); } catch (e) { /* */ } }, work: id => { try { db.prepare('UPDATE works SET facet_at=NULL, keeper_at=NULL WHERE id=?').run(id); } catch (e) { /* */ } } };
   // A work's movement, set by hand (the Studio, or its maker): it stays when the artist's changes.
   function setMovement(workId, slug) { const s = slug ? movementOf(slug) : null; db.prepare("UPDATE works SET movement=?, movement_by=? WHERE id=?").run(s, s ? 'hand' : null, workId); forget(); return s; }
 
@@ -100,10 +109,15 @@ function createFacets({ db, log = console.log }) {
     const mv = new Map(q(`SELECT w.movement AS m, COUNT(*) AS n FROM works w WHERE ${ON} AND w.movement IS NOT NULL GROUP BY w.movement`).map(r => [r.m, Number(r.n)]));
     const movements = MOVEMENTS.filter(m => mv.get(m.slug)).map(m => ({ slug: m.slug, name: m.name, from: m.from, to: m.to, n: mv.get(m.slug) }));
     const centuries = q(`SELECT w.made_year / 100 AS c, COUNT(*) AS n FROM works w WHERE ${ON} AND w.made_year IS NOT NULL GROUP BY w.made_year / 100`).map(r => ({ c: Math.floor(Number(r.c)) + 1, n: Number(r.n) })).filter(r => r.c > 10).sort((a, b) => a.c - b.c).map(r => ({ slug: String(r.c), name: centuryName(r.c), from: (r.c - 1) * 100, to: (r.c - 1) * 100 + 99, n: r.n }));
+    // Where the originals are kept: the collections with the most works on view here, and how many there are in all.
+    const kq = q(`SELECT w.keeper_qid AS k, COUNT(*) AS n FROM works w WHERE ${ON} AND w.keeper_qid IS NOT NULL GROUP BY w.keeper_qid ORDER BY COUNT(*) DESC LIMIT 400`);
+    const kname = new Map(); for (let i = 0; i < Math.min(kq.length, 60); i++) { try { const k = db.prepare('SELECT qid, name, city, country FROM keepers WHERE qid=?').get(kq[i].k); if (k) kname.set(k.qid, k); } catch (e) { /* not read yet */ } }
+    const keepers = kq.filter(r => kname.has(r.k)).slice(0, 40).map(r => ({ slug: r.k, name: kname.get(r.k).name, city: kname.get(r.k).city || null, country: kname.get(r.k).country || null, n: Number(r.n) }));
+    const kept = { collections: kq.length, works: kq.reduce((t, r) => t + Number(r.n), 0) };
     const tot = q(`SELECT COUNT(*) AS n, SUM(CASE WHEN w.made_year IS NULL THEN 1 ELSE 0 END) AS undated, SUM(CASE WHEN w.facet_at IS NULL THEN 1 ELSE 0 END) AS unread FROM works w WHERE ${ON}`)[0] || {};
     // Movements written on artists that the list does not know: not shelved, and named so the list can be grown.
     const unsorted = q("SELECT a.movement AS m, COUNT(*) AS n FROM artists a WHERE a.movement IS NOT NULL AND a.movement<>'' GROUP BY a.movement ORDER BY COUNT(*) DESC LIMIT 400").filter(r => !movementOf(r.m)).slice(0, 40).map(r => ({ name: r.m, artists: Number(r.n) }));
-    KEPT = { at: Date.now(), v: { kinds, movements, centuries, works: Number(tot.n) || 0, undated: Number(tot.undated) || 0, unread: Number(tot.unread) || 0, unsorted } };
+    KEPT = { at: Date.now(), v: { kinds, movements, centuries, keepers, kept, works: Number(tot.n) || 0, undated: Number(tot.undated) || 0, unread: Number(tot.unread) || 0, unsorted } };
     return KEPT.v;
   }
 
@@ -116,11 +130,12 @@ function createFacets({ db, log = console.log }) {
     const from = parseInt(x.from, 10), to = parseInt(x.to, 10);
     if (from >= 1000 && from <= 2100) { c.from = from; delete c.century; } if (to >= 1000 && to <= 2100) { c.to = to; delete c.century; }
     if (c.from != null && c.to != null && c.from > c.to) { const t = c.from; c.from = c.to; c.to = t; }
+    const kq = /^Q\d{1,12}$/.test(String(x.kept || '')) ? String(x.kept) : null; if (kq) { try { const k = db.prepare('SELECT qid, name, city FROM keepers WHERE qid=?').get(kq); if (k) c.kept = k; } catch (e) { /* */ } }
     const artist = String(x.artist || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80); if (artist) { try { const a = db.prepare('SELECT id, slug, name FROM artists WHERE slug=?').get(artist); if (a) c.artist = a; } catch (e) { /* */ } }
     return c;
   }
   // A page of works for the cuts, in the order they were made (the undated last), and how many there are in all.
-  const COLS = 'w.id, w.slug, w.title, w.width, w.height, w.kind, w.movement, w.made_year, w.medium, w.artist_id, w.maker_id, w.accession';
+  const COLS = 'w.id, w.slug, w.title, w.width, w.height, w.kind, w.movement, w.made_year, w.medium, w.artist_id, w.maker_id, w.accession, w.keeper_qid';
   // Two questions, each answered from an index in order and stopped at the page's end: the dated works by the year they
   // were made, then (only when no span of years is asked) the undated, by their number. Never the collection sorted.
   function find(c, { limit = 60, offset = 0 } = {}) {
@@ -128,6 +143,7 @@ function createFacets({ db, log = console.log }) {
     if (c.kind) { where.push('w.kind=?'); args.push(c.kind); }
     if (c.movement) { where.push('w.movement=?'); args.push(c.movement); }
     if (c.artist) { where.push('w.artist_id=?'); args.push(c.artist.id); }
+    if (c.kept) { where.push('w.keeper_qid=?'); args.push(c.kept.qid); }
     const span = [], sargs = []; if (c.from != null) { span.push('w.made_year>=?'); sargs.push(c.from); } if (c.to != null) { span.push('w.made_year<=?'); sargs.push(c.to); }
     const W = where.join(' AND '); const lim = Math.min(100, Math.max(1, Number(limit) || 60)), off = Math.min(6000, Math.max(0, Number(offset) || 0));
     const page = (more, order) => `SELECT ${COLS}, a.name AS artist, a.slug AS artist_slug, m.name AS maker FROM works w LEFT JOIN artists a ON a.id=w.artist_id LEFT JOIN makers m ON m.id=w.maker_id WHERE ${W} AND ${more} ORDER BY ${order} LIMIT ? OFFSET ?`;
@@ -158,10 +174,10 @@ function parse(q) {
 
 // The address of a set of cuts: the short form when there is one cut, the long form otherwise.
 function hrefOf(c, extra = {}) {
-  const x = { ...c, ...extra }; const keys = ['kind', 'movement', 'century', 'from', 'to', 'artist'].filter(k => x[k] != null && x[k] !== '');
-  const val = k => (k === 'artist' ? (x.artist.slug || x.artist) : x[k]);
+  const x = { ...c, ...extra }; const keys = ['kind', 'movement', 'century', 'from', 'to', 'artist', 'kept'].filter(k => x[k] != null && x[k] !== '');
+  const val = k => (k === 'artist' ? (x.artist.slug || x.artist) : k === 'kept' ? (x.kept.qid || x.kept) : x[k]);
   const only = keys.filter(k => !(x.century && (k === 'from' || k === 'to')));
-  if (only.length === 1 && !x.offset) { const k = only[0]; if (k === 'kind') return `/art/kind/${val(k)}`; if (k === 'movement') return `/art/movement/${val(k)}`; if (k === 'century') return `/art/century/${val(k)}`; }
+  if (only.length === 1 && !x.offset) { const k = only[0]; if (k === 'kind') return `/art/kind/${val(k)}`; if (k === 'movement') return `/art/movement/${val(k)}`; if (k === 'century') return `/art/century/${val(k)}`; if (k === 'kept') return `/art/kept/${val(k)}`; }
   const qs = only.map(k => `${k}=${encodeURIComponent(val(k))}`); if (x.offset) qs.push(`offset=${x.offset}`);
   return `/art/works${qs.length ? `?${qs.join('&')}` : ''}`;
 }
@@ -173,28 +189,30 @@ function titleOf(c) {
   let t = m ? `${ADJ[m.slug] || m.name} ${what}` : what;
   if (c.artist) t += ` by ${c.artist.name}`;
   if (c.century) t += `, ${centuryName(c.century)}`; else if (c.from != null && c.to != null) t += c.from === c.to ? `, ${c.from}` : `, ${c.from} to ${c.to}`; else if (c.from != null) t += `, from ${c.from}`; else if (c.to != null) t += `, to ${c.to}`;
-  if (!c.kind && !m && !c.artist && !c.century && c.from == null && c.to == null) return 'Every work';
+  if (c.kept) t += `, the original kept in ${/^the /i.test(c.kept.name) ? c.kept.name : (/museum|gallery|institute|library|collection|foundation|academy/i.test(c.kept.name) ? 'the ' : '') + c.kept.name}`;
+  if (!c.kind && !m && !c.artist && !c.kept && !c.century && c.from == null && c.to == null) return 'Every work';
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 function mountFacets(app, { db, V, C }) {
-  const F = createFacets({ db }); app.locals.facets = F;
+  const F = createFacets({ db, catalogue: () => app.locals.catalogue || null }); app.locals.facets = F;
   const { esc } = V; const tidy = V.tidy || (s => s);
   function room(req, res, fixed) {
     const c = F.cuts({ ...req.query, ...fixed }); const L = F.lists(); const offset = Math.max(0, parseInt(req.query.offset, 10) || 0);
     const r = F.find(c, { limit: 60, offset }); const title = titleOf(c);
     const chip = (label, href, n, on) => `<a class="fct-c${on ? ' is-on' : ''}" href="${esc(href)}"${on ? ' aria-current="true"' : ''}>${esc(label)}${n != null ? `<i>${N(n)}</i>` : ''}</a>`;
     const without = k => { const x = { ...c }; delete x[k]; if (k === 'century') { delete x.from; delete x.to; } return x; };
-    const row = (name, k, items) => items.length ? `<div class="fct-r"><p class="k">${name}</p><div class="fct-cs">${items.map(i => chip(i.name, i.on ? hrefOf(without(k)) : hrefOf({ ...without(k), [k]: i.slug }), i.n, i.on)).join('')}</div></div>` : '';
+    const row = (name, k, items) => items.length ? `<div class="fct-r"><p class="k">${name}</p><div class="fct-cs">${items.map(i => chip(i.name, i.on ? hrefOf(without(k)) : hrefOf({ ...without(k), [k]: k === 'kept' ? { qid: i.slug } : i.slug }), i.n, i.on)).join('')}</div></div>` : '';
     const menus = row('Kind', 'kind', L.kinds.map(k => ({ ...k, name: PLURAL[k.slug] ? PLURAL[k.slug].replace(/^./, x => x.toUpperCase()) : k.name, on: c.kind === k.slug })))
       + row('Movement', 'movement', L.movements.map(m => ({ ...m, on: c.movement === m.slug })))
-      + row('Made in', 'century', L.centuries.map(x => ({ ...x, on: c.century === Number(x.slug) })));
+      + row('Made in', 'century', L.centuries.map(x => ({ ...x, on: c.century === Number(x.slug) })))
+      + (L.keepers.length ? row('Original kept in', 'kept', [...(c.kept && !L.keepers.slice(0, 12).some(k => k.slug === c.kept.qid) ? [{ slug: c.kept.qid, name: c.kept.name, n: null, on: true }] : []), ...L.keepers.slice(0, 12).map(k => ({ slug: k.slug, name: k.name, n: k.n, on: !!c.kept && c.kept.qid === k.slug }))]).replace('</div></div>', `<a class="fct-c fct-all" href="/art/visit">All ${N(L.kept.collections)}</a></div></div>`) : '');
     const tile = w => { const by = w.artist || w.maker || ''; const href = w.artist_slug ? `/wander/art/${w.artist_slug}?all=1&at=${w.slug}` : `/w/${w.slug}`;
       return `<a class="fct-t" href="${esc(href)}"><img src="/img/${esc(w.slug)}/thumb" alt="${esc(tidy(w.title))}"${w.width && w.height ? ` width="${+w.width}" height="${+w.height}"` : ''} loading="lazy"><span><b>${esc(tidy(w.title))}</b><small>${esc([by, w.made_year].filter(Boolean).join(' · '))}</small></span></a>`; };
     const m = c.movement ? BY_SLUG.get(c.movement) : null;
     const lede = [m && m.from ? `${m.name}: about ${m.from}${m.to ? ` to ${m.to}` : ' onward'}.` : null, c.artist ? `<a href="/art/${esc(c.artist.slug)}">${esc(c.artist.name)}’s page</a> has the life and every known work.` : null].filter(Boolean).join(' ');
     const more = r.offset + r.rows.length < r.total && r.offset + r.limit <= 6000 ? `<p class="fct-more"><a class="btn" href="${esc(hrefOf(c, { offset: r.offset + r.limit }))}">The next ${Math.min(r.limit, r.total - r.offset - r.rows.length)}</a></p>` : '';
-    const honest = [L.unread ? `${N(L.unread)} ${L.unread === 1 ? 'work is' : 'works are'} still being read onto these shelves.` : null, !c.kind && !c.movement && !c.artist && c.from == null && L.undated ? `${N(L.undated)} ${L.undated === 1 ? 'has no date the house can read yet; it comes last' : 'have no date the house can read yet; they come last'}.` : null, c.movement ? 'A work is shelved by its artist’s movement unless it has been placed by hand.' : null].filter(Boolean).join(' ');
+    const honest = [L.unread ? `${N(L.unread)} ${L.unread === 1 ? 'work is' : 'works are'} still being read onto these shelves.` : null, !c.kind && !c.movement && !c.artist && c.from == null && L.undated ? `${N(L.undated)} ${L.undated === 1 ? 'has no date the house can read yet; it comes last' : 'have no date the house can read yet; they come last'}.` : null, c.movement ? 'A work is shelved by its artist’s movement unless it has been placed by hand.' : null, c.kept ? `Where an original is kept is read from the public catalogue of the artist’s work; ${esc(c.kept.name)} has no part in this page. <a href="/art/visit/${esc(c.kept.qid)}">See it in person</a>.` : null].filter(Boolean).join(' ');
     const canon = hrefOf(c, offset ? { offset } : {});
     res.set('Cache-Control', 'public, max-age=120').send(V.layout({ title: `${title} · Watermark`, path: canon, desc: `${title}: ${N(r.total)} on Watermark, in the order they were made.`, body: `<section class="fct">
 <header class="fct-h"><p class="k"><a href="/art">The art</a></p><h1>${esc(title)}</h1><p class="fct-n">${N(r.total)} work${r.total === 1 ? '' : 's'}${r.total > r.rows.length ? `, ${N(r.offset + 1)} to ${N(r.offset + r.rows.length)}` : ''}, in the order they were made.${lede ? ` ${lede}` : ''}</p></header>
@@ -205,6 +223,7 @@ ${honest ? `<p class="fct-note">${honest}</p>` : ''}</section>` }));
   app.get('/art/works', (req, res) => room(req, res, {}));
   app.get('/art/kind/:kind', (req, res, next) => (OB.KINDS[String(req.params.kind).toLowerCase()] ? room(req, res, { kind: req.params.kind }) : next()));
   app.get('/art/movement/:slug', (req, res, next) => (BY_SLUG.has(String(req.params.slug)) ? room(req, res, { movement: req.params.slug }) : next()));
+  app.get('/art/kept/:qid', (req, res, next) => (/^Q\d{1,12}$/.test(req.params.qid) && F.cuts({ kept: req.params.qid }).kept ? room(req, res, { kept: req.params.qid }) : next()));
   app.get('/art/century/:n', (req, res, next) => (/^(1[1-9]|2[01])$/.test(req.params.n) ? room(req, res, { century: req.params.n }) : next()));
   return F;
 }

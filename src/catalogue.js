@@ -116,6 +116,7 @@ function mountCatalogue(app, { db, V, C, ledger, studioOnly }) {
     db.prepare("UPDATE artists SET qid=?, catalogue_at=datetime('now') WHERE id=?").run(qid, a.id);
     try { A().uncache(a.slug); } catch (e) { /* */ }
     try { ledger.append(db, 'artist.catalogued', a.slug, { qid, n: items.length, pictures: items.filter(o => o.image).length }); } catch (e) { /* */ }
+    if (app.locals.facets) app.locals.facets.again.artist(a.id); // their works learn where the originals are kept (facets.js)
     return { qid, n: items.length, pictures: items.filter(o => o.image).length };
   }
   // The house's own photographs of an artist's work take Wikidata's English title and the medium as a label says it

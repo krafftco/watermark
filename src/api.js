@@ -34,7 +34,7 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
   const held = slug => { const w = q.work.get(String(slug)); return w && w.status === 'held' ? w : null; };
   app.locals.workJSON = workJSON;
 
-  app.get('/api/v1', (req, res) => res.json({ name: 'Watermark', version: 1, docs: `${base}/developers`, endpoints: ['/api/v1/works/:slug', '/api/v1/works?q=&maker=&limit=', '/api/v1/works?kind=&movement=&artist=&from=&to=', '/api/v1/categories', '/api/v1/artists?q=&movement=', '/api/v1/makers/:slug', '/api/v1/licenses/:ref', '/api/v1/verify (POST a file, or ?sha256=)', '/api/v1/match?src=', '/api/v1/credit/:slug', '/api/v1/register/:slug', '/oembed?url='], house: { key: ledger.publicKey ? ledger.publicKey() : null, register: `${base}/ledger.json` } }));
+  app.get('/api/v1', (req, res) => res.json({ name: 'Watermark', version: 1, docs: `${base}/developers`, endpoints: ['/api/v1/works/:slug', '/api/v1/works?q=&maker=&limit=', '/api/v1/works?kind=&movement=&artist=&from=&to=&kept=', '/api/v1/categories', '/api/v1/artists?q=&movement=', '/api/v1/makers/:slug', '/api/v1/licenses/:ref', '/api/v1/verify (POST a file, or ?sha256=)', '/api/v1/match?src=', '/api/v1/credit/:slug', '/api/v1/register/:slug', '/oembed?url='], house: { key: ledger.publicKey ? ledger.publicKey() : null, register: `${base}/ledger.json` } }));
   // The list is read once a minute (28 Oct, for an audience), not for every call.
   let heldAt = 0, heldRows = [];
   const heldList = () => { if (Date.now() - heldAt > (process.env.NODE_ENV === 'test' ? 0 : 300e3)) { heldRows = db.prepare(`SELECT ${app.locals.leanCols('w')} FROM works w WHERE w.status='held' ORDER BY w.curated DESC, w.stars DESC, w.id DESC LIMIT ${Number(process.env.API_LIST_MAX || 5000)}`).all(); heldAt = Date.now(); } return heldRows; };
@@ -46,7 +46,8 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
       kinds: L.kinds.map(k => ({ slug: k.slug, name: k.name, works: k.n, page: `${base}${H({ kind: k.slug })}`, api: `${base}/api/v1/works?kind=${k.slug}` })),
       movements: L.movements.map(m => ({ slug: m.slug, name: m.name, from: m.from, to: m.to, works: m.n, page: `${base}${H({ movement: m.slug })}`, api: `${base}/api/v1/works?movement=${m.slug}` })),
       centuries: L.centuries.map(c => ({ century: Number(c.slug), name: c.name, from: c.from, to: c.to, works: c.n, page: `${base}${H({ century: Number(c.slug) })}`, api: `${base}/api/v1/works?from=${c.from}&to=${c.to}` })),
-      note: 'A work is shelved by its artist’s movement unless placed by hand. Where an original is kept, and rights, are not cuts yet.' });
+      kept: { collections: L.kept.collections, works: L.kept.works, top: L.keepers.map(k => ({ id: k.slug, name: k.name, city: k.city, country: k.country, works: k.n, wikidata: `https://www.wikidata.org/wiki/${k.slug}`, page: `${base}${H({ kept: { qid: k.slug } })}`, api: `${base}/api/v1/works?kept=${k.slug}` })) },
+      note: 'A work is shelved by its artist’s movement unless placed by hand. Where an original is kept is read from the public catalogue of the artist’s work (Wikidata), by its identifier there; no collection named here has any part in this. Rights are not a cut yet.' });
   });
   // Artists of the hall with work on view: by a word of the name, or by movement. Named columns, a limit.
   app.get('/api/v1/artists', (req, res) => {
@@ -57,10 +58,10 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
   });
   app.get('/api/v1/works', (req, res) => {
     // (8 Dec) By what it is: kind, movement, artist, a span of years. In the order the works were made.
-    if (app.locals.facets && ['kind', 'movement', 'artist', 'from', 'to', 'century'].some(k => req.query[k] != null && req.query[k] !== '')) {
+    if (app.locals.facets && ['kind', 'movement', 'artist', 'from', 'to', 'century', 'kept'].some(k => req.query[k] != null && req.query[k] !== '')) {
       const F = app.locals.facets, c = F.cuts(req.query), r = F.find(c, { limit: Number(req.query.limit) || 24, offset: Number(req.query.offset) || 0 });
-      return res.set('Cache-Control', 'public, max-age=120').json({ total: r.total, offset: r.offset, limit: r.limit, cuts: { kind: c.kind || null, movement: c.movement || null, artist: c.artist ? c.artist.slug : null, from: c.from != null ? c.from : null, to: c.to != null ? c.to : null }, page: `${base}${require('./facets').hrefOf(c)}`,
-        works: r.rows.map(w => ({ id: w.accession, slug: w.slug, title: V.tidy(w.title), artist: w.artist || null, artist_slug: w.artist_slug || null, maker: w.maker || null, year: w.made_year || null, kind: w.kind || 'photograph', movement: w.movement || null, medium: w.medium || null, images: { thumb: `${base}/img/${w.slug}/thumb`, screen: `${base}/img/${w.slug}/screen` }, page: `${base}/w/${w.slug}`, api: `${base}/api/v1/works/${w.slug}` })) });
+      return res.set('Cache-Control', 'public, max-age=120').json({ total: r.total, offset: r.offset, limit: r.limit, cuts: { kind: c.kind || null, movement: c.movement || null, artist: c.artist ? c.artist.slug : null, from: c.from != null ? c.from : null, to: c.to != null ? c.to : null, kept: c.kept ? c.kept.qid : null }, page: `${base}${require('./facets').hrefOf(c)}`,
+        works: r.rows.map(w => ({ id: w.accession, slug: w.slug, title: V.tidy(w.title), artist: w.artist || null, artist_slug: w.artist_slug || null, maker: w.maker || null, year: w.made_year || null, kind: w.kind || 'photograph', movement: w.movement || null, medium: w.medium || null, original_kept_in: w.keeper_qid || null, images: { thumb: `${base}/img/${w.slug}/thumb`, screen: `${base}/img/${w.slug}/screen` }, page: `${base}/w/${w.slug}`, api: `${base}/api/v1/works/${w.slug}` })) });
     }
     const qs = String(req.query.q || '').trim().slice(0, 80), mkr = String(req.query.maker || '').trim().slice(0, 80), limit = Math.min(100, Math.max(1, Number(req.query.limit) || 24)), offset = Math.max(0, Number(req.query.offset) || 0);
     let rows = heldList();
@@ -137,7 +138,7 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
 <dl class="dev-dl">
 <div><dt><code>GET /api/v1/works/:slug</code></dt><dd>A photograph: maker, year, place, credit line, copyright and registration, fingerprint, register entry, Content Credentials, what it never allows, the uses offered with prices, image and page addresses, embed code.</dd></div>
 <div><dt><code>GET /api/v1/works?q=&amp;maker=&amp;limit=&amp;offset=</code></dt><dd>Search what is shown.</dd></div>
-<div><dt><code>GET /api/v1/works?kind=&amp;movement=&amp;artist=&amp;from=&amp;to=</code></dt><dd>Works by what they are: a kind (painting, drawing…), a movement, an artist, a span of years; in the order they were made.</dd></div>
+<div><dt><code>GET /api/v1/works?kind=&amp;movement=&amp;artist=&amp;from=&amp;to=&amp;kept=</code></dt><dd>Works by what they are: a kind (painting, drawing…), a movement, an artist, a span of years, the collection that keeps the original (its Wikidata identifier); in the order they were made.</dd></div>
 <div><dt><code>GET /api/v1/categories</code></dt><dd>The kinds, movements and centuries the house shelves by, each with its count, its page and its address here.</dd></div>
 <div><dt><code>GET /api/v1/artists?q=&amp;movement=</code></dt><dd>Artists with work on view.</dd></div>
 <div><dt><code>GET /api/v1/makers/:slug</code></dt><dd>A maker: name, roles, portrait, place, bio, where else they are, their shown work and their written pieces.</dd></div>
