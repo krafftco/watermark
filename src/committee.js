@@ -44,7 +44,7 @@ function mountCommittee(app, { db, V, C, ledger, mail, studioOnly, isStudio, buy
     const token = crypto.randomBytes(18).toString('base64url');
     db.prepare('INSERT INTO reviewers (committee, name, email, label, token) VALUES (?,?,?,?,?)').run(key, name, email, label || null, token);
     const cm = COMMITTEES[key];
-    mail.send({ to: email, subject: `A seat on ${cm.name}`, text: `${first(name)},\n\nThe house asks you to sit on ${cm.name}, the committee of Watermark that decides ${key === 'door' ? 'who hangs' : 'what stays on the walls'}.\n\n${cm.line}\n\nYour seat opens here, once: ${C.base}/committee/join/${token}\n\nIt is work, and it is an honour; the house is grateful. Thank you.\n\nWatermark, a Krafft company.` }).catch(() => {});
+    mail.send({ to: email, subject: `A seat on ${cm.name}`, text: `${first(name)},\n\nThe house asks you to sit on ${cm.name}, the committee of Watermark that decides ${key === 'door' ? 'who hangs' : 'what stays on the walls'}.\n\n${cm.line}\n\nYour seat opens here, once: ${C.base}/committee/join/${token}\n\nIt is work, and it is an honor; the house is grateful. Thank you.\n\nWatermark, a Krafft company.` }).catch(() => {});
     ledger.append(db, 'committee.seated', key, { name, label: label || undefined });
     res.redirect('/studio/committee?ok=' + encodeURIComponent(`${name} is written to.`));
   });

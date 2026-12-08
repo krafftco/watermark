@@ -100,7 +100,7 @@
       var fr = kind === 'friend'; f.action = ''; f.setAttribute('data-kind', kind);
       h = '<p class="st-alft">' + (fr ? 'Who is it? They are asked by letter, and nothing is linked until they say yes.' : 'You, in this photograph. A letter asks you to confirm; then it is in your Pictures of you.') + '</p>'
         + (fr ? '<label><span>Their name</span><input name="friend_name" required maxlength="120"></label><label><span>Their email</span><input name="friend_email" type="email" required maxlength="160" inputmode="email"></label>' : '<label><span>Your name</span><input name="name" maxlength="120" autocomplete="name"></label><label><span>Your email</span><input name="email" type="email" required maxlength="160" autocomplete="email" inputmode="email"></label>')
-        + '<p class="st-alfr"><button class="st-algo">Send</button><button type="button" class="st-alno" data-st-alfx>Not now</button></p><p class="st-alft">Adults only. A photograph is linked to a person only by their own yes; the house never recognises faces.</p>';
+        + '<p class="st-alfr"><button class="st-algo">Send</button><button type="button" class="st-alno" data-st-alfx>Not now</button></p><p class="st-alft">Adults only. A photograph is linked to a person only by their own yes; the house never recognizes faces.</p>';
     }
     f.innerHTML = h; f.hidden = false; var i = f.querySelector('input'); if (i) setTimeout(function () { try { i.focus(); } catch (e) { /* */ } }, 60);
   }
@@ -170,7 +170,7 @@
     }
     el.className = 'st-i'; el.setAttribute('data-slug', w.slug);
     el.innerHTML = '<img class="st-im" src="' + esc(w.img) + '" alt="' + esc(w.title) + '" draggable="false" decoding="async" loading="lazy"' + (w.width && w.height ? ' width="' + w.width + '" height="' + w.height + '"' : '') + '>'
-      + '<div class="st-plate"><a class="st-by" href="' + (w.artist ? esc(w.artist.href) : '/m/' + esc(w.makerSlug)) + '">' + esc(w.maker) + '</a>' + (w.life && (w.life.years || w.life.atWork || w.life.verified) ? '<span class="st-life">' + (w.life.years ? '<i>' + esc(w.life.years) + '</i>' : '') + (w.life.atWork ? '<b class="lfl-w" title="Put up new work in the last month">at work</b>' : '') + (w.life.verified ? '<b class="lfl-v" title="A real person, checked">Verified</b>' : '') + '</span>' : '') + '<a class="st-t" href="/m/' + esc(w.makerSlug) + '/' + esc(w.slug) + '?from=wander">' + esc(w.title) + '</a><span class="st-k">' + (w.place ? '<a href="/wander?q=' + encodeURIComponent(w.place) + '">' + esc(w.place) + '</a>' : '') + (w.place && w.year ? ' · ' : '') + esc(w.year || '') + '</span><a class="st-tog" href="' + (w.rec ? esc(w.rec) : AL && AL.rec ? esc(AL.base) + '/' + esc(w.slug) + '/record' : '/m/' + esc(w.makerSlug) + '/' + esc(w.slug) + '?from=wander') + '" title="Watermark: the asset under the picture; its number, its terms, its papers, the licence to use it"><b>' + (ic.wave || '') + 'Wander</b><span>' + (ic.eye || '') + 'Watermark</span></a></div>'
+      + '<div class="st-plate"><a class="st-by" href="' + (w.artist ? esc(w.artist.href) : '/m/' + esc(w.makerSlug)) + '">' + esc(w.maker) + '</a>' + (w.life && (w.life.years || w.life.atWork || w.life.verified) ? '<span class="st-life">' + (w.life.years ? '<i>' + esc(w.life.years) + '</i>' : '') + (w.life.atWork ? '<b class="lfl-w" title="Put up new work in the last month">at work</b>' : '') + (w.life.verified ? '<b class="lfl-v" title="A real person, checked">Verified</b>' : '') + '</span>' : '') + '<a class="st-t" href="/m/' + esc(w.makerSlug) + '/' + esc(w.slug) + '?from=wander">' + esc(w.title) + '</a><span class="st-k">' + (w.place ? '<a href="/wander?q=' + encodeURIComponent(w.place) + '">' + esc(w.place) + '</a>' : '') + (w.place && w.year ? ' · ' : '') + esc(w.year || '') + '</span><a class="st-tog" href="' + (w.rec ? esc(w.rec) : AL && AL.rec ? esc(AL.base) + '/' + esc(w.slug) + '/record' : '/m/' + esc(w.makerSlug) + '/' + esc(w.slug) + '?from=wander') + '" title="Watermark: the asset under the picture; its number, its terms, its papers, the license to use it"><b>' + (ic.wave || '') + 'Wander</b><span>' + (ic.eye || '') + 'Watermark</span></a></div>'
       + '<button type="button" class="st-eye" data-st-about="record" aria-label="The Watermark: the asset, its number, its terms">' + (ic.eye || '') + '</button>'
       + '<nav class="st-rail" aria-label="Acts">'
       + '<button type="button" class="st-b" data-st-hat aria-pressed="' + (w.hat && w.hat.mine ? 'true' : 'false') + '" title="Hat: a nod, I saw it. Free, as many as you like.">' + ic.hat + '<span data-st-hat-n>Hat</span></button>'
@@ -243,10 +243,10 @@
   }
   function prefetch(i) { var ahead = SAVE ? 1 : 4; for (var k = 1; k <= ahead; k++) ready(items[order[i + k]], k <= 2 ? 'high' : 'low'); if (!SAVE && i > 0) ready(items[order[i - 1]], 'low'); }
   // Turning the phone (Will, 18 Oct: a horizontal photograph should be enjoyed sideways, full screen; Instagram gets
-  // this wrong). The screen's height changes under the scroll, so the snap would land on a neighbour: through the
+  // this wrong). The screen's height changes under the scroll, so the snap would land on a neighbor: through the
   // turn the current work is held in place, and landscape is its own presentation (the picture alone, edge to edge).
   // The work held through a turn is taken the instant the screen starts to change (the resize steps run before the
-  // observer's), never after a debounce, by when the observer had already moved to a neighbour (31 Oct).
+  // observer's), never after a debounce, by when the observer had already moved to a neighbor (31 Oct).
   var turning = false, turnT = null, keep = null;
   function hold() { if (!turning) keep = cur; turning = true; clearTimeout(turnT); }
   function resnap() {

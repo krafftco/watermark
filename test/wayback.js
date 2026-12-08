@@ -99,7 +99,7 @@ const OWN = sel => `(() => { const b = document.querySelector(${JSON.stringify(s
       ['/release/model.pdf', '', 'share'], // a PDF
       ['/hang/1/sales.csv', '', 'outside'], // a table: only another program opens it
     ];
-    // An album's file is made from its licence row, which this house does not set up: its answer is stood in for (what is
+    // An album's file is made from its license row, which this house does not set up: its answer is stood in for (what is
     // under test is the press in the app, not the album's file, which test/smoke.js proves).
     const JPEG = await sharp({ create: { width: 40, height: 30, channels: 3, background: '#357' } }).jpeg().toBuffer();
     await ctx.route(/\/deliver\/wbtok\/[^/]+\/file/, route => route.fulfill({ status: 200, headers: { 'content-type': 'image/jpeg', 'content-disposition': `attachment; filename="Frame 0, Mira Kell.jpg"` }, body: JPEG }));

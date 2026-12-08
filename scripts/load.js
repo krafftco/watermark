@@ -11,7 +11,7 @@
 // not counted (a fresh process compiles, builds its find index and its first pools); memory is read after it, so growth
 // is the crowd's, not the boot's. The measured window lasts LOAD_S, longer if needed (to 3 × LOAD_S) until every door
 // has LOAD_MIN_N (80) answers, so one hiccup cannot decide a p95 made of a handful of samples. The house says when its
-// loop was held (LOOP_LAG 300) and this process says when it was itself held (the runner's neighbours); both are
+// loop was held (LOOP_LAG 300) and this process says when it was itself held (the runner's neighbors); both are
 // printed beside a fault. Every fault goes out as one ::error annotation on CI: which budget, the numbers, the door.
 // Rule (docs/STABILITY.md): a promotion to main that touches src/app.js, src/images.js, src/stroll.js, the governor or
 // the bridge runs this first on the test house.

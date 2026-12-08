@@ -142,7 +142,7 @@ ${err ? `<p class="err">${esc(err)}</p>` : ''}
 <ul class="jn-what"><li><b>Your studio.</b> You are its curator: ${MUSEUM_WALL} works on view at a time, in your order, and everything else kept in storage, fingerprinted and deeded as yours.</li>
 <li><b>Your store.</b> Set your prices; the price is yours, whole. The house's share is paid by the collector, on top. Paid every Friday.</li>
 <li><b>The house's halls.</b> Work rises into Watermark's own collection when it is collected, hung by a curator or called Bravo. No one has to let you in.</li>
-<li><b>Held back, kept safe.</b> A picture of someone close, or one you can’t share yet, stays in your archive, locked and copied twice; in a trip it shows only as a wash of its colours.</li>
+<li><b>Held back, kept safe.</b> A picture of someone close, or one you can’t share yet, stays in your archive, locked and copied twice; in a trip it shows only as a wash of its colors.</li>
 <li><b>Collectors, not followers.</b> Anyone can follow you. What your page shows is how many have collected you.</li></ul>
 <p class="note">Nothing is public until you hang it. ${esc(base.replace(/^https?:\/\//, ''))} is a Krafft company.</p></section>`;
 }

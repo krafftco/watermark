@@ -46,18 +46,18 @@ const { createApp } = require('../src/app');
   r = await go(`/account/works/${b}/onview`, form({ do: 'save', venue: 'Galerie Lumen', street: '8 rue de Seine', city: 'Paris', country: 'France', url: 'https://lumen.example', enquire: 'https://lumen.example/enquire', until_on: later, represents: '1', afterwards: 'history', hang: String(hid) }), me);
   assert.ok(/ov=ok-2/.test(r.headers.get('location')), 'saved for the whole hang: ' + r.headers.get('location'));
   assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM onview_works sw JOIN onview_places s ON s.id=sw.showing_id WHERE s.venue=?').get('Galerie Lumen').n, 2, 'both works of the hang, one place');
-  // 3. Represented: the way to buy is the gallery's; the house's Collect is not beside it, nor a licence or prints (default off).
+  // 3. Represented: the way to buy is the gallery's; the house's Collect is not beside it, nor a license or prints (default off).
   t = await page(`/w/${c}`);
   assert.ok(t.includes('On view at <a href="https://lumen.example"') && t.includes('8 rue de Seine, Paris, France'), 'the line abroad');
-  assert.ok(t.includes('href="https://lumen.example/enquire"') && t.includes('Enquire with Galerie Lumen') && /Galerie Lumen represents this work/.test(t), 'enquire with the gallery');
+  assert.ok(t.includes('href="https://lumen.example/enquire"') && t.includes('Inquire with Galerie Lumen') && /Galerie Lumen represents this work/.test(t), 'enquire with the gallery');
   assert.ok(!/action="\/buy\//.test(t) && !/data-collect-now/.test(t), 'no Collect from the house beside it');
-  assert.ok(!/href="\/license\/[^"]+\?use=/.test(t), 'no licence offered (default off)');
+  assert.ok(!/href="\/license\/[^"]+\?use=/.test(t), 'no license offered (default off)');
   r = await go(`/buy/${c}`, form({ use: 'social' }), {}); assert.ok(r.status === 302 && !/stripe|checkout/i.test(r.headers.get('location') || ''), 'the buy door refuses it too');
   r = await go(`/license/${c}`, {}, {}); assert.ok(r.status === 302, 'nothing to license: back to the page');
   assert.ok(OV.blocks(W(c), 'social') && OV.blocks(W(c), 'print') && OV.blocks(W(c), 'editorial'), 'the gate');
-  // The maker keeps a licence: offered under "Also from the house"; Collect still not.
+  // The maker keeps a license: offered under "Also from the house"; Collect still not.
   await go(`/account/works/${c}/onview`, form({ do: 'save', place: String(db.prepare("SELECT id FROM onview_places WHERE venue='Galerie Lumen'").get().id), venue: 'Galerie Lumen', street: '8 rue de Seine', city: 'Paris', country: 'France', url: 'https://lumen.example', enquire: 'https://lumen.example/enquire', until_on: later, represents: '1', licence: '1', afterwards: 'history' }), me);
-  t = await page(`/w/${c}`); assert.ok(/Also from the house/.test(t) && /href="\/license\/[^"]+\?use=editorial/.test(t) && !/action="\/buy\//.test(t), 'a licence kept, Collect not');
+  t = await page(`/w/${c}`); assert.ok(/Also from the house/.test(t) && /href="\/license\/[^"]+\?use=editorial/.test(t) && !/action="\/buy\//.test(t), 'a license kept, Collect not');
   assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM onview_places WHERE venue='Galerie Lumen'").get().n, 1, 'stored once, reused');
   // 4. The maker's page and Wander's plate.
   t = await page('/m/ph'); assert.ok(/Where the work can be seen/.test(t) && /Galerie Lumen/.test(t) && /Galerie Nord/.test(t) && /Stated by the maker/.test(t), 'the maker\'s page');
@@ -88,7 +88,7 @@ const { createApp } = require('../src/app');
   // The Studio states a line: said as Watermark's.
   await go(`/studio/works/${d}/onview`, form({ do: 'save', venue: 'Haus am See', city: 'Zürich', country: 'Switzerland', afterwards: 'history' }), me);
   t = await page(`/w/${d}`); assert.ok(/On view at Haus am See, Zürich, Switzerland\./.test(t) && /Stated by Watermark\./.test(t), 'the Studio\'s line');
-  // 7. A stranger cannot state one; a represented work needs a way to enquire; bad dates are told.
+  // 7. A stranger cannot state one; a represented work needs a way to inquire; bad dates are told.
   r = await go(`/account/works/${d}/onview`, form({ do: 'save', venue: 'X', city: 'Y', country: 'Z' }), {}); assert.ok(/signin/.test(r.headers.get('location')), 'only its maker');
   r = await go(`/account/works/${d}/onview`, form({ do: 'save', venue: 'Somewhere', city: 'Oslo', country: 'Norway', represents: '1' }), me); assert.ok(/ov=how/.test(r.headers.get('location')), 'represented needs a way to enquire');
   r = await go(`/account/works/${d}/onview`, form({ do: 'save', venue: 'Somewhere', city: 'Oslo', country: 'Norway', opens_on: later, until_on: past }), me); assert.ok(/ov=dates/.test(r.headers.get('location')), 'dates');

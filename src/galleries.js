@@ -1,4 +1,4 @@
-// Galleries and the eye (Will, 17 Oct): curation is a badge of honour first and a living second, and the first
+// Galleries and the eye (Will, 17 Oct): curation is a badge of honor first and a living second, and the first
 // curators are real galleries. A gallery is a maker of kind 'gallery': it represents photographers (a share of the
 // maker's side, agreed between them; the house's 15% is untouched), mounts shows (hangs with an opening and a
 // close, at a venue) and sells its artists' work here with provenance. Every curator's standing is told in one

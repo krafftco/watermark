@@ -39,7 +39,7 @@ function mountSitting(app, { db, V, C, store, makerOf, buyerOf, isStudio, ledger
   const PEOPLE = m => !['institution', 'company', 'printer', 'gallery'].includes(m.kind || 'maker');
   const paras = s => esc(s).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 
-  // Living with it: what the holders say. A holder of a paid personal licence, held LIVING_DAYS or more, one line a piece.
+  // Living with it: what the holders say. A holder of a paid personal license, held LIVING_DAYS or more, one line a piece.
   const notesOf = m => db.prepare(`SELECT n.body, n.at, w.slug, w.title, b.name FROM living_notes n JOIN works w ON w.id=n.work_id LEFT JOIN buyers b ON b.id=n.buyer_id WHERE w.maker_id=? AND n.removed=0 AND w.status='held' ORDER BY n.id DESC LIMIT 12`).all(m.id);
   const holding = (b, ref) => (b ? db.prepare(`SELECT l.*, w.slug, w.maker_id, w.title FROM licenses l JOIN works w ON w.id=l.work_id JOIN uses u ON u.id=l.use_id WHERE l.ref=? AND l.buyer_id=? AND l.status='active' AND u.key IN ('social','reference','print')`).get(String(ref), b.id) : null);
   const daysHeld = l => Math.floor((Date.now() - new Date(String(l.starts_at || l.created_at).replace(' ', 'T') + 'Z').getTime()) / 864e5);

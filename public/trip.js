@@ -1,5 +1,5 @@
 // The trip, played (29 Oct). One frame at a time, crossfading, the hour on each; title cards between days; held-back
-// frames as a wash of colour with their line. Space pauses, ← → step, Esc leaves. The maker gets On view | Held back.
+// frames as a wash of color with their line. Space pauses, ← → step, Esc leaves. The maker gets On view | Held back.
 (function () {
   var T = window.__WM_TRIP; var root = document.querySelector('[data-trp]'); if (!T || !root) return;
   var seq = T.seq, i = 0, playing = true, pace = 3500, timer = null;

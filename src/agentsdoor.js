@@ -10,7 +10,7 @@
 //            otherwise `handle: null`. Left out: makers the house is holding (standing 'held') and the test house's
 //            readers at play (door 'play', peephole.js), who are not makers in the ordinary sense. No address.
 //   counts   by day: visits (people whose browser answered, `here`), joins, works in, works hung (`work.published` on
-//            the register), pieces collected (the analytics' own rule: paid licences by the day they began).
+//            the register), pieces collected (the analytics' own rule: paid licenses by the day they began).
 // The door is shut unless AGENT_KEY (the host's environment, 32 characters or more) is set, and then answers only to
 // `Authorization: Bearer <AGENT_KEY>`, compared in constant time. Shut, or asked without the key, or with a wrong key,
 // or with the key in the address, it answers exactly as an address the house does not have (it steps aside to the

@@ -12,7 +12,7 @@
 // `works.co_room` holds the room (else read from the work: design → products, an artist → collection, else archive).
 // Rights (counsel): owning a painting is not the right to show a photograph of it online (17 U.S.C. §109(c) covers
 // the object, in person). A work by an artist under copyright, and a portrait of a person, hangs only when the company
-// ticks that it holds the right (`works.show_ok`: a licence from the artist, the estate or its society; the person's
+// ticks that it holds the right (`works.show_ok`: a license from the artist, the estate or its society; the person's
 // consent); others' art is never sold or licensed from a company's page, the personal Collect included.
 const ROOMS = [
   ['products', 'The products', 'What it made, photographed as the objects they are.'],
@@ -44,7 +44,7 @@ function mountCompanies(app, { db, V, ledger, isStudio, studioOnly, makerOf }) {
   const othersArt = w => { if (!isCo(w) || !w.artist_id) return false; const a = artistOf(w); if (!a) return false; const r = app.locals.art ? app.locals.art.rights(a, w) : { state: 'reserved' }; return r.state !== 'pd'; };
   // What needs the company's word before it hangs.
   const needsWord = w => isCo(w) && !w.show_ok && (othersArt(w) || roomOf(w) === 'people');
-  const gate = w => (!needsWord(w) ? null : roomOf(w) === 'people' ? 'the word of each person shown: tick "Each person shown has agreed" on its record' : 'the right to show it online: tick "We hold the right to show it" on its record (a licence from the artist, the estate or their society)');
+  const gate = w => (!needsWord(w) ? null : roomOf(w) === 'people' ? 'the word of each person shown: tick "Each person shown has agreed" on its record' : 'the right to show it online: tick "We hold the right to show it" on its record (a license from the artist, the estate or their society)');
   // Others' art on a company's page is shown, never sold.
   const closed = w => othersArt(w);
 
@@ -87,7 +87,7 @@ ${m.site ? `<a href="${esc(m.site)}" rel="noopener"><b>Visit</b><span>${esc(m.si
     if (!isCo(w)) return '';
     const room = roomOf(w); const art = othersArt(w);
     return `<section class="ob-set"><h2>On the company's page</h2><form method="post" action="${action}" class="ob-f"><label>Room<select name="room">${ROOMS.map(([k, name]) => `<option value="${k}"${room === k ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
-${art || room === 'people' ? `<label class="ob-wide"><input type="checkbox" name="show_ok" value="1"${w.show_ok ? ' checked' : ''}> ${room === 'people' ? 'Each person shown has agreed to be shown here' : 'We hold the right to show it online (a licence from the artist, the estate or their society)'}</label><p class="note ob-wide">${art ? 'Owning the work is not the right to show a photograph of it on the web. It hangs once this is ticked, and it is never sold or licensed from your page.' : 'A portrait hangs once the person has said yes. A company’s use beyond its page waits for a release, as for any portrait.'}</p>` : ''}
+${art || room === 'people' ? `<label class="ob-wide"><input type="checkbox" name="show_ok" value="1"${w.show_ok ? ' checked' : ''}> ${room === 'people' ? 'Each person shown has agreed to be shown here' : 'We hold the right to show it online (a license from the artist, the estate or their society)'}</label><p class="note ob-wide">${art ? 'Owning the work is not the right to show a photograph of it on the web. It hangs once this is ticked, and it is never sold or licensed from your page.' : 'A portrait hangs once the person has said yes. A company’s use beyond its page waits for a release, as for any portrait.'}</p>` : ''}
 <button class="buy-btn">Keep</button></form></section>`;
   }
   const setRoom = (w, b, who) => {

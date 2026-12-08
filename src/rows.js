@@ -50,7 +50,7 @@ function mountRows(app, { db, V, C }) {
       const picked = [...firsts, ...rest].slice(0, 14);
       if (picked.length >= 3) rows.push({ k: 'Latest', title: 'Latest from the makers', href: '/ledger', tiles: picked.map((x, i) => ({ ...x.t, wide: i === 0, line: `${x.maker} · ${x.kind} · ${V.date(String(x.at).replace(' ', 'T'))}` })) });
     } catch (e) { /* the news is a nicety */ }
-    // Tonight in the Keys: the clock's programme for this hour.
+    // Tonight in the Keys: the clock's program for this hour.
     try { if (!quiet()) { const prog = app.locals.clock ? app.locals.clock.programme(req) : null; if (prog && prog.items && prog.items.length) rows.push({ k: 'The Keys', title: `${prog.slot && prog.slot.name ? prog.slot.name : 'Tonight'} in the Keys`, href: '/keys', tiles: prog.items.slice(0, 8).map(it => ({ href: it.href, img: it.img || null, title: it.title, line: it.why || it.line || '', dark: !it.img })) }); } } catch (e) { /* the clock is optional */ }
     // On the turntable.
     const recs = all("SELECT slug, title, performer, composer, year, cover_slug, cover_url FROM recordings WHERE status='playing' ORDER BY id DESC LIMIT 12");

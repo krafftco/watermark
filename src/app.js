@@ -16,7 +16,7 @@ const images = require('./images');
 const RG = require('./regard');
 const CR = require('./credentials');
 const V = require('./views');
-const OPEN_KEYS = require('./open').OPEN; // the open licences, for a free-and-clear take's file (#170)
+const OPEN_KEYS = require('./open').OPEN; // the open licenses, for a free-and-clear take's file (#170)
 const R = require('./rules');
 const SEAL = require('./seal');
 const { createStore } = require('./storage');
@@ -166,7 +166,7 @@ function createApp(cfg = {}) {
     if (format === 'jpeg') {
       const cap = captionOf({ w, maker, ref, licensee, use, ends });
       try { out = prov.stampJpegBuffer(out, { ref: ref || w.accession, maker: maker.name, licensee: licensee || 'the public', use: use || 'Free and clear', ends, fingerprint: w.sha256, base: C.base, conditions: null, caption: cap.caption, copyright: cap.copyright }); } catch (e) { /* keep */ }
-      // A free-and-clear take of an open work (#170): the file says what the source says (the licence, their credit), never a copyright the house or the shelf does not hold.
+      // A free-and-clear take of an open work (#170): the file says what the source says (the license, their credit), never a copyright the house or the shelf does not hold.
       const op = !ref && w.open && OPEN_KEYS[w.open] ? OPEN_KEYS[w.open] : null; const opCredit = op ? (require('./sources').credit(w) || `${V.tidy(w.title)}, ${maker.name}. ${op.name}`) : null;
       out = MARK.withXmp(out, MARK.xmp({ title: V.tidy(w.title), maker: maker.name, year: (w.taken_at || '').slice(0, 4) || null, credit: op ? opCredit : `${maker.name} / Watermark`, copyright: op ? `${op.name} (${op.url}). ${opCredit}` : `© ${(w.taken_at || w.created_at || '').slice(0, 4)} ${maker.name}. All rights reserved.`, licensor: op ? op.url : `${C.base}/license/${w.slug}`, statement: ref ? `${C.base}/c/${ref}` : `${C.base}/w/${w.slug}`, registry: HOST(), accession: w.accession, ref, licensee, use, ends, terms: op ? op.says : null, noAI: !op && R.parse(w.rules).never.includes('ai'), caption: cap.caption, number: cap.number }));
     }
@@ -352,7 +352,7 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
     const end = u.term_months ? new Date(start.getTime()) : null;
     if (end) end.setUTCMonth(end.getUTCMonth() + u.term_months);
     const token = u.kind === 'print' ? null : nanoid(32);
-    // (#123) The claim: only the call that moves the licence to active goes on. Several copies of the website (and the
+    // (#123) The claim: only the call that moves the license to active goes on. Several copies of the website (and the
     // worker's settleAll) may grant one ref at the same moment: Stripe's webhook on one, the buyer's return on another.
     const claimed = db.prepare("UPDATE licenses SET status='active', starts_at=?, ends_at=?, download_token=?, price_cents=COALESCE(?, price_cents), updated_at=datetime('now') WHERE ref=? AND status<>'active'")
       .run(start.toISOString(), end ? end.toISOString() : null, token, extra.price_cents ?? null, ref);
@@ -663,7 +663,7 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
   // the house knows (a sign-in, their own looking, a basket, a walk, a tenant, a query) is built fresh, `private, no-store`.
   app.use(require('./prepared').mountPrepared(app, { db, V, C, cfg }).serve);
   // (#198) A work not on view: anything not held (a maker's upload lands 'hidden'), or kept back. Its pictures, its page
-  // and every door under them reach only its maker, the Studio, a curator with keys, a holder of a live licence on it and
+  // and every door under them reach only its maker, the Studio, a curator with keys, a holder of a live license on it and
   // the people of an album that holds it (the album's own link travels with each picture as ?token=, never a cookie
   // alone). A few showings given on purpose stay public (`shownAnyway`). Everyone else meets the house's own not-found
   // sign (the work's own page leads on to Wander, as a photograph taken down always has), and every answer about such a
@@ -687,7 +687,7 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
     let ok = isStudio(req);
     if (!ok) { const me = app.locals.accounts && app.locals.accounts.makerOf ? app.locals.accounts.makerOf(req) : null; ok = !!(me && me.id === w.maker_id); }
     const D = app.locals.deliveries;
-    if (!ok && D) ok = D.mayView(req, w); // a holder of a live licence; the people of an album, by their own link's cookie or their sign-in
+    if (!ok && D) ok = D.mayView(req, w); // a holder of a live license; the people of an album, by their own link's cookie or their sign-in
     if (!ok && D && D.passes) { const t = req.query && (req.query.token || req.query.via); if (t) ok = D.passes(req, w, String(t)); } // the album's own link, carried by the picture
     if (!ok && app.locals.curate) try { ok = !!app.locals.curate.canCurate(req, mk(w)); } catch (e) { ok = false; }
     memo.set(w.id, ok); return ok;
@@ -1014,7 +1014,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   app.get('/m/:maker/:slug', (req, res, next) => { const w = q.work.get(req.params.slug); if (!w) return next(); const m = mk(w); if (V.makerSlug(m) !== String(req.params.maker)) return res.redirect(301, `/m/${V.makerSlug(m)}/${w.slug}`); req.url = `/w/${w.slug}${req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''}`; next(); });
   // Back from paying with ?paid=<ref>: settle it with Stripe before the page is drawn, so the work shows as yours.
   // (8 Dec, Studios' numbers) The card on another site sends its reader here with ?on=<that site>: counted once, for the
-  // work, as gone through, or as having reached the licence page. A count only; nothing of the reader is kept.
+  // work, as gone through, or as having reached the license page. A count only; nothing of the reader is kept.
   app.use(['/w/:slug', '/license/:slug'], (req, res, next) => { try { const on = req.method === 'GET' && req.query.on ? require('./hostnumbers').hostOf(req.query.on) : null; if (on) { const w = q.work.get(String(req.params.slug)); if (w && w.status === 'held') countView(w.id, on, /^\/license\//.test(req.baseUrl + req.path) || /^\/license\//.test(req.originalUrl) ? 'licence' : 'through'); } } catch (e) { /* a count is never why a page fails */ } next(); });
   app.use(['/w/:slug', '/m/:maker/:slug', '/license/:slug'], (req, res, next) => (app.locals.rememberPlatform ? app.locals.rememberPlatform(req, res, next) : next())); // ?via=p:<partner>: the sale is the platform's (src/platform.js)
   app.use(['/w/:slug', '/m/:maker/:slug'], (req, res, next) => (app.locals.rememberShow ? app.locals.rememberShow(req, res, next) : next())); // ?show=<hang slug> from a wall label: the show is remembered, so the sale is the show's (editions.js)
@@ -2106,7 +2106,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const w = db.prepare('SELECT * FROM works WHERE id=?').get(l.work_id);
     const maker = mk(w); // the work's own maker
     const lu = q.useById.get(l.use_id);
-    // A licence may fix its own size and strip (23 Oct: a photograph kept from an album leaves at the album's size, with no credit strip, like the album's own files).
+    // A license may fix its own size and strip (23 Oct: a photograph kept from an album leaves at the album's size, with no credit strip, like the album's own files).
     let R = {}; try { R = l.rights ? JSON.parse(l.rights) : {}; } catch (e) { R = {}; }
     const share = size === 'share' || (lu && lu.key === 'social') || R.size === 'share';
     const dl = dlOf(l);
@@ -2501,7 +2501,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   app.post('/studio/fixity/run', studioOnly, async (req, res) => { const r = await app.locals.archive.fixity(Number(req.body.n) || 50); res.redirect(`/studio/fixity?ok=${encodeURIComponent(`Checked ${r.ran}: ${r.ok} whole, ${r.bad} failing.`)}`); });
   require('./open').mountOpen(app, { db, V, mk, originalPath, images, cache, ledger, isStudio, makerOf: req => app.locals.accounts.makerOf(req) });
   require('./payouts').mountPayouts(app, { db, C, stripe, makerOf: req => app.locals.accounts.makerOf(req), isStudio, ledger, mail });
-  require('./moneycheck').mountMoneyCheck(app, { db, V, stripe, isStudio }); // (5 Dec) each priced licence read against Stripe: real, a test charge, or no payment at all; reads only
+  require('./moneycheck').mountMoneyCheck(app, { db, V, stripe, isStudio }); // (5 Dec) each priced license read against Stripe: real, a test charge, or no payment at all; reads only
   require('./pocket').mountPocket(app, { db, C, stripe, buyerOf, setBuyer, ledger });
   require('./api').mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, ledger, limiter: require('./guardrails').limiter, verifyBuffer: (...a) => app.locals.archive.verifyBuffer(...a), upload: () => upload, makerBySlug: s => [maker, ...db.prepare('SELECT * FROM makers').all()].find(m => V.makerSlug(m) === s || m.handle === s) || null, regard: RG });
   require('./splits').mountSplits(app, { db, V, ledger, isStudio, makerOf: app.locals.accounts.makerOf, mk });
@@ -2525,7 +2525,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./bench').mountBench(app, { db, V, C, buyerOf, makerOf: req => app.locals.accounts.makerOf(req), isStudio, mk, notify: app.locals.notify }); // the benches under works and walls: the talk, one door from the wall
   app.locals.noTimers = !!cfg.noTimers;
   require('./balcony').mountBalcony(app, { db, V, C, ledger, buyerOf, makerOf: req => app.locals.accounts.makerOf(req), isStudio }); // the balcony: the Keys' room, open at hours; nothing said is kept
-  require('./clock').mountClock(app, { db, V, C, buyerOf }); // the programme by the visitor's hour; the kids' corner
+  require('./clock').mountClock(app, { db, V, C, buyerOf }); // the program by the visitor's hour; the kids' corner
   require('./hosts').mountHosts(app, { db, V, C, mail, ledger, isStudio, buyerOf, makerOf: req => app.locals.accounts.makerOf(req), notify: app.locals.notify && app.locals.notify.tell ? app.locals.notify.tell : null }); // the host's chair as a job: the rota, paid from the house's side
   require('./screening').mountScreening(app, { db, V, C, ledger, isStudio, buyerOf, makerOf: req => app.locals.accounts.makerOf(req) });
   require('./binding').mountBinding(app, { db }); // the house's bindings: /binding/<slug>.svg
@@ -2813,7 +2813,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const h = await images.dhash(file);
     await replaceMaster(w, { path: file, originalname }, info, h);
     ledger.append(db, 'work.edited', slug, { by: 'maker', fingerprint: info.sha256, previous: w.sha256 });
-    return { ok: true, outcome: 'master', slug, title: w.title, note: `The new edit of ${tidyT(w.title)} is now the master. The record, the deed and every licence stay as they were.`, mp: Math.round(info.width * info.height / 1e6), width: info.width, height: info.height, fingerprint: info.sha256.slice(0, 12) };
+    return { ok: true, outcome: 'master', slug, title: w.title, note: `The new edit of ${tidyT(w.title)} is now the master. The record, the deed and every license stay as they were.`, mp: Math.round(info.width * info.height / 1e6), width: info.width, height: info.height, fingerprint: info.sha256.slice(0, 12) };
   });
   require('./arrivals').mountArrivals(app, { db, C, store, studioOnly, incoming: path.join(C.dataDir, 'incoming'), makerOf: req => (app.locals.accounts ? app.locals.accounts.makerOf(req) : null), takeWork: (f, a) => app.locals.takeWork(f, a) }); // straight into the vault in parts, taken in by a queue; the Studio's masters and every maker's own vault
   app.post('/studio/masters/one', studioOnly, upload.single('file'), BAG.gate('image', { json: true }), (req, res) => inLane(async () => {
@@ -2954,7 +2954,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     res.redirect('/studio/makers');
   });
 
-  // (#87, the scale gate) Every licence on the register was read whole (8,000 rows, a 3.4 MB page at 100,000 works). Now
+  // (#87, the scale gate) Every license on the register was read whole (8,000 rows, a 3.4 MB page at 100,000 works). Now
   // the counts are grouped; what waits for the house (asked, awaiting payment, ending within thirty days) is listed, 200
   // at most each; Live and Ended show their newest LG_N with 'See all', a page of 200 with Older / Newer by id; and a
   // find by reference, licensee or email asks the database.

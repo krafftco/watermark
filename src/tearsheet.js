@@ -54,7 +54,7 @@ function mountTearSheet(app, { db, V, C, makerOf, imageOf }) {
     doc.moveTo(M, y).lineTo(W - M, y).lineWidth(0.5).strokeColor(LN).stroke(); y += 10;
     const row = (k, v) => { if (!v) return; doc.font('Helvetica').fontSize(7).fillColor(MU).text(k.toUpperCase(), M, y, { characterSpacing: 1.2, width: 110, lineBreak: false }); doc.font('Times-Roman').fontSize(10.5).fillColor(INK).text(v, M + 112, y - 2, { width: W - 2 * M - 112, lineBreak: false }); y += 16; };
     row('On the register', w.accession ? `${w.accession} · ${host}/w/${w.slug}` : `${host}/w/${w.slug}`);
-    row('Enquiries', `${host}/commission?to=${m.handle}`);
+    row('Inquiries', `${host}/commission?to=${m.handle}`);
     foot(doc, m, W, H, M);
   }
 

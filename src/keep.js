@@ -11,7 +11,7 @@ const I = require('./icons');
 const PAPERS = [[7, 5], [10, 8], [14, 11], [18, 12], [20, 16], [24, 16], [30, 20], [36, 24], [40, 30], [60, 40]];
 const PAPER_STOCK = [
   ['photo-rag', 'Cotton rag, matte', 'A soft, velvety cotton paper: the museum choice for most photographs. No glare.'],
-  ['fibre-gloss', 'Baryta fibre, soft gloss', 'The look of a darkroom print: deep blacks, a gentle sheen. Rich for colour and black and white.'],
+  ['fibre-gloss', 'Baryta fibre, soft gloss', 'The look of a darkroom print: deep blacks, a gentle sheen. Rich for color and black and white.'],
   ['lustre', 'Lustre', 'A pearl surface, sharp and forgiving. The everyday lab paper, and a fine proof.'],
 ];
 const half = x => { const r = Math.round(x * 2) / 2; const f = Math.floor(r); return r - f ? `${f || ''}½` : String(f); };
@@ -142,7 +142,7 @@ ${note ? `<p class="${ok === 'check' ? 'err' : 'ok'} kp-note">${note}</p>` : ''}
 
 <section class="kp-s kp-print" id="print"><p class="k">Print it</p><h2>See it in person.</h2>
 <p class="kp-lede">A photograph is finished when it is printed. On paper it has weight and edges; it changes with the light in your room through the day; it is seen across a room, not scrolled past. Everything you need is here.</p>
-<div class="kp-file"><div><span class="kp-fk">Your file</span><b>${esc(f.what)}</b><small>${f.L && f.S ? `${f.L.toLocaleString('en-US')} × ${f.S.toLocaleString('en-US')} pixels · sRGB colour · ready for any lab` : 'Ready for any lab'}</small></div>
+<div class="kp-file"><div><span class="kp-fk">Your file</span><b>${esc(f.what)}</b><small>${f.L && f.S ? `${f.L.toLocaleString('en-US')} × ${f.S.toLocaleString('en-US')} pixels · sRGB color · ready for any lab` : 'Ready for any lab'}</small></div>
 ${top ? `<div><span class="kp-fk">Prints beautifully to</span><b>${esc(top.image)} in</b><small>on ${esc(top.paper)} paper</small></div>` : ''}
 ${file ? `<a class="buy-btn kp-take" href="${file}" download>Take the print file</a>` : `<span class="kp-fk">${!live ? 'This license has ended.' : !l.download_token ? `The file is kept with <a href="/c/${esc(l.ref)}">the license</a>.` : 'Every download has been used: write to the house for another.'}</span>`}</div>
 <table class="kp-sz"><thead><tr><th>Paper</th><th>The picture</th><th>How it holds</th></tr></thead><tbody>${sz.filter((s, i) => s.grade || i < best.length + 2).map(s => `<tr class="${s.grade ? 'kp-g-' + s.grade : 'kp-no'}"><td>${esc(s.paper)} in</td><td>${esc(s.image)} in</td><td>${s.grade ? `<span class="kp-dot"></span>${GRADE[s.grade]}` : canRef ? 'Larger than this file: the Reference prints it' : 'Larger than this file holds'}</td></tr>`).join('')}</tbody></table>
@@ -164,7 +164,7 @@ ${live ? `<div class="kp-way kp-instax" id="instax"><p class="k">Instax</p><h3>P
 <li><b>Choose a lab</b> that makes fine-art (giclée) prints on cotton or fibre paper. A local one lets you see a proof.</li>
 <li><b>Choose a paper.</b> Cotton rag, matte, for most work; baryta for darkroom blacks; lustre for a first proof.</li>
 <li><b>Choose a size</b> from the table: anything marked holds. Leave a white border of two inches or more; it is where the eye rests.</li>
-<li><b>Frame it</b> behind UV glass, with a mat, and hang its centre at 57 inches from the floor, as museums do.</li></ol>
+<li><b>Frame it</b> behind UV glass, with a mat, and hang its center at 57 inches from the floor, as museums do.</li></ol>
 <p><a href="/print">The house’s guide to printing →</a></p></div>
 <div class="kp-way kp-house"><p class="k">Or have it printed</p><h3>The house prints it for you.</h3>
 <p>Printed in the house’s own print room, pigment on Hahnemühle and Red River fine-art papers up to 17 inches wide, checked by eye, signed off and sent to your door, numbered to match your piece. Ask, and the house writes back with the price and the day it will be ready.</p>
@@ -333,11 +333,11 @@ ${rows.length ? `<table class="tbl"><tr><th></th><th>Work</th><th>Print</th><th>
     res.send(V.layout({ title: 'Print your work · Watermark', path: '/print', desc: 'How to print a photograph well: the file, the paper, the size, the lab, the frame.', body: `<article class="narrow kp-guide">
 <p class="k">The house’s guide</p><h1>Print your work.</h1>
 <p class="lede">A photograph on a screen is light passing through. On paper it becomes a thing: it has a surface and an edge, it lives in a room, it is there when you come home. The house wants every work it holds to be seen this way, at least once. This is how.</p>
-<h2>1. The file</h2><p>What prints well is a matter of pixels across the paper. At 300 pixels to the inch a print holds every detail at reading distance; at 240 it is fine in a frame at arm’s length; at 180 it holds on a wall seen from a step back. Each piece in your gallery shows the sizes its file prints at. Send the file to the lab as it is: Watermark files are in sRGB colour, which every lab expects, and need no sharpening or resizing.</p>
+<h2>1. The file</h2><p>What prints well is a matter of pixels across the paper. At 300 pixels to the inch a print holds every detail at reading distance; at 240 it is fine in a frame at arm’s length; at 180 it holds on a wall seen from a step back. Each piece in your gallery shows the sizes its file prints at. Send the file to the lab as it is: Watermark files are in sRGB color, which every lab expects, and need no sharpening or resizing.</p>
 <h2>2. The paper</h2>${PAPER_STOCK.map(([, n, d]) => `<p><b>${esc(n)}.</b> ${esc(d)}</p>`).join('')}<p>Ask for archival pigment printing (often called giclée). It lasts a century and more behind glass, out of direct sun.</p>
 <h2>3. The size</h2><p>Smaller than you think is often better: a photograph at 11 × 14 inches, framed with a wide mat, draws people close. Leave a border of white paper, two inches or more, around the picture; it is where the eye rests, and where the work can be signed and numbered in pencil.</p>
-<h2>4. The lab</h2><p>Use a lab that makes fine-art prints and will show you a proof, ideally one you can visit. Order a small proof first, on the paper you have chosen, and look at it by daylight, near a window. If the colour or the darks are not right, say so; a good lab adjusts.</p><p><b>Or ask the house.</b> Watermark has its own print room: a Canon imagePROGRAF PRO-1100, twelve pigment inks, printing up to 17 inches wide on Hahnemühle and Red River fine-art papers, cotton and fibre, with each paper’s own colour profile. Every print is checked by eye before it is sent. Ask from the piece in your gallery; the house writes back within a day with the paper, the size and the price.</p>
-<h2>5. The frame</h2><p>A simple wood or metal frame, a white or off-white mat, and UV-filtering glass (museum glass if you can) to keep the colour and cut the reflection. Hang it out of direct sun, with its centre 57 inches from the floor: the height museums hang at, the eye level of most people standing.</p>
+<h2>4. The lab</h2><p>Use a lab that makes fine-art prints and will show you a proof, ideally one you can visit. Order a small proof first, on the paper you have chosen, and look at it by daylight, near a window. If the color or the darks are not right, say so; a good lab adjusts.</p><p><b>Or ask the house.</b> Watermark has its own print room: a Canon imagePROGRAF PRO-1100, twelve pigment inks, printing up to 17 inches wide on Hahnemühle and Red River fine-art papers, cotton and fibre, with each paper’s own color profile. Every print is checked by eye before it is sent. Ask from the piece in your gallery; the house writes back within a day with the paper, the size and the price.</p>
+<h2>5. The frame</h2><p>A simple wood or metal frame, a white or off-white mat, and UV-filtering glass (museum glass if you can) to keep the color and cut the reflection. Hang it out of direct sun, with its center 57 inches from the floor: the height museums hang at, the eye level of most people standing.</p>
 <h2>6. Record it</h2><p>When the print is made, record it on the piece in your gallery: the size, the paper, the date. It becomes part of the piece’s life, and goes with it if you pass it on.</p>
 <p class="kp-gend"><a class="buy-btn" href="/yours">Your gallery</a> <a href="/collection">Or find something to print →</a></p></article>` }));
   });

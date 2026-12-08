@@ -3,10 +3,10 @@ const ROLE = require('./role');
 // and a download link; if I send them the link, they can download it without payment"). The maker picks the work (held
 // or kept back), names the client, and sends one link. Each photograph is granted to the client as a license of use
 // 'delivery' (perpetual, no money; the maker's own terms with the client stand outside the house), so every file leaves
-// the house the way every file does: the maker's name, the copyright and the licence number written into it (XMP, the
+// the house the way every file does: the maker's name, the copyright and the license number written into it (XMP, the
 // mark within the picture, Content Credentials when signing is on), each download counted and told on the register,
 // and anyone can check a file at /verify. The link /deliver/<token>: the photographs on a dark wall, one download each
-// and all of them as one zip; it closes on the day the maker set (the licences end with it) or when the maker closes it.
+// and all of them as one zip; it closes on the day the maker set (the licenses end with it) or when the maker closes it.
 // Nothing of the client is public: `delivery.sent` is hidden on the register; the licences' entries say 'delivered'.
 // Next: a price (the link becomes a Checkout before the files, through the basket's set path); a PIN; proofing (the
 // client picks from a larger set before the maker finishes); the client's own gallery holding what was delivered.
@@ -79,14 +79,14 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
     let mineS = []; const SI = app.locals.sitters;
     if (SI && b) { const ids = db.prepare('SELECT work_id FROM delivery_works WHERE delivery_id=? LIMIT 5000').all(d.id).map(r => r.work_id); const got = SI.mineIn(b, ids); if (got.size) mineS = db.prepare(`SELECT slug FROM works WHERE id IN (${[...got].map(() => '?').join(',')}) LIMIT 5000`).all(...got).map(r => r.slug); }
     const by = byLine(d); const gw = G && !kk.guests && G.shownOf(d).length ? G.walkOf(d, view) : null;
-    // (#203) the guests' walk: their pictures may be hearted, downloaded and shared as the album allows; prints, Keep it, a licence and the full file are the photographer's alone
+    // (#203) the guests' walk: their pictures may be hearted, downloaded and shared as the album allows; prints, Keep it, a license and the full file are the photographer's alone
     if (kk.guests) return { base, back: base, title: `From the guests · ${d.title}`, caps: { download: !!can.download, full: false, keep: false, social: !!can.social, pass: !!can.pass, ask: false }, instax: false, rec: false, hearts, print: {}, mine: mineS, signed: !!(b && b.email), as: b && b.email ? b.email : '', msg: can.pass ? { title: d.title, text: `${d.title}, photographs by ${m.name} and the guests`, url: `${C.base}/a/${sh}` } : null, by, add: can.add ? `${base}/add` : null };
     return { base, back: base, title: d.title, caps: { download: !!can.download, full: !!can.full, keep: !!can.keep, social: !!can.social, pass: !!can.pass, ask: !!can.ask }, instax: !view, rec: true, hearts, print, mine: mineS, signed: !!(b && b.email), as: b && b.email ? b.email : '', msg: can.pass ? { title: d.title, text: `${d.title}, photographs by ${m.name}`, url: `${C.base}/a/${sh}` } : null, by, add: can.add ? `${base}/add` : null, guests: gw };
   };
   const live = d => d.status === 'open' && !(d.expires_at && new Date(d.expires_at) < new Date());
   const url = d => `${C.base}/deliver/${d.token}`;
   const dlCount = d => db.prepare('SELECT COUNT(*) n FROM downloads dl JOIN licenses l ON l.id=dl.license_id JOIN delivery_works dw ON dw.ref=l.ref WHERE dw.delivery_id=?').get(d.id).n;
-  // Closing a delivery ends its licences, so the links stop with it.
+  // Closing a delivery ends its licenses, so the links stop with it.
   function close(d) {
     db.prepare("UPDATE deliveries SET status='closed', closed_at=datetime('now') WHERE id=?").run(d.id);
     const ended = new Date(Date.now() - 1000).toISOString();
@@ -116,7 +116,7 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
   const first = s => String(s || '').trim().split(/\s+/)[0] || '';
   // By text, from the maker's own phone (Will, 1 Nov: "instead of just their email, an option to send it to their phone
   // number"): the house sends no texts of its own; a tap opens the maker's Messages with the link written in, so it comes
-  // from a number the friend knows. The phone is kept on the delivery for the maker only, never on a licence or a page.
+  // from a number the friend knows. The phone is kept on the delivery for the maker only, never on a license or a page.
   if (!db.prepare("SELECT 1 FROM pragma_table_info('deliveries') WHERE name='client_phone'").get()) db.exec('ALTER TABLE deliveries ADD COLUMN client_phone TEXT');
   const phoneOf = x => { const t = String(x || '').trim(); if (!t) return ''; const plus = t.startsWith('+'); const d = t.replace(/\D/g, ''); if (d.length < 7 || d.length > 15) return null; return plus ? '+' + d : d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' ? '+' + d : d; };
   // The album, after Pic-Time (Will, 2 Nov: "look at Pic-Time's gallery experience, delivery, and beta it"): a cover the
@@ -228,12 +228,12 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
   }
   const inviteSms = (mm, d, m) => `sms:${mm.phone || ''}?&body=${encodeURIComponent(`${first(mm.name) ? first(mm.name) + ', ' : ''}you are invited into ${d.title}, photographs by ${m.name}: ${inviteLink(mm)}`)}`;
   // The /img gate: a photograph kept back in a private gallery is shown only to its maker, the Studio, a curator, someone
-  // who holds a licence on it, and the people inside one of the private galleries that hold it.
+  // who holds a license on it, and the people inside one of the private galleries that hold it.
   const guarded = workId => !!db.prepare("SELECT 1 FROM delivery_works dw JOIN deliveries d ON d.id=dw.delivery_id WHERE dw.work_id=? AND d.door IN ('join','invited') AND d.status='open' LIMIT 1").get(workId) || !!(G && G.guarded(workId)); // (#203) a guest's picture: theirs until shown
   // In an album whose link is live (any door): what the easel asks before a photograph not on view is studied (12 Nov).
   const inLive = workId => !!db.prepare("SELECT 1 FROM delivery_works dw JOIN deliveries d ON d.id=dw.delivery_id WHERE dw.work_id=? AND d.status='open' AND (d.expires_at IS NULL OR d.expires_at > ?) LIMIT 1").get(workId, new Date().toISOString());
   // (#198) Who may see a work not on view, beyond the house's own rule in app.js (`app.locals.offView`): a holder of a
-  // live licence on it, and the people of a live album that holds it. A closed or lapsed album lets no one in.
+  // live license on it, and the people of a live album that holds it. A closed or lapsed album lets no one in.
   const LIVE_D = "d.status='open' AND (d.expires_at IS NULL OR d.expires_at > ?)";
   function mayView(req, w) {
     const me = makerOf(req); if ((me && me.id === w.maker_id) || isStudio(req)) return true;
@@ -367,7 +367,7 @@ ${send ? (() => { const ids = [...send.ids].slice(0, 300); const sl = ids.length
     res.send(V.layout({ title: `${d.title} · Albums · Watermark`, path: '/account/deliveries', studio: true, body: `<section class="studio-wrap dvd"><a class="dvd-back" href="/account/deliveries">${I.back || ''}<span>Albums</span></a>
 <header class="dvd-ah">${cover ? `<img src="/img/${esc(cover.slug)}/screen" alt="">` : ''}<div><h1>${esc(d.title)}</h1>${on ? `<details class="dvd-rn"><summary>Rename this album</summary><form method="post" action="/account/deliveries/${d.id}/edit"><input name="title" required maxlength="120" value="${esc(d.title)}" aria-label="The album’s name"><input type="hidden" name="note" value="${esc(d.note || '')}"><button class="buy-btn">Save the name</button></form></details>` : ''}<p class="dvd-l">For ${esc(d.client_name)} · ${esc(date(d.created_at))} · ${ws.length} photograph${ws.length === 1 ? '' : 's'} · ${on ? (d.expires_at ? `Open until ${esc(date(d.expires_at))}` : 'Open') : 'Closed'}</p><p class="dvd-st">Opened ${d.opens} · downloads ${dlCount(d)} · ${(t => `♥ ${t} favorite${t === 1 ? '' : 's'}`)(Object.values(counts).reduce((a, b) => a + b, 0))}</p></div></header>
 ${sent ? `<p class="dvd-ok">Made. Send it: Text it from your phone, or Share and choose where.${d.client_email ? ` The house has written to ${esc(d.client_email)}.` : ''}</p>` : ok ? `<p class="dvd-ok">${esc(ok)}</p>` : ''}
-${on ? `<nav class="dvd-bar" aria-label="This album">${tool(`/deliver/${esc(d.token)}`, I.eye, 'Preview', ' target="_blank" rel="noopener"')}<button type="button" class="dvd-b" data-send data-send-title="${esc(d.title)}" data-send-text="${esc(`${d.title}, photographs by ${m.name}`)}" data-send-url="${esc(link)}">${I.share || ''}<span>Share</span></button>${tool(esc(smsHref(d, m)), I.send, 'Text')}<button type="button" class="dvd-b" data-copy="${esc(link)}">${I.page || ''}<span>Copy link</span></button>${spare ? tool('#add', I.plus, 'Add') : ''}<form method="post" action="/account/deliveries/${d.id}/close" onsubmit="return confirm('Close this album? The link stops working and its licences end.')"><button class="dvd-b">${I.close || ''}<span>Close</span></button></form></nav>
+${on ? `<nav class="dvd-bar" aria-label="This album">${tool(`/deliver/${esc(d.token)}`, I.eye, 'Preview', ' target="_blank" rel="noopener"')}<button type="button" class="dvd-b" data-send data-send-title="${esc(d.title)}" data-send-text="${esc(`${d.title}, photographs by ${m.name}`)}" data-send-url="${esc(link)}">${I.share || ''}<span>Share</span></button>${tool(esc(smsHref(d, m)), I.send, 'Text')}<button type="button" class="dvd-b" data-copy="${esc(link)}">${I.page || ''}<span>Copy link</span></button>${spare ? tool('#add', I.plus, 'Add') : ''}<form method="post" action="/account/deliveries/${d.id}/close" onsubmit="return confirm('Close this album? The link stops working and its licenses end.')"><button class="dvd-b">${I.close || ''}<span>Close</span></button></form></nav>
 <p class="dvd-link"><input readonly value="${esc(link)}" onclick="this.select()" aria-label="The album's link"><span class="note">${isPrivate(d) ? `The link with downloads, for ${esc(first(d.client_name))}. The group's door: <a href="/a/${esc(sh)}" target="_blank" rel="noopener">${esc(C.base)}/a/${esc(sh)}</a>${d.door === 'join' ? ' (they give a name to come in)' : ' (they ask; you let them in)'}.` : `The link with downloads, for them. To pass it round a group without the files: <a href="/a/${esc(sh)}" target="_blank" rel="noopener">the album to share</a>.`}</span></p>` : '<p class="dvd-l">This album is closed. Its link no longer opens.</p>'}
 ${on ? deskDoor(d, m, req) : ''}
 ${G ? G.desk(d) : ''}
@@ -394,7 +394,7 @@ ${spare ? `<form method="post" action="/account/deliveries/${d.id}/add" class="d
     const title = String((req.body || {}).title || '').trim().slice(0, 120); if (!title) return res.redirect(`/account/deliveries/${d.id}?ok=` + encodeURIComponent('A name, please.'));
     db.prepare('UPDATE deliveries SET title=?, note=? WHERE id=?').run(title, String((req.body || {}).note || '').trim().slice(0, 600) || null, d.id); res.redirect(`/account/deliveries/${d.id}?ok=` + encodeURIComponent('Saved.'));
   });
-  // Take one out: its licence ends now and the row goes; the photograph stays in the vault.
+  // Take one out: its license ends now and the row goes; the photograph stays in the vault.
   app.post('/account/deliveries/:id/remove', (req, res) => {
     const { m, d } = mine(req, req.params.id); if (!m) return res.sendStatus(401); if (!d) return res.sendStatus(404);
     const w = worksOf(d).find(x => x.slug === String((req.body || {}).slug)); if (!w) return res.sendStatus(404);
@@ -410,7 +410,7 @@ ${spare ? `<form method="post" action="/account/deliveries/${d.id}/add" class="d
     const n = addChapter(m, d, [].concat((req.body || {}).works || []).map(String).slice(0, 300), (req.body || {}).line);
     res.redirect(`/account/deliveries/${d.id}?ok=` + encodeURIComponent(n ? `${n} added, at the top of the album, dated today.${d.client_email || isPrivate(d) ? ' The people it was sent to are told.' : ''}` : 'Select at least one photograph to add.'));
   });
-  // One licence a photograph, under the album's use and term; used when the album is made and when photographs are added.
+  // One license a photograph, under the album's use and term; used when the album is made and when photographs are added.
   function addWorks(m, d, slugs, chapter = null) {
     const u = q.use.get(m.id, 'delivery'); if (!u) return 0;
     const have = new Set(worksOf(d).map(w => w.id)); let pos = (db.prepare('SELECT MAX(pos) p FROM delivery_works WHERE delivery_id=?').get(d.id).p ?? -1) + 1, n = 0;
@@ -443,7 +443,7 @@ ${spare ? `<form method="post" action="/account/deliveries/${d.id}/add" class="d
     if (!n) { db.prepare('DELETE FROM deliveries WHERE id=?').run(id); return res.redirect('/account/deliveries/new?ok=' + encodeURIComponent('None of those photographs are yours to send.')); }
     try { ledger.append(db, 'delivery.sent', m.handle, { n, size, days }); } catch (e) { /* */ }
     const grp = b.group ? groupOf(m, b.group) : null; if (grp) inviteGroup(byToken.get(token), grp);
-    if (email) mail.send({ to: email, subject: `${m.name} has sent you ${n === 1 ? 'a photograph' : `${n} photographs`}: ${title}`, text: `${first(client)},\n\n${m.name} has sent you ${n === 1 ? 'a photograph' : `${n} photographs`}, "${title}".\n\n${url(d)}\n\n${d.note ? d.note + '\n\n' : ''}Each file carries ${m.name}'s name and its licence number inside it; anyone can check a file at ${C.base}/verify.${d.expires_at ? ` The link closes on ${date(d.expires_at)}.` : ''}\n\nWatermark, for ${m.name}` });
+    if (email) mail.send({ to: email, subject: `${m.name} has sent you ${n === 1 ? 'a photograph' : `${n} photographs`}: ${title}`, text: `${first(client)},\n\n${m.name} has sent you ${n === 1 ? 'a photograph' : `${n} photographs`}, "${title}".\n\n${url(d)}\n\n${d.note ? d.note + '\n\n' : ''}Each file carries ${m.name}'s name and its license number inside it; anyone can check a file at ${C.base}/verify.${d.expires_at ? ` The link closes on ${date(d.expires_at)}.` : ''}\n\nWatermark, for ${m.name}` });
     res.redirect(`/account/deliveries/${id}?sent=1`);
   });
   app.post('/account/deliveries/:id/close', (req, res) => {
@@ -538,7 +538,7 @@ ${!can.download ? '' : `<div class="dvt-sheet" data-dvt-p="dl" hidden><a href="$
 ${isMaker ? `<p class="dvh-mk">Only you see this: ${Object.values(counts).reduce((a, b) => a + b, 0)} favorites given across the album; each photograph shows its count.</p>` : ''}
 ${scenes ? `<nav class="dvs-nav" aria-label="${chapters ? 'Chapters' : 'Scenes'}">${scenes.map(c => `<a href="#${c.id}">${esc(c.name)}${c.when ? ` <small>${esc(c.when)}</small>` : ''}</a>`).join('')}</nav>${scenes.map(c => `<section class="dvs" id="${c.id}"><h2>${esc(c.name)}${c.when ? ` <small>${esc(c.when)}</small>` : ''}<span>${c.list.length}</span></h2><div class="dv-grid">${c.list.map(fig).join('')}</div></section>`).join('')}` : `<div class="dv-grid">${ws.map(fig).join('')}</div>`}<p class="dvh-none" data-dvh-none hidden>No favorites yet. Tap the heart on any photograph.</p>
 ${G ? G.section(d, can, view, hearts) : ''}
-<form class="dv-tag" data-dv-tag data-base="${base}" hidden><p class="dv-tag-t" data-dv-tag-t></p>${me && me.email ? `<p class="dv-tag-me" data-dv-asme>As ${esc(me.email)}.</p>` : ''}<label data-dv-who><span>Your name</span><input name="name" maxlength="120" autocomplete="name"></label><label data-dv-who><span>Your email</span><input name="email" type="email" maxlength="160" autocomplete="email" inputmode="email"></label><label data-dv-fr><span>Their name</span><input name="friend_name" maxlength="120"></label><label data-dv-fr><span>Their email</span><input name="friend_email" type="email" maxlength="160" inputmode="email"></label><p class="dv-tag-row"><button class="buy-btn">Send</button><button type="button" class="link" data-dv-tag-x>Not now</button></p><p class="note">Adults only. A photograph is linked to a person only by their own yes; the house never recognises faces.</p></form>
+<form class="dv-tag" data-dv-tag data-base="${base}" hidden><p class="dv-tag-t" data-dv-tag-t></p>${me && me.email ? `<p class="dv-tag-me" data-dv-asme>As ${esc(me.email)}.</p>` : ''}<label data-dv-who><span>Your name</span><input name="name" maxlength="120" autocomplete="name"></label><label data-dv-who><span>Your email</span><input name="email" type="email" maxlength="160" autocomplete="email" inputmode="email"></label><label data-dv-fr><span>Their name</span><input name="friend_name" maxlength="120"></label><label data-dv-fr><span>Their email</span><input name="friend_email" type="email" maxlength="160" inputmode="email"></label><p class="dv-tag-row"><button class="buy-btn">Send</button><button type="button" class="link" data-dv-tag-x>Not now</button></p><p class="note">Adults only. A photograph is linked to a person only by their own yes; the house never recognizes faces.</p></form>
 ${isPrivate(d) ? peopleBlock(d, m, req, can, base) : ''}${bookOf(d, req, view, can, base, all)}${ws.length ? `<section class="ty dv-ty" id="thanks"><div class="ty-card"><p class="k">A thank-you card</p>
 ${req.query.thanks === 'given' ? `<p class="ty-done">Sent. ${esc(first(m.name))} will see it.</p>` : req.query.thanks ? '<p class="ty-done">Not just now; the till is closed.</p>' : ''}
 <form method="post" action="/w/${esc(ws[0].slug)}/thanks" class="ty-f"><input type="hidden" name="via" value="${esc(view ? sh : d.token)}"><p class="ty-say">${view ? 'If these moved you' : 'These are a gift. If you would like'} to thank ${esc(first(m.name))}, a card goes straight to ${esc(first(m.name))}; the house keeps nothing of it.</p>
@@ -561,7 +561,7 @@ if(me&&signed){post();return;}
 show('[data-dv-who]',!signed&&!fr);show('[data-dv-fr]',fr);f.querySelector('[data-dv-tag-t]').textContent=fr?'Who is it? They are asked by letter, and nothing is linked until they say yes.':'You, in this photograph. A letter asks you to confirm; then it is in your Pictures of you.';f.hidden=false;(me||fd).closest('figure').after(f);var i=f.querySelector('input:not([hidden])');setTimeout(function(){var x=f.querySelector('label:not([hidden]) input');if(x)x.focus();},50);});
 function post(){var body=new URLSearchParams(new FormData(f));if(fr)body.set('friend','1');fetch(f.getAttribute('data-base')+'/'+slug+'/me',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',accept:'application/json'},body:body.toString(),credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){f.hidden=true;var t=document.createElement('p');t.className='dv-done';t.textContent=j.linked?'It is in your Pictures of you.':j.ok?(fr?'Asked. They will get a letter.':'Check your email to confirm.'):'That did not go through. An email, please.';var fig=document.querySelector('[data-dv-me="'+slug+'"],[data-dv-friend="'+slug+'"]');if(fig)fig.closest('figcaption').appendChild(t);if(j.linked&&!fr)setTimeout(function(){location.reload();},900);});}
 f.addEventListener('submit',function(e){e.preventDefault();post();});})();</script>
-<footer class="dv-foot">${view ? `<div class="dv-cta"><p><b>${esc(first(m.name))} sent these with Watermark.</b> Anyone can send their work this way: one link, every picture credited inside the file to the person who made it, and kept by the people it was made for.</p><p><a class="dv-cta-a" href="/join">Start your own album</a> <a href="/m/${esc(V.makerSlug ? V.makerSlug(m) : m.handle)}">More by ${esc(m.name)}</a></p></div>` : ''}<p>Each file carries ${esc(m.name)}’s name, the copyright and its licence number inside it, and the house keeps the record of every download. Anyone can check a file at <a href="/verify">${esc(require('./address').host())}/verify</a>. ${esc(m.name)}’s terms with you stand as agreed between you; the house does not change them.</p><p class="dv-yours"><a href="/yours/albums">Your albums</a>: every album you have been sent, and what you kept.${proven(req) ? '' : ' <a href="/signin?next=%2Fyours%2Falbums">Sign in with your email</a> and this one is kept with them, on any device.'}</p><p class="dv-wm">${logo}<span>Sent with Watermark · Where great work is kept.</span></p></footer></section>
+<footer class="dv-foot">${view ? `<div class="dv-cta"><p><b>${esc(first(m.name))} sent these with Watermark.</b> Anyone can send their work this way: one link, every picture credited inside the file to the person who made it, and kept by the people it was made for.</p><p><a class="dv-cta-a" href="/join">Start your own album</a> <a href="/m/${esc(V.makerSlug ? V.makerSlug(m) : m.handle)}">More by ${esc(m.name)}</a></p></div>` : ''}<p>Each file carries ${esc(m.name)}’s name, the copyright and its license number inside it, and the house keeps the record of every download. Anyone can check a file at <a href="/verify">${esc(require('./address').host())}/verify</a>. ${esc(m.name)}’s terms with you stand as agreed between you; the house does not change them.</p><p class="dv-yours"><a href="/yours/albums">Your albums</a>: every album you have been sent, and what you kept.${proven(req) ? '' : ' <a href="/signin?next=%2Fyours%2Falbums">Sign in with your email</a> and this one is kept with them, on any device.'}</p><p class="dv-wm">${logo}<span>Sent with Watermark · Where great work is kept.</span></p></footer></section>
 ${!can.keep ? '' : `<script>(function(){var f=document.querySelector('[data-dv-ks]');if(!f)return;document.addEventListener('click',function(e){var b=e.target.closest('[data-dv-keep]');if(b){f.slug.value=b.getAttribute('data-dv-keep');f.action='${base}/'+b.getAttribute('data-dv-keep')+'/keep';f.querySelector('[data-dv-ks-title]').textContent=b.closest('figure').querySelector('b').textContent;f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'center'});var i=f.querySelector('input[name=email]');if(i)setTimeout(function(){i.focus()},400);}if(e.target.closest('[data-dv-ks-x]'))f.hidden=true;});})();</script>`}<div class="dvp" data-dvp hidden data-api="${base}"><img class="dvp-a" alt=""><img class="dvp-b" alt=""><p class="dvp-cap" data-dvp-cap></p><div class="dvp-deck"><button type="button" data-dvp-prev aria-label="Back">${I.back || '‹'}</button><button type="button" data-dvp-pause aria-label="Pause">${I.pause || 'II'}</button><button type="button" data-dvp-next aria-label="Next">${I.next || '›'}</button><button type="button" data-dvp-music aria-pressed="false">Quiet music</button><button type="button" data-dvp-x aria-label="Close">${I.close || '×'}</button></div></div>
 ${can.look ? `<p class="grp-lo">${esc(first(m.name))} has asked that these stay here: look as long as you like.</p><script>(function(){var d=document.documentElement;function veil(){d.classList.add('dv-veiled');clearTimeout(veil.t);veil.t=setTimeout(function(){d.classList.remove('dv-veiled')},2600);}document.addEventListener('contextmenu',function(e){if(e.target.closest('.dv img,.dvo img'))e.preventDefault();});document.addEventListener('dragstart',function(e){if(e.target.closest('.dv img,.dvo img'))e.preventDefault();});document.addEventListener('copy',function(e){e.preventDefault();veil();});window.addEventListener('blur',veil);document.addEventListener('visibilitychange',function(){if(document.hidden)veil();});document.addEventListener('keydown',function(e){if(e.key==='PrintScreen'||(e.metaKey&&e.shiftKey&&/^[345]$/.test(e.key)))veil();});})();</script>` : ''}<script>window.__DV=${JSON.stringify({ base: view ? '/a/' + sh : '/deliver/' + d.token, list: ws.map(w => ({ s: w.slug, t: tidy(w.title), p: w.place || '' })), only: onlyMine ? 1 : 0, mine: proven(req) ? 1 : 0, by: first(m.name) }).replace(/</g, '\\u003c')};</script><script src="/static/album.js?v=${VER}" defer></script></main>` }), tq));
   }
@@ -754,7 +754,7 @@ ${made ? `<div class="grp-made"><p><b>${esc(first(made.name))} is invited.</b>${
   app.get('/a/:share', (req, res) => { const d = byShare.get(String(req.params.share)); if (!d) return res.sendStatus(404); if (app.locals.guestPlace && live(d) && !isPrivate(d)) app.locals.guestPlace.remember(req, res, 's', d.share_token); albumPage(d, req, res, true); });
   // Keep it (Will, 23 Oct: "the collector must immediately be able to do something with the image"; a photograph of
   // yourself, given by the photographer, kept in a gallery of your own, then printed, framed and sent by the house):
-  // a free licence of the photograph to the person who keeps it, under the album's own use, no end; the holder's room
+  // a free license of the photograph to the person who keeps it, under the album's own use, no end; the holder's room
   // then offers the proof, prints and Instax. A signed-in collector keeps it as themselves; a stranger gives an email
   // (a new gallery opens for a new email; an email the house knows gets the piece in their gallery and a letter, never
   // a sign-in by typing an address).
@@ -785,7 +785,7 @@ ${made ? `<div class="grp-made"><p><b>${esc(first(made.name))} is invited.</b>${
   });
   // One file of the album (21 Oct): the 2,400-pixel copy by default (marked within, the papers inside, no strip: a
   // couple of megabytes, right for a phone and for sharing), or the full file with ?full=1 when the album allows it.
-  // Counted as a download of the photograph's own licence. The full file leaves untouched (the master's own pixels).
+  // Counted as a download of the photograph's own license. The full file leaves untouched (the master's own pixels).
   async function fileOf(d, w, m, full) {
     const l = licOf(w.ref); if (!l || l.status !== 'active' || (l.ends_at && new Date(l.ends_at) < new Date())) return null;
     const file = await originalPath(w);
@@ -810,7 +810,7 @@ ${made ? `<div class="grp-made"><p><b>${esc(first(made.name))} is invited.</b>${
     } catch (e) { console.error('[delivery file]', w.slug, e.message); res.fault(e); }
   });
   // All of it as one zip: the copies by default, the full files with ?full=1; each file marked and counted as a
-  // download of its own licence; one file in memory at a time (the zip waits for each entry to be written).
+  // download of its own license; one file in memory at a time (the zip waits for each entry to be written).
   // A heart: the client's favorite, toggled; JSON back with the count of their own.
   app.post(['/deliver/:token/:slug/heart', '/a/:share/:slug/heart'], (req, res) => {
     const d = req.params.share ? byShare.get(String(req.params.share)) : byToken.get(String(req.params.token)); if (!d || !live(d)) return res.status(404).json({ ok: false });

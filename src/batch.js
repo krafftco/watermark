@@ -38,7 +38,7 @@ function mountBatch(app, { db, ledger, studioOnly, isStudio, makerOf, mayHang, K
         db.prepare('UPDATE works SET curated=? WHERE id=?').run(act === 'curate' ? 1 : 0, w.id); done++;
       } else if (act === 'look') { // the darkroom's looks over many works (26 Oct): the recipe saved on each, developed one at a time behind
         const DK = app.locals.darkroom; const r = DK && DK.lookOf(body.look, who); if (!r) { refused++; why = 'a look'; continue; }
-        const cur = DK.current(w); const keep = cur ? { ...r, crop: cur.recipe.crop, rotate: cur.recipe.rotate, masks: cur.recipe.masks } : r; // a look is light and colour; the work keeps its frame and masks
+        const cur = DK.current(w); const keep = cur ? { ...r, crop: cur.recipe.crop, rotate: cur.recipe.rotate, masks: cur.recipe.masks } : r; // a look is light and color; the work keeps its frame and masks
         DK.enqueue([w], keep, who); done++;
       } else if (act === 'negative') { // back to the negative, for each that has one
         const DK = app.locals.darkroom; if (!DK || !w.negative_file) { refused++; why = 'no negative kept'; continue; }

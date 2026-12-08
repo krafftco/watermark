@@ -1,12 +1,12 @@
 // The money, checked against Stripe (Will, 5 Dec: "there was a time when I charged 2,500 or something on the test. I
-// want to make sure the numbers only represent real money"). A maker's statement counts every licence with a price
-// that stands (payouts.js); a licence does not say whether its payment was taken in Stripe's live mode, in test mode,
+// want to make sure the numbers only represent real money"). A maker's statement counts every license with a price
+// that stands (payouts.js); a license does not say whether its payment was taken in Stripe's live mode, in test mode,
 // or never taken at all (granted by hand with a price). This page reads each one and says which:
 //   real     Stripe's live side holds a paid payment for it
 //   test     the payment's own number says test mode (cs_test_…)
 //   absent   Stripe's live side has no such payment (a test charge, or another account)
 //   unpaid   Stripe holds it, and it was not paid
-//   byhand   the licence has no payment on record at all
+//   byhand   the license has no payment on record at all
 //   unknown  Stripe could not be asked just now
 // It reads; it changes nothing and moves nothing. The Studio alone. At most MOST licences, the latest first; Stripe is
 // asked a few at a time and not for longer than WAIT in all.
@@ -44,9 +44,9 @@ function mountMoneyCheck(app, { db, V, stripe, isStudio }) {
     const tr = l => `<tr><td>${esc(day(l.created_at))}</td><td><a href="/studio/licenses/${esc(l.ref)}">${esc(l.title || l.ref)}</a></td><td>${esc(l.maker || '')}</td><td>${esc(l.licensee_company || l.licensee_name || '')}</td><td>${money(l.price_cents)}</td><td>${esc(WORDS[l.kind])}</td></tr>`;
     const sorted = rows.slice().sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.id - a.id);
     res.set('Cache-Control', 'private, no-store').send(V.layout({ title: 'The money, checked · Watermark', studio: true, path: '/studio/payouts/check', body: `<section class="studio-wrap"><p class="k">Money</p><h1>The money, checked against Stripe.</h1>
-<p class="lede">${rows.length ? `${money(sums.real.cents)} across ${sums.real.n} ${sums.real.n === 1 ? 'licence' : 'licences'} is real: Stripe holds a paid, live payment for each. ${not ? `${money(not)} is counted in the statements and is not: it is listed first below.` : 'Nothing else is counted.'}` : 'No licence with a price stands yet.'}${stripe ? '' : ' Stripe is not connected here, so nothing could be asked.'}</p>
-<p class="mute">Licences only, at their full price, ${whole ? 'all of them' : `the latest ${MOST}`}. Cards, tips, prints and the other kinds of money are not checked here. This page reads; it changes nothing. <a href="/studio/payouts">Pay the makers</a></p>
-${rows.length ? `<table class="tbl"><thead><tr><th>What</th><th>Licences</th><th>Counted</th></tr></thead><tbody>${ORDER.filter(k => sums[k].n).map(k => `<tr><td>${esc(WORDS[k])}</td><td>${sums[k].n}</td><td>${money(sums[k].cents)}</td></tr>`).join('')}</tbody></table>
+<p class="lede">${rows.length ? `${money(sums.real.cents)} across ${sums.real.n} ${sums.real.n === 1 ? 'license' : 'licenses'} is real: Stripe holds a paid, live payment for each. ${not ? `${money(not)} is counted in the statements and is not: it is listed first below.` : 'Nothing else is counted.'}` : 'No license with a price stands yet.'}${stripe ? '' : ' Stripe is not connected here, so nothing could be asked.'}</p>
+<p class="mute">Licenses only, at their full price, ${whole ? 'all of them' : `the latest ${MOST}`}. Cards, tips, prints and the other kinds of money are not checked here. This page reads; it changes nothing. <a href="/studio/payouts">Pay the makers</a></p>
+${rows.length ? `<table class="tbl"><thead><tr><th>What</th><th>Licenses</th><th>Counted</th></tr></thead><tbody>${ORDER.filter(k => sums[k].n).map(k => `<tr><td>${esc(WORDS[k])}</td><td>${sums[k].n}</td><td>${money(sums[k].cents)}</td></tr>`).join('')}</tbody></table>
 <table class="tbl"><thead><tr><th>Day</th><th>Work</th><th>Maker</th><th>To</th><th>Price</th><th>Stripe says</th></tr></thead><tbody>${sorted.map(tr).join('')}</tbody></table>` : ''}
 </section>` }));
   });

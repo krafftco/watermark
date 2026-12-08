@@ -1,7 +1,7 @@
 // The season, the Club and the cards (Will, 19 Oct: "why would someone go to the balcony lounge late at night at the
 // museum? why do they go to the late night at the Met, to the Apollo Club gala? … People need to be able to meet
 // each other through Watermark, and that's the thing that's distinct … a social club, a museum, a place to experience
-// it in the real world … everything centred on bringing people to the real world; we are going to throw events … our
+// it in the real world … everything centered on bringing people to the real world; we are going to throw events … our
 // version of the Apollo Club that people pay to be part of: a young members' circle … something billionaires and
 // people want to be a part of"). Not a dating app, not a feed: a members' club with a calendar. Three things:
 //   The season: the nights the house throws (an opening, a late night, a dinner, a salon, a screening, a walk), each
@@ -121,7 +121,7 @@ ${mine ? `<section class="cr-mine"><p class="k">Yours</p><h2>You are a member of
     ledger.append(db, 'circle.joined', `circle-${id}`, { level: c.level, amount: c.cents });
     // A key comes with it: the collector's, if none is held.
     try { if (app.locals.keys && c.buyer_id) app.locals.keys.issue('collector', { buyer_id: c.buyer_id }, 'circle'); } catch (e) { /* keys may be issued later by the backfill */ }
-    post(c.email, 'Welcome to the Club', `${c.name.split(/\s+/)[0]},\n\nYou are a member of the Club, the young members of the Keys. The nights of the season open to you first; the dinner draws from the Club; the salons are the makers’ own.\n\nThe season is at ${base}/season. Your cards, and the introductions the house makes, are at ${base}/meet.\n\nThank you. You are our honoured guest. This is our house and our home, and you are welcome in it.\n\nWatermark, a Krafft company.`, { label: 'The season', url: `${base}/season` });
+    post(c.email, 'Welcome to the Club', `${c.name.split(/\s+/)[0]},\n\nYou are a member of the Club, the young members of the Keys. The nights of the season open to you first; the dinner draws from the Club; the salons are the makers’ own.\n\nThe season is at ${base}/season. Your cards, and the introductions the house makes, are at ${base}/meet.\n\nThank you. You are our honored guest. This is our house and our home, and you are welcome in it.\n\nWatermark, a Krafft company.`, { label: 'The season', url: `${base}/season` });
     tell(c.buyer_id ? `b:${c.buyer_id}` : c.maker_id ? `m:${c.maker_id}` : '', { kind: 'circle', title: 'You are in the Club', body: 'The nights of the season open to you first.', href: '/season' });
     return db.prepare('SELECT * FROM circle WHERE id=?').get(id);
   }
@@ -134,7 +134,7 @@ ${mine ? `<section class="cr-mine"><p class="k">Yours</p><h2>You are a member of
       db.prepare('UPDATE circle SET buyer_id=? WHERE id=?').run(b.id, c.id); setBuyer(res, b);
       try { if (app.locals.keys) app.locals.keys.issue('collector', { buyer_id: b.id }, 'circle'); } catch (e) { /* later */ }
     }
-    res.send(V.layout({ title: 'Welcome to the Club · Watermark', path: '/club', body: `<section class="thanks cr-th"><p class="k">The Keys</p><h1>${c.status === 'active' ? 'You are in the Club.' : 'Thank you.'}</h1><p class="lede">${c.status === 'active' ? 'The nights of the season open to you first. Thank you. You are our honoured guest, and this is your house now too.' : 'Your membership is being confirmed; a letter follows.'}</p><p><a class="buy-btn" href="/season">The season</a> <a class="buy-btn" href="/meet">Your cards</a></p></section>` }));
+    res.send(V.layout({ title: 'Welcome to the Club · Watermark', path: '/club', body: `<section class="thanks cr-th"><p class="k">The Keys</p><h1>${c.status === 'active' ? 'You are in the Club.' : 'Thank you.'}</h1><p class="lede">${c.status === 'active' ? 'The nights of the season open to you first. Thank you. You are our honored guest, and this is your house now too.' : 'Your membership is being confirmed; a letter follows.'}</p><p><a class="buy-btn" href="/season">The season</a> <a class="buy-btn" href="/meet">Your cards</a></p></section>` }));
   });
   app.post('/club/end', async (req, res) => {
     const c = member(who(req)); if (!c) return res.redirect('/club');
@@ -209,7 +209,7 @@ ${inRoom && gs.length ? `<section class="nx-who"><p class="k">${isDinner(n) ? 'T
     }
     const full = n.capacity && seats(n.id) + 1 + plus > n.capacity, status = full ? 'waiting' : 'going';
     db.prepare('INSERT INTO night_guests (night_id, buyer_id, maker_id, name, email, plus, note, status) VALUES (?,?,?,?,?,?,?,?)').run(n.id, w.b ? w.b.id : null, w.m ? w.m.id : null, name, w.email || null, plus, note || null, status);
-    if (status === 'going') post(w.email, `You are expected: ${n.title}`, `${name.split(/\s+/)[0]},\n\nYou are expected at ${n.title}, ${when(n.at)}${n.venue ? `, at ${n.venue}` : ''}${n.city ? `, ${n.city}` : ''}.${n.address ? `\n\n${n.address}` : ''}${plus ? '\n\nYour guest is expected with you.' : ''}\n\nWho is coming, by first name, is on the night’s page; you may leave a card for anyone there, and the house will introduce you if they say yes.\n\n${base}/season/${n.slug}\n\nThank you for coming. You are our honoured guest. We hope you come back.\n\nWatermark, a Krafft company.`, { label: 'The night', url: `${base}/season/${n.slug}` });
+    if (status === 'going') post(w.email, `You are expected: ${n.title}`, `${name.split(/\s+/)[0]},\n\nYou are expected at ${n.title}, ${when(n.at)}${n.venue ? `, at ${n.venue}` : ''}${n.city ? `, ${n.city}` : ''}.${n.address ? `\n\n${n.address}` : ''}${plus ? '\n\nYour guest is expected with you.' : ''}\n\nWho is coming, by first name, is on the night’s page; you may leave a card for anyone there, and the house will introduce you if they say yes.\n\n${base}/season/${n.slug}\n\nThank you for coming. You are our honored guest. We hope you come back.\n\nWatermark, a Krafft company.`, { label: 'The night', url: `${base}/season/${n.slug}` });
     else post(w.email, `The list: ${n.title}`, `${name.split(/\s+/)[0]},\n\nThe room for ${n.title} is full; you are on the waiting list, and the house will write the moment a place opens.\n\n${base}/season/${n.slug}\n\nThank you.\n\nWatermark, a Krafft company.`);
     back(status);
   });
@@ -217,7 +217,7 @@ ${inRoom && gs.length ? `<section class="nx-who"><p class="k">${isDinner(n) ? 'T
   // The draw: the house seats the table. By itself (the Club first, then the order of asking) or a name at a time.
   function seat(n, g) {
     db.prepare("UPDATE night_guests SET status='going' WHERE id=?").run(g.id);
-    post(g.email, `A place at the table: ${n.title}`, `${g.name.split(/\s+/)[0]},\n\nYou are seated at ${n.title}, ${when(n.at)}${n.venue ? `, at ${n.venue}` : ''}${n.city ? `, ${n.city}` : ''}.${n.address ? `\n\n${n.address}` : ''}${n.menu ? `\n\nThe menu:\n${n.menu}` : ''}\n\nThe table, by first name, is on the night’s page: ${base}/season/${n.slug}\n\nThank you for coming. You are our honoured guest. We hope you come back.\n\nWatermark, a Krafft company.`, { label: 'The table', url: `${base}/season/${n.slug}` });
+    post(g.email, `A place at the table: ${n.title}`, `${g.name.split(/\s+/)[0]},\n\nYou are seated at ${n.title}, ${when(n.at)}${n.venue ? `, at ${n.venue}` : ''}${n.city ? `, ${n.city}` : ''}.${n.address ? `\n\n${n.address}` : ''}${n.menu ? `\n\nThe menu:\n${n.menu}` : ''}\n\nThe table, by first name, is on the night’s page: ${base}/season/${n.slug}\n\nThank you for coming. You are our honored guest. We hope you come back.\n\nWatermark, a Krafft company.`, { label: 'The table', url: `${base}/season/${n.slug}` });
     tell(g.buyer_id ? `b:${g.buyer_id}` : `m:${g.maker_id}`, { kind: 'night', title: `A place at the table: ${n.title}`, body: 'You are seated.', href: `/season/${n.slug}` });
   }
   function draw(n) {
@@ -304,7 +304,7 @@ ${!key ? '<p class="note">Cards are left and taken by keyholders. <a href="/keys
     ledger.append(db, 'introduction.made', `card-${c.id}`, {});
     const A = { o: c.from_owner, name: nameOf(c.from_owner), email: emailOf(c.from_owner), line: pref(c.from_owner).line }, B = { o: c.to_owner, name: w.name, email: w.email, line: pref(w.owner).line };
     const ab = aboutOf(c.about), next = upcoming()[0];
-    const letter = (me, you) => `${me.name.split(/\s+/)[0]},\n\nThe house is glad to introduce you to ${you.name}${ab ? `, over ${ab.text}` : ''}.${you.line ? `\n\n${you.name.split(/\s+/)[0]}, in their own words: “${you.line}”` : ''}\n\nYou may write to each other at these addresses:\n${A.name} · ${A.email || 'no address given'}\n${B.name} · ${B.email || 'no address given'}\n\nWhat follows is yours; the house steps back here.${next ? `\n\nThe next night of the season is ${next.title}, ${when(next.at)}${next.city ? `, ${next.city}` : ''}: ${base}/season/${next.slug}` : ''}\n\nThank you. You are our honoured guests.\n\nWatermark, a Krafft company.`;
+    const letter = (me, you) => `${me.name.split(/\s+/)[0]},\n\nThe house is glad to introduce you to ${you.name}${ab ? `, over ${ab.text}` : ''}.${you.line ? `\n\n${you.name.split(/\s+/)[0]}, in their own words: “${you.line}”` : ''}\n\nYou may write to each other at these addresses:\n${A.name} · ${A.email || 'no address given'}\n${B.name} · ${B.email || 'no address given'}\n\nWhat follows is yours; the house steps back here.${next ? `\n\nThe next night of the season is ${next.title}, ${when(next.at)}${next.city ? `, ${next.city}` : ''}: ${base}/season/${next.slug}` : ''}\n\nThank you. You are our honored guests.\n\nWatermark, a Krafft company.`;
     post(A.email, `An introduction: ${B.name}`, letter(A, B), { label: 'The season', url: `${base}/season` });
     post(B.email, `An introduction: ${A.name}`, letter(B, A), { label: 'The season', url: `${base}/season` });
     tell(A.o, { kind: 'card', title: `${B.name.split(/\s+/)[0]} said yes`, body: 'The house has introduced you; a letter has both your addresses.', href: '/meet' });
@@ -345,7 +345,7 @@ ${!key ? '<p class="note">Cards are left and taken by keyholders. <a href="/keys
       ledger.append(db, 'night.opened', `night-${n.id}`, { slug: n.slug, title: n.title, kind: n.kind, city: n.city, at: n.at });
       // The Club hears first, by letter and by notice.
       for (const c of db.prepare("SELECT * FROM circle WHERE status IN ('active','ending')").all()) {
-        post(c.email, `${KINDS[n.kind] || 'A night'}: ${n.title}`, `${(c.name || '').split(/\s+/)[0]},\n\n${n.title}, ${when(n.at)}${n.city ? `, ${n.city}` : ''}.${n.line ? `\n\n${n.line}` : ''}\n\nThe Club has it first, for ${CIRCLE_FIRST_HOURS} hours. Reply at ${base}/season/${n.slug}.\n\nThank you. You are our honoured guest.\n\nWatermark, a Krafft company.`, { label: 'Reply', url: `${base}/season/${n.slug}` });
+        post(c.email, `${KINDS[n.kind] || 'A night'}: ${n.title}`, `${(c.name || '').split(/\s+/)[0]},\n\n${n.title}, ${when(n.at)}${n.city ? `, ${n.city}` : ''}.${n.line ? `\n\n${n.line}` : ''}\n\nThe Club has it first, for ${CIRCLE_FIRST_HOURS} hours. Reply at ${base}/season/${n.slug}.\n\nThank you. You are our honored guest.\n\nWatermark, a Krafft company.`, { label: 'Reply', url: `${base}/season/${n.slug}` });
         tell(c.buyer_id ? `b:${c.buyer_id}` : c.maker_id ? `m:${c.maker_id}` : '', { kind: 'night', title: n.title, body: `${when(n.at)}${n.city ? `, ${n.city}` : ''}. The Club first.`, href: `/season/${n.slug}` });
       }
     }

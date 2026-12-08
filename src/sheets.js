@@ -10,7 +10,7 @@
 // sprocket holes, the edge numbers, the maker's name and the place written on the paper in marker.
 // What shows: a frame on view, always. An outtake (kept back from the walls but not held back) only once the maker has
 // opened the sheet; until then, and always for a frame held back (keep_back), a child Al has read, a safety hold or a
-// work for the adult rooms, the frame is a wash of its colours ("held back, kept in the archive"), never the picture.
+// work for the adult rooms, the frame is a wash of its colors ("held back, kept in the archive"), never the picture.
 // The maker sees every frame true. A tap opens any open frame large; arrows, a swipe or the keys walk the roll; a
 // loupe rides the cursor on a computer.
 'use strict';
@@ -135,7 +135,7 @@ function mountSheets(app, { db, V, images, cache, originalPath, ledger, makerOf,
     return `<ol class="ctc-film${cls}">${fr.slice(a, a + max).map((f, i) => `<li class="ctc-f${f.pt ? ' ctc-pt' : ''}${f.open ? '' : ' ctc-held'}${f.pick ? ' ctc-pk' : ''}" data-i="${a + i}"><span class="ctc-ed" aria-hidden="true">${(f.n % 4 === 1) ? 'WATERMARK 400' : ''}</span>${still ? `<span class="ctc-x">` : `<button type="button" class="ctc-x" data-ctc-open="${a + i}" aria-label="Frame ${f.n}${f.title ? ': ' + esc(f.title) : ''}">`}<img src="${esc(f.thumb)}" alt="" loading="lazy" decoding="async" draggable="false">${still ? '</span>' : '</button>'}${f.pick ? mark('pick', s.pick.slug) : f.on ? mark('tick') : ''}<span class="ctc-no" aria-hidden="true">${f.n}<i>▸${f.n}A</i></span></li>`).join('')}</ol>`;
   }
 
-  // The wash of a frame's colours, never the picture: public, since it shows nothing.
+  // The wash of a frame's colors, never the picture: public, since it shows nothing.
   app.get('/sheet/wash/:slug', async (req, res) => {
     const w = db.prepare("SELECT * FROM works WHERE slug=? AND status IN ('held','hidden')").get(req.params.slug); if (!w) return res.sendStatus(404);
     try {
@@ -176,7 +176,7 @@ ${film(s, mine)}
 <aside class="ctc-side"><p class="ctc-k">The frames around the frame</p><h1>${esc(tidy(s.pick.title))}</h1><p class="ctc-by"><a href="/m/${esc(mslug(m))}">${esc(m.name)}</a>${s.place ? ` · ${esc(s.place)}` : ''}</p>
 <p class="ctc-say">Every frame on the roll, as it was shot. Tap any frame to blow it up; walk the roll with the arrows.</p>
 <p class="ctc-acts"><a class="ctc-go" href="/w/${esc(s.pick.slug)}">The photograph</a><a class="ctc-go2" href="/wander?at=${esc(s.pick.slug)}">Wander from here</a></p>
-${mine ? `<div class="ctc-own"><p>This is your sheet. ${nOut ? `${s.open ? 'Open: your outtakes show to everyone (never a frame you held back, a child, or work for the adult rooms).' : `Closed: your ${nOut} outtake${nOut === 1 ? '' : 's'} show to others as a wash of colour.`}` : 'Every frame on it is on view.'} Open a frame and tap <b>Circle this one</b> to choose another.</p>${nOut ? `<form method="post" action="/sheet/${esc(s.pick.slug)}/open" data-ctc-form><input type="hidden" name="on" value="${s.open ? 0 : 1}"><button type="submit">${s.open ? 'Close the sheet' : 'Open the sheet to everyone'}</button></form>` : ''}<a href="/account/sheets">All your contact sheets</a></div>` : ''}
+${mine ? `<div class="ctc-own"><p>This is your sheet. ${nOut ? `${s.open ? 'Open: your outtakes show to everyone (never a frame you held back, a child, or work for the adult rooms).' : `Closed: your ${nOut} outtake${nOut === 1 ? '' : 's'} show to others as a wash of color.`}` : 'Every frame on it is on view.'} Open a frame and tap <b>Circle this one</b> to choose another.</p>${nOut ? `<form method="post" action="/sheet/${esc(s.pick.slug)}/open" data-ctc-form><input type="hidden" name="on" value="${s.open ? 0 : 1}"><button type="submit">${s.open ? 'Close the sheet' : 'Open the sheet to everyone'}</button></form>` : ''}<a href="/account/sheets">All your contact sheets</a></div>` : ''}
 </aside></div>
 <div class="ctc-loupe" data-ctc-loupe hidden aria-hidden="true"><div></div></div>
 <section class="ctc-v" data-ctc-v hidden aria-label="Frame"><div class="ctc-vs" data-ctc-stage><img data-ctc-img alt="" draggable="false"></div>
@@ -213,7 +213,7 @@ ${mine ? `<div class="ctc-own"><p>This is your sheet. ${nOut ? `${s.open ? 'Open
     const ss = list(m); res.set('Cache-Control', 'private, no-store');
     const out = ss.filter(s => s.frames.some(w => !onView(w))).length, closed = ss.filter(s => !s.open && s.frames.some(w => !onView(w))).length;
     res.send(V.layout({ title: 'Contact sheets · Watermark', path: '/account', body: `<main class="wrap ctc-list"><p class="k">Your studio</p><h1>Contact sheets.</h1>
-<p class="lede">Found from the moment of capture: frames shot one after another in one place, the one on view circled. ${ss.length} sheet${ss.length === 1 ? '' : 's'}${out ? `; ${out} with outtakes, ${closed} closed` : ''}. A closed sheet shows your outtakes to others as a wash of colour; an open one shows them true. A frame you held back, a child, or work for the adult rooms never shows.</p>
+<p class="lede">Found from the moment of capture: frames shot one after another in one place, the one on view circled. ${ss.length} sheet${ss.length === 1 ? '' : 's'}${out ? `; ${out} with outtakes, ${closed} closed` : ''}. A closed sheet shows your outtakes to others as a wash of color; an open one shows them true. A frame you held back, a child, or work for the adult rooms never shows.</p>
 ${closed ? `<form method="post" action="/account/sheets/all"><input type="hidden" name="on" value="1"><button type="submit" class="btn">Open all ${closed}</button></form>` : ''}
 <ul class="ctc-ls">${ss.map(s => `<li><a href="${href(s)}"><img src="/img/${esc(s.pick.slug)}/thumb" alt="" loading="lazy"><b>${esc(tidy(s.pick.title))}</b><span>${esc(s.place || '')}${s.from ? ` · ${esc(fmtDay(s.from))}` : ''} · ${esc(lineOf(s))}${s.frames.some(w => !onView(w)) ? (s.open ? ' · open' : ' · closed') : ''}</span></a></li>`).join('') || '<li>No sheets yet: they appear when four or more frames were shot one after another in one place and one is on view.</li>'}</ul></main>` }));
   });

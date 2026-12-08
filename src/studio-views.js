@@ -65,17 +65,17 @@ go.textContent='Done: '+ok+' registered'+(skip?', '+skip+' skipped':'');setTimeo
 
 // The register of licenses: every grant, request and ending, with the photograph beside it, grouped the way a
 // registrar reads them: what waits for an answer, what is live, what ends soon, what has ended.
-// (#87) The register of licences at scale: `groups` (each a bounded list) with `n` the database's counts; or one group
+// (#87) The register of licenses at scale: `groups` (each a bounded list) with `n` the database's counts; or one group
 // paged (`page`: Live or Ended, 200 at a time); or what a find asked for (`found`).
 function licenses({ groups = null, n = {}, q = '', found = null, page = null }) {
   const row = l => `<a class="lg-row" href="/studio/licenses/${esc(l.ref)}"><img src="/img/${esc(l.slug || '')}/thumb" alt="" loading="lazy"><span class="lg-t"><b>${esc(l.title)}</b><small>${esc(l.ref)} · ${date(l.created_at)}</small></span><span class="lg-w"><b>${esc(l.licensee_company || l.licensee_name || '—')}</b><small>${esc(l.licensee_email || '')}</small></span><span class="lg-u">${esc(l.use_name)}${l.ends_at ? `<small>${l.status === 'active' ? 'until' : 'ended'} ${date(l.ends_at)}</small>` : '<small>for good</small>'}</span><span class="lg-f">${money(l.price_cents)}</span><span class="pill s-${esc(l.status)}">${esc(l.status.replace('_', ' '))}</span></a>`;
   const sec = (name, rows, total, more) => rows.length ? `<section class="lg-g"><header class="gh"><h2>${name}</h2><span>${Number(total).toLocaleString('en-US')}</span></header><div class="lg-list">${rows.map(row).join('')}</div>${total > rows.length ? `<p class="note">The newest ${rows.length} of ${Number(total).toLocaleString('en-US')}.${more ? ` <a href="${more}">See all</a>` : ''}</p>` : ''}</section>` : '';
-  const find = `<form class="dkp-q lg-find" method="get" action="/studio/licenses" role="search"><label><span>Find a licence</span><input type="search" name="q" value="${esc(q)}" placeholder="A reference, a licensee, an email" autocomplete="off"></label><button>Find</button></form>`;
+  const find = `<form class="dkp-q lg-find" method="get" action="/studio/licenses" role="search"><label><span>Find a license</span><input type="search" name="q" value="${esc(q)}" placeholder="A reference, a licensee, an email" autocomplete="off"></label><button>Find</button></form>`;
   let body;
-  if (found) body = `${sec(`Found for “${esc(q)}”`, found, found.length)}${found.length ? '' : '<p class="note">Nothing on the register matches.</p>'}<p><a href="/studio/licenses">All licences</a></p>`;
+  if (found) body = `${sec(`Found for “${esc(q)}”`, found, found.length)}${found.length ? '' : '<p class="note">Nothing on the register matches.</p>'}<p><a href="/studio/licenses">All licenses</a></p>`;
   else if (page) {
     const name = page.show === 'live' ? 'Live' : 'Ended, declined', href = k => `/studio/licenses?show=${page.show}&${k}`;
-    body = `${sec(name, page.rows, page.total)}<nav class="dkp-nav lg-more" aria-label="More licences">${page.newer ? `<a href="${href('after=' + page.newer)}" rel="prev">&larr; Newer</a>` : ''}${page.older ? `<a href="${href('before=' + page.older)}" rel="next">Older &rarr;</a>` : ''}</nav><p><a href="/studio/licenses">All licences</a></p>`;
+    body = `${sec(name, page.rows, page.total)}<nav class="dkp-nav lg-more" aria-label="More licenses">${page.newer ? `<a href="${href('after=' + page.newer)}" rel="prev">&larr; Newer</a>` : ''}${page.older ? `<a href="${href('before=' + page.older)}" rel="next">Older &rarr;</a>` : ''}</nav><p><a href="/studio/licenses">All licenses</a></p>`;
   } else {
     const g = groups || {};
     body = [sec('Waiting for an answer', g.requested || [], n.requested), sec('Awaiting payment', g.awaiting || [], n.awaiting), sec('Ending within thirty days', g.ending || [], n.ending),
@@ -164,7 +164,7 @@ ${objectBlock}${editionsBlock}${zoneBlock}<h2>Terms</h2>
 <button>Save my terms</button><p class="note">Terms apply to every new license and are written into its certificate and the delivered file. Licenses already granted keep the terms they were sold under.</p></form>
 <h2>Free and clear</h2>
 <form method="post" action="${base}/${esc(w.slug)}/open" class="form inline op-form"><label>Give this photograph to everyone<select name="open"><option value="">No: licensed at the source</option>${Object.entries(require('./open').OPEN).map(([k, o]) => `<option value="${k}" ${w.open === k ? 'selected' : ''}>${esc(o.name)}: ${esc(o.says)}</option>`).join('')}</select></label><button>Set</button>
-<p class="note">A free-and-clear photograph hangs on the <a href="/open">Alexandria shelf</a>, taken at full resolution by anyone for nothing, with the credit the licence asks for. It cannot be sold here while it is open; thank-you cards still reach you. Taking it back stops new takings; nothing already taken is undone.</p></form>
+<p class="note">A free-and-clear photograph hangs on the <a href="/open">Alexandria shelf</a>, taken at full resolution by anyone for nothing, with the credit the license asks for. It cannot be sold here while it is open; thank-you cards still reach you. Taking it back stops new takings; nothing already taken is undone.</p></form>
 <h2>The life of this photograph</h2><table class="tbl"><thead><tr><th>Ref</th><th>Date</th><th>Licensee</th><th>Use</th><th>Fee</th><th>Status</th></tr></thead><tbody>${life || '<tr><td colspan="6">Not licensed yet.</td></tr>'}</tbody></table>
 <h2 id="seals">Sealed copies</h2>
 <p class="lede">Send the full photograph to a client, an editor or a printer without letting it go. A sealed file opens only in the Watermark viewer, every opening is counted here, and you can close it at any time.</p>

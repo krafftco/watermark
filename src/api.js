@@ -1,7 +1,7 @@
 // The open API. Watermark is the place a platform, a publisher or a tool plugs into to know what a photograph
 // is, who made it, whether a copy is licensed, and how to credit it: read-only, no key needed, CORS open,
 // rate-limited, and never personal (a licensee's company may be named; a person never is). Everything here is
-// what the house already says in public, said in JSON so a machine can honour the maker the way a person would.
+// what the house already says in public, said in JSON so a machine can honor the maker the way a person would.
 // Writes (registering work, buying a license on a person's behalf) come with partner keys, by letter to the house.
 const crypto = require('crypto');
 const { layout, esc } = require('./views');
@@ -22,7 +22,7 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
     const OBJ = require('./object');
     return { id: w.accession, slug: w.slug, title: V.tidy(w.title), kind: OBJ.kindOf(w), medium: w.medium || null, object: OBJ.physical(w) ? { dimensions: w.obj_dims || null, edition: w.obj_edition || null, made: w.obj_made || null, signed: w.obj_signed || null, label: `${base}/w/${w.slug}/object` } : null, byline: OBJ.by(w, (['institution', 'company'].includes(m.kind) && app.locals.art && (app.locals.art.ofWork(w) || {}).name) || m.name) /* an artist's work kept by a house reads as the artist's */, clearance: (() => { if (!app.locals.clearance) return null; const n = app.locals.clearance.needs(w); return { model_released: n.released.model, property_released: n.released.property, people: n.people, uses: Object.fromEntries(Object.entries(n.uses).map(([k, u]) => [k, u.ok])) }; })(), artist: (() => { const a = app.locals.art && app.locals.art.ofWork(w); if (!a) return null; const r = app.locals.art.rights(a, w); return { name: a.name, born: a.born || null, died: a.died || null, movement: a.movement || null, page: `${base}/art/${a.slug}`, rights: r.state, photographer: m.name }; })(), maker: { name: m.name, slug: V.makerSlug(m), kind: m.kind || 'maker' }, year: (w.taken_at || '').slice(0, 4) || null, place: w.place || null, medium: w.medium || null,
       dimensions: w.width && w.height ? { width: w.width, height: w.height, megapixels: Math.round(w.width * w.height / 1e5) / 10 } : null,
-      // An open work (#170): its source's credit and its licence, never a © of the shelf's or the house's.
+      // An open work (#170): its source's credit and its license, never a © of the shelf's or the house's.
       credit: open ? open.credit : creditOf(w, m), copyright: open ? { holder: null, licence: open.name, licence_url: open.url, source: (require('./sources').of(w) || {}).url || null } : { holder: m.name, registered: !!w.copyright_reg, registration: w.copyright_reg || null, statement: office ? office.line : null },
       fingerprint: { sha256: w.sha256 }, register: { entry: sh.seq || null, hash: sh.hash || null, registered_at: sh.registered || null, url: `${base}/ledger` },
       content_credentials: sh.cred && !sh.cred.none ? { present: true, issuer: sh.cred.issuer || null, captured: !!sh.cred.captured } : { present: false },
@@ -150,7 +150,7 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
 <div><dt><code>GET /oembed?url=</code></dt><dd>oEmbed, rich or photo, so a link unfurls as the photograph with its maker.</dd></div>
 </dl>
 <h2>What every file carries</h2><p>Every image that leaves the house carries its maker, its copyright, its license and the way back to the register: in the open as IPTC and PLUS metadata (XMP), sealed as Content Credentials, and within the picture as a mark unique to that delivery. Read the XMP and you have the credit; post the file to verify and you have the rest.</p>
-<h2>The rule</h2><p>Show the credit. Keep the metadata. Honour the never list. Ask the license endpoint before you show a licensed copy. That is all the house asks, and it is what the makers are owed.</p>
+<h2>The rule</h2><p>Show the credit. Keep the metadata. Honor the never list. Ask the license endpoint before you show a licensed copy. That is all the house asks, and it is what the makers are owed.</p>
 <h2>Writing</h2><p>Registering work, licensing on a person's behalf, and partner embeds that carry a curator's share come with a partner key. Write to <a href="mailto:${require('./address').email()}">${require('./address').email()}</a>.</p>
 <p class="note">Try it: <a href="/api/v1">/api/v1</a> · <a href="/api/v1/works?limit=3">/api/v1/works?limit=3</a>.</p>
 <h2 id="open">Check it yourself</h2>

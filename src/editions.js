@@ -154,7 +154,7 @@ ${piece ? `<label class="pe-s pe-piece"><input type="radio" name="size" value="p
 <div class="pe-sizes">${sizes.map((z, i) => `<label class="pe-s"><input type="radio" name="size" value="${z.k}"${i === 0 && !piece ? ' checked' : ''} data-price="${z.cents}" data-framed="${z.framed - z.cents}"><span class="pe-l"><b>${esc(z.label)} in</b><i>${esc(sizeOf(dim, z))}, on a white border</i></span><span class="pe-p">${money(z.cents)}</span></label>`).join('')}</div>
 <div class="pe-opts"><label class="pe-o" data-pe-frameopt><input type="checkbox" name="framed" value="1"><span>Framed by hand, museum glass<i data-pe-framed></i></span></label><p class="pe-ship">The piece and unframed prints in about a week, framed in about three, to the address you give at payment. United States for now.</p></div>
 <button class="buy-btn pe-go"><span data-pe-verb>${piece ? 'Make it mine' : 'Print it'}</span><em data-pe-total>${money(piece ? PIECE.cents : sizes[0].cents)}</em></button>
-${give && app.locals.gifts ? app.locals.gifts.field(w, give) : ''}<p class="pe-fine">The painting is in the public domain${w.open !== 'pd' && w.open !== 'cc0' ? ' and shared under an open licence, credited on the papers' : ''}; Watermark is not connected with the museum that keeps it.</p>${require('./holds').block({ use: { key: 'print', kind: 'print' }, open: w.open, will: true })}</form>
+${give && app.locals.gifts ? app.locals.gifts.field(w, give) : ''}<p class="pe-fine">The painting is in the public domain${w.open !== 'pd' && w.open !== 'cc0' ? ' and shared under an open license, credited on the papers' : ''}; Watermark is not connected with the museum that keeps it.</p>${require('./holds').block({ use: { key: 'print', kind: 'print' }, open: w.open, will: true })}</form>
 <script>(function(){var f=document.querySelector('form[action$="/openprint"]');if(!f)return;var t=f.querySelector('[data-pe-total]'),fr=f.querySelector('[data-pe-framed]');var fo=f.querySelector('[data-pe-frameopt]'),vb=f.querySelector('[data-pe-verb]');function up(){var e=f.querySelector('input[name=size]:checked');if(!e)return;var p=+e.dataset.price,x=+e.dataset.framed,c=f.querySelector('input[name=framed]'),pc=e.dataset.piece==='1';if(fo)fo.hidden=pc;if(vb)vb.textContent=pc?'Make it mine':'Print it';if(fr)fr.textContent='+$'+(x/100).toLocaleString('en-US');if(c&&c.checked&&!pc)p+=x;t.textContent='$'+(p/100).toLocaleString('en-US')}f.addEventListener('change',up);up()})();</script></section>`;
   }
   app.locals.openPrints = { block: openBlock, can: canPrintOpen, sizes: openSizes, OPEN_SIZES, PIECE, canPiece };
@@ -179,12 +179,12 @@ ${groups.map(g => `<section class="pcs-g"><header class="rw-h"><h2>${g.slug ? `<
 <form method="post" action="/pieces/collect" class="pcs-bar" data-pcs-bar hidden><input type="hidden" name="slugs" data-pcs-slugs><span data-pcs-say></span><button class="buy-btn">Make them mine <em data-pcs-total></em></button></form>
 <script>(function(){var f=document.querySelector('[data-pcs-bar]');if(!f)return;var say=f.querySelector('[data-pcs-say]'),tot=f.querySelector('[data-pcs-total]'),inp=f.querySelector('[data-pcs-slugs]'),P=${PIECE.cents},O2=${+(process.env.PIECE_OFF2 || 5)},O3=${+(process.env.PIECE_OFF3 || 10)};function up(){var c=[].slice.call(document.querySelectorAll('[data-pcs-tk]:checked'));var n=c.length;f.hidden=!n;if(!n)return;var off=n>=3?O3:n===2?O2:0;var each=Math.round(P*(100-off)/100);inp.value=c.map(function(x){return x.value}).join(',');say.textContent=n+' piece'+(n===1?'':'s')+(off?' · '+off+'% off each':n===1?' · a second is 5% off, three are 10% off':'');tot.textContent='$'+((each*n)/100).toLocaleString('en-US')}document.addEventListener('change',function(e){if(e.target.matches('[data-pcs-tk]'))up()});up()})();</script>
 ${req.query.ok ? `<p class="ok">${esc(String(req.query.ok))}</p>` : ''}
-<p class="note pcs-note">Every piece is of a work in the public domain or shared under an open licence; the file is free to everyone, the object is what is made. Watermark is not connected with the museums that keep the originals; a tenth of each piece is given to them. The works of living makers are collected, not pieced.</p></section>`;
+<p class="note pcs-note">Every piece is of a work in the public domain or shared under an open license; the file is free to everyone, the object is what is made. Watermark is not connected with the museums that keep the originals; a tenth of each piece is given to them. The works of living makers are collected, not pieced.</p></section>`;
     const html = V.layout({ title: `The pieces · Watermark`, path: '/pieces', desc: 'A masterpiece on your shelf: museum-quality prints of public-domain works, mounted on a board, no glass, a magnet on the back, the Watermark number behind.', body });
     if (!a && !req.query.ok) pcache = { at: Date.now(), html };
     res.send(html);
   });
-  // One licence for one print or piece of an open work, awaiting payment; shared by the work's page and the shop.
+  // One license for one print or piece of an open work, awaiting payment; shared by the work's page and the shop.
   function openLicense(w, { det = null, z, isPiece = false, framed = 0, price, give = 0, giveTo = null, b = null, by, u, t, setRef = null }) {
     t.print = { open: true, label: z.label, size: sizeOf(det ? { width: (w.width || 0) * det.w, height: (w.height || 0) * det.h } : w, z), detail: det ? { n: det.n, x: det.x, y: det.y, w: det.w, h: det.h } : undefined, paper: 'Hahnemühle Photo Rag', framed, mounted: isPiece ? 1 : 0, pickup: 0, by, give_cents: give, give_to: giveTo };
     const ref = nextRef();
@@ -196,7 +196,7 @@ ${req.query.ok ? `<p class="ok">${esc(String(req.query.ok))}</p>` : ''}
     return ref;
   }
   // Pieces together (5 Nov): two or more pieces in one payment, PIECE_OFF2 (5) off for two, PIECE_OFF3 (10) off for
-  // three or more, drafts; each its own licence and order, one parcel's address; the set is granted by the webhook.
+  // three or more, drafts; each its own license and order, one parcel's address; the set is granted by the webhook.
   const OFF = n => (n >= 3 ? +(process.env.PIECE_OFF3 || 10) : n === 2 ? +(process.env.PIECE_OFF2 || 5) : 0);
   app.post('/pieces/collect', async (req, res) => {
     if (!stripe) return res.redirect('/pieces');

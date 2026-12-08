@@ -7,7 +7,7 @@
 //      IMG_10); an undated photograph comes last; the album's own rows (pos) are not rewritten;
 //   2. a member of a group album presses a photograph on the album page and lands in Wander at it; the heart given there
 //      is the album's (the album page shows it, and its count, when they come back); Download hands over the file;
-//      Story hands the credited 9:16 copy to the phone's sheet (stubbed); Keep it keeps it (a licence, the thanks page);
+//      Story hands the credited 9:16 copy to the phone's sheet (stubbed); Keep it keeps it (a license, the thanks page);
 //      the way back lands on the album at that photograph; nothing the rules forbid is offered (no Full size, Print,
 //      Message or Instax for this member); Esc goes back to the album, not the collection;
 //   3. the client's own link carries Print, Full size and Instax; the open Wander carries none of the album's acts;

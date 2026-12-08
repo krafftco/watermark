@@ -19,7 +19,7 @@ const { createApp } = require('../src/app');
   // A painter cannot borrow; a museum can, and sees the door.
   await as(P.handle); let r = await go(`/account/loans/new?work=${w.slug}`); assert.ok(/borrow-kind/.test(r.headers.get('location') || ''), 'a maker lends, does not borrow');
   await as(B.handle); let t = await page('/w/' + w.slug); assert.ok(t.includes('Ask to borrow it for a show'), 'the door on the work for a museum');
-  r = await form('/account/loans', { work: w.slug, show: 'Light and Water', venue: 'The Borrowing Museum', city: 'Boston', opens: '2027-03-01', closes: '2027-06-30', facility: '21°C, 50% RH, 50 lux', note: 'The centre of the show.' });
+  r = await form('/account/loans', { work: w.slug, show: 'Light and Water', venue: 'The Borrowing Museum', city: 'Boston', opens: '2027-03-01', closes: '2027-06-30', facility: '21°C, 50% RH, 50 lux', note: 'The center of the show.' });
   const id = +(r.headers.get('location') || '').split('/').pop(); assert.ok(id > 0, 'asked: ' + r.headers.get('location'));
   // A third party sees nothing.
   assert.equal((await fetch(base + `/account/loans/${id}`, { redirect: 'manual' })).status, 403, 'a stranger cannot read the thread');

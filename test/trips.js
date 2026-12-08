@@ -1,4 +1,4 @@
-// The trip (29 Oct): a place played as it was shot; held-back frames a wash of colour; hide and unhide in one tap;
+// The trip (29 Oct): a place played as it was shot; held-back frames a wash of color; hide and unhide in one tap;
 // a kept-back picture is shown to no one but the maker and the house.
 process.env.NODE_ENV = 'test'; process.env.TRIP_MIN = '3';
 const assert = require('assert');

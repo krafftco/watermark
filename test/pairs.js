@@ -36,7 +36,7 @@ function scene(n, w = 3000, h = 2000) {
   const webC = await put(await scene(3).resize(1200).jpeg({ quality: 82 }).toBuffer(), 'paris-c-web.jpg', '2025-06-03T10:00:00');
   db.prepare("UPDATE works SET created_at=datetime('now','-3 days'), caption='The quay at dusk.' WHERE slug=?").run(webA);
   // The masters: A re-edited (cropped 92%, warmer, brighter) at the same moment; B black and white, hard crop, no moment;
-  // C's burst neighbour (another frame, the same size as C's web copy); D another picture entirely.
+  // C's burst neighbor (another frame, the same size as C's web copy); D another picture entirely.
   const mA = await scene(1).extract({ left: 120, top: 80, width: 2760, height: 1840 }).modulate({ brightness: 1.12 }).linear(1.08, 4).jpeg({ quality: 96 }).toBuffer();
   const mB = await scene(2).extract({ left: 400, top: 250, width: 2250, height: 1500 }).greyscale().jpeg({ quality: 96 }).toBuffer();
   const sibC = await scene(3).affine([1, 0, 0, 1], { idx: 14, idy: 6 }).resize(1200).modulate({ brightness: 1.05 }).jpeg({ quality: 83 }).toBuffer();

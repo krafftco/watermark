@@ -178,7 +178,7 @@ ${desk && (o.record_kind !== 'collection' || r === 'house') ? deskBlock(o, r) : 
     return `<div class="rgy-wall" style="aspect-ratio:${W.toFixed(1)}/${H.toFixed(1)}">${ph ? `<img class="rgy-wall-w" src="${esc(ph)}" alt="" loading="lazy" style="width:${pct(c.w, W)}%;height:${pct(c.h, H)}%;left:${pct((W - c.w) / 2, W)}%;bottom:${pct(bottom, H)}%">` : `<span class="rgy-wall-w rgy-wall-0" style="width:${pct(c.w, W)}%;height:${pct(c.h, H)}%;left:${pct((W - c.w) / 2, W)}%;bottom:${pct(bottom, H)}%"></span>`}<span class="rgy-wall-s" style="width:${pct(SOFA, W)}%;height:${pct(SOFA_H, H)}%;left:${pct((W - SOFA) / 2, W)}%"></span></div>
 <p class="note">Drawn to scale from the dimensions on the record: ${Math.round(c.h)} × ${Math.round(c.w)} cm (${ft(c.h)} × ${ft(c.w)}), hung at eye level above a sofa ${SOFA} cm wide.</p>`;
   }
-  // Before and after, among the artist's public records (the lot's own neighbours).
+  // Before and after, among the artist's public records (the lot's own neighbors).
   function navOf(o, r) {
     if (!o.public || !o.artist_id) return '';
     const list = db.prepare("SELECT id, title, made_year FROM objects WHERE artist_id=? AND public=1 AND status='recorded' ORDER BY made_year, id").all(o.artist_id);

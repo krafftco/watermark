@@ -4,7 +4,7 @@
 //   /easel/:slug: the work alone on the dark wall, held for a session. Pinch and drag to the passage you are studying
 //   (wheel and keys on a computer); Hold locks the view so a stray touch never moves it; the screen stays awake.
 //   The tools a drawing teacher hands you, each a key: Grid (G: thirds, then 6×4, then off) to plot the big shapes;
-//   Mirror (M) to see your drawing's errors fresh; Values (V) to see light and dark without colour; Squint (S) to
+//   Mirror (M) to see your drawing's errors fresh; Values (V) to see light and dark without color; Squint (S) to
 //   lose the detail and keep the masses; Notan (N): two values, then five (an SVG filter, nothing uploaded, nothing
 //   changed on the server); Timer (T): 5, 15, 30 or 60 minutes with a quiet chime, like a life-drawing session;
 //   Al's three studies (the thumbnail of values in five minutes; the gesture in two lines; the copy in an hour),
@@ -30,7 +30,7 @@ function mountEasel(app, { db, V, mk, I }) {
     res.send(V.layout({ title: a ? `Study ${a.name} · The easel · Watermark` : 'The easel · Watermark', path: '/easel', desc: 'Study a great work the way painters always have: large, with values, notan, squint, a grid and a timer. Your phone or tablet on a stand, your sketchbook beside it.', body: `<main class="ezl"><header class="ezl-h"><p class="k">${a ? '<a href="/easel">The easel</a>' : 'Look'}</p><h1>${a ? `Study ${esc(a.name)}.` : 'The easel.'}</h1>
 <p class="ezl-l">${a ? `Every work of ${esc(a.name)}’s in the house, in the order it was made. Choose one, set your phone or tablet on a stand, and draw.` : 'Painters have always learned by copying the masters. Choose a work, set your phone or tablet on a stand beside your sketchbook, and study it: the values, the big shapes, the gesture, then one passage at a time.'}</p>
 <form class="ezl-f" action="/easel"><input name="q" value="${esc(q)}" placeholder="Find a work: a title, a place, an artist" aria-label="Find a work"><button class="buy-btn">Find</button></form>
-${a ? '' : `<ol class="ezl-how"><li><b>Values</b><span>The picture in greys, and a tap tells you any passage’s value, 0 to 10.</span></li><li><b>Notan and squint</b><span>Two values, then five; the detail blurred away until only the masses are left.</span></li><li><b>Side by side</b><span>The colour beside the values, moving together as you zoom.</span></li><li><b>Grid, mirror, timer</b><span>Thirds, 4 × 4, 6 × 4; your errors seen fresh; a sitting of five minutes to an hour.</span></li><li><b>On the stand</b><span>Everything put away, the view held, the screen awake.</span></li></ol>`}</header>
+${a ? '' : `<ol class="ezl-how"><li><b>Values</b><span>The picture in greys, and a tap tells you any passage’s value, 0 to 10.</span></li><li><b>Notan and squint</b><span>Two values, then five; the detail blurred away until only the masses are left.</span></li><li><b>Side by side</b><span>The color beside the values, moving together as you zoom.</span></li><li><b>Grid, mirror, timer</b><span>Thirds, 4 × 4, 6 × 4; your errors seen fresh; a sitting of five minutes to an hour.</span></li><li><b>On the stand</b><span>Everything put away, the view held, the screen awake.</span></li></ol>`}</header>
 ${q ? band(`Found: ${esc(q)}`, `${found.length} work${found.length === 1 ? '' : 's'}`, found) : ''}
 ${artists.length ? `<nav class="ezl-art" aria-label="Study an artist">${artists.map(x => `<a href="/easel?artist=${esc(x.slug)}">${esc(x.name)} <small>${x.n}</small></a>`).join('')}</nav>` : ''}
 ${band(a ? 'In the order made' : 'The masters', a ? '' : 'Great works that belong to everyone', masters)}${band('From the collection', 'The house’s best, by living makers', best)}</main>` }));
@@ -67,8 +67,8 @@ ${band(a ? 'In the order made' : 'The masters', a ? '' : 'Great works that belon
 <button type="button" data-ez="values" aria-pressed="false" title="Values (V)"><span class="ez-k">V</span>Values</button>
 <button type="button" data-ez="squint" aria-pressed="false" title="Squint (S)"><span class="ez-k">S</span>Squint</button>
 <button type="button" data-ez="notan" aria-pressed="false" title="Notan (N)"><span class="ez-k">N</span>Notan</button>
-<button type="button" data-ez="pick" aria-pressed="false" title="Value (P): tap any passage for its value, 0 black to 10 white, and its colour"><span class="ez-k">P</span>Value finder</button>
-<button type="button" data-ez="compare" aria-pressed="false" title="Side by side (B): the colour beside the values, the notan or the squint, moving together"><span class="ez-k">B</span>Side by side</button>
+<button type="button" data-ez="pick" aria-pressed="false" title="Value (P): tap any passage for its value, 0 black to 10 white, and its color"><span class="ez-k">P</span>Value finder</button>
+<button type="button" data-ez="compare" aria-pressed="false" title="Side by side (B): the color beside the values, the notan or the squint, moving together"><span class="ez-k">B</span>Side by side</button>
 <button type="button" data-ez="hold" aria-pressed="false" title="Hold the view (L)"><span class="ez-k">L</span>Hold</button>
 <button type="button" data-ez="timer" aria-pressed="false" title="Timer (T)"><span class="ez-k">T</span>Timer</button>
 <button type="button" data-ez="fit" title="Fit (0)"><span class="ez-k">0</span>Fit</button>

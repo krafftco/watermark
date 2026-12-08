@@ -4,7 +4,7 @@
 //
 // An in-process test house (works, a maker, the Studio, a volume, an album, a book) walked in a real browser with touch.
 // For every control that is shown (link, button, summary, input, select, textarea, [role=button]):
-//   - covered:   scrolled into view (block centre), the point at its centre (and most of four inset corners) belongs to
+//   - covered:   scrolled into view (block center), the point at its center (and most of four inset corners) belongs to
 //                it, or to a label for it; else the thing over it is named, with its pointer-events, opacity, z-index.
 //   - invisible: it takes presses but cannot be seen (opacity under .05 all the way up, pointer-events not none).
 //   - stranded:  it cannot be brought onto the screen.
@@ -12,7 +12,7 @@
 //   - wide:      the page is wider than the screen (the browser zooms it all out, or it scrolls sideways), at every
 //                size and after the turn; never on ALLOW (#46): a wide table or line scrolls in its own box.
 //   - small:     under 24×24, unless it is a link in running text or (outside a fixed or sticky bar) nothing else is
-//                within a 24 px square of its centre (WCAG 2.5.8's spacing allowance).
+//                within a 24 px square of its center (WCAG 2.5.8's spacing allowance).
 //   - bar:       at the top of the page and at its foot (where scrolling cannot move it), a control under a fixed or
 //                sticky bar; and at the top, halfway and the foot, a bar's own control that is covered.
 //                A sticky bar its room has begun to push off the screen is leaving with the page, not a bar, then.
@@ -121,7 +121,7 @@ function probe({ mode, edge }) {
   const diag = el => { const run = []; for (let e = el; e && e.nodeType === 1 && run.length < 6; e = e.parentElement) for (const a of e.getAnimations ? e.getAnimations() : []) if (a.playState === 'running') run.push((a.transitionProperty || a.animationName || 'anim') + '@' + short(e) + ':' + Math.round(a.currentTime || 0)); const m = document.querySelector('main');
     return { main: m ? String(m.className).slice(0, 120) : '', t: Math.round(performance.now()), anims: run.join(' '), hover: matchMedia('(hover:hover)').matches, coarse: matchMedia('(pointer:coarse)').matches, vis: cs(el).visibility, op: +cs(el).opacity }; };
   const push = (el, kind, extra) => { const k = kind + '|' + short(el) + '|' + words(el); if (seen.has(k)) return; seen.add(k); out.push({ kind, sel: short(el), words: words(el), inBar: !!barOf(el), ...extra, ...(/^(invisible|inert|covered|bar)$/.test(kind) ? { diag: diag(el) } : {}) }); };
-  // Five points: the centre and four inset corners, a quarter of the way in (so a round button's corners are its own).
+  // Five points: the center and four inset corners, a quarter of the way in (so a round button's corners are its own).
   // A link that runs over two lines is tested on the first of its boxes.
   const boxOf = el => { const rs = el.getClientRects(); return cs(el).display === 'inline' && rs.length > 1 ? [...rs].find(x => x.width >= 2 && x.height >= 2) || el.getBoundingClientRect() : el.getBoundingClientRect(); };
   const pointsOf = r => {
@@ -154,7 +154,7 @@ function probe({ mode, edge }) {
       // control that shows but takes no presses is.
       if (cs(el).pointerEvents === 'none') { if (op >= 0.5) push(el, 'inert', { cover: { pe: 'none', op: +op.toFixed(2) } }); return; }
       if (op >= 0.05 && (!t.centre || t.fails >= 3)) push(el, 'covered', { cover: who(t.cover), box: [r.left, r.top, r.width, r.height].map(Math.round) });
-      // Size: 24×24, or a link in running text, or room around it (no other control within a 24 px square of its centre).
+      // Size: 24×24, or a link in running text, or room around it (no other control within a 24 px square of its center).
       const lab = el.labels && [...el.labels].map(l => l.getBoundingClientRect()).find(b => b.width >= 24 && b.height >= 24);
       if ((r.width < 24 || r.height < 24) && !lab) {
         const inline = cs(el).display === 'inline' && el.parentElement && [...el.parentElement.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());

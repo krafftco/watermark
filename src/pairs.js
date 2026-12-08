@@ -3,7 +3,7 @@
 // not the same edit: a tighter crop, a straightened horizon, a warmer grade, black and white. The arrival's first look
 // (app.js upgradeIfHeld) only joins what is plainly one picture. This is the second look, after the import: for each
 // new work kept back, the maker's older works are compared by the camera's own moment (taken_at, which Lightroom keeps
-// in both) and by the picture itself, searched across crops and normalised for exposure and colour (`score`).
+// in both) and by the picture itself, searched across crops and normalised for exposure and color (`score`).
 //   certain: the same moment and alike (or all but identical), and one file clearly larger than the other (half again
 //            the pixels: two frames of a burst are the same size) → joined at once, reversibly;
 //   likely:  alike, or the same moment and somewhat alike → shown to the maker side by side: Same picture / Not the same.
@@ -42,7 +42,7 @@ function sample(A, aspect, s, fx, fy, gw, gh) {
   }
   return out;
 }
-// Normalised correlation: exposure, contrast and colour edits fall away; 1 is the same picture.
+// Normalised correlation: exposure, contrast and color edits fall away; 1 is the same picture.
 function ncc(a, b) {
   let ma = 0, mb = 0; const n = a.length; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
   let s = 0, va = 0, vb = 0; for (let i = 0; i < n; i++) { const x = a[i] - ma, y = b[i] - mb; s += x * y; va += x * x; vb += y * y; }
@@ -197,7 +197,7 @@ function mountPairs(app, { db, V, images, cache, originalPath, replaceMaster, in
     const back = p => `<form method="post" action="/account/pairs/${p.id}" class="pz-acts"><span class="muted">Joined ${p.how === 'house' ? 'by the house' : 'by you'}</span> <button class="btn ghost" name="do" value="undo">Undo</button></form>`;
     return V.layout({ title: 'Pairs · Watermark', path: '/account/pairs', studio: true, body: `<section class="studio-wrap pz">
 <p class="k"><a href="/account">Your studio</a></p><h1>Pictures you already hold.</h1>
-<p class="lede">A master and the web copy it was exported beside are rarely the same file. When the house is sure, it joins them: the older record keeps its page, number and licences, with the larger file as its master. When it is not sure, it asks you here.</p>
+<p class="lede">A master and the web copy it was exported beside are rarely the same file. When the house is sure, it joins them: the older record keeps its page, number and licenses, with the larger file as its master. When it is not sure, it asks you here.</p>
 ${ok ? `<p class="ok">${esc(ok)}</p>` : ''}
 <form method="post" action="/account/pairs/scan"><button class="btn ghost">Look again</button></form>
 <h2>To confirm${prop.length ? ` · ${prop.length}` : ''}</h2>
