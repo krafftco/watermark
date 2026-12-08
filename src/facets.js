@@ -130,12 +130,12 @@ function createFacets({ db, log = console.log }) {
     if (c.artist) { where.push('w.artist_id=?'); args.push(c.artist.id); }
     const span = [], sargs = []; if (c.from != null) { span.push('w.made_year>=?'); sargs.push(c.from); } if (c.to != null) { span.push('w.made_year<=?'); sargs.push(c.to); }
     const W = where.join(' AND '); const lim = Math.min(100, Math.max(1, Number(limit) || 60)), off = Math.min(6000, Math.max(0, Number(offset) || 0));
-    const SEL = `SELECT ${COLS}, a.name AS artist, a.slug AS artist_slug, m.name AS maker FROM works w LEFT JOIN artists a ON a.id=w.artist_id LEFT JOIN makers m ON m.id=w.maker_id WHERE ${W}`;
+    const page = (more, order) => `SELECT ${COLS}, a.name AS artist, a.slug AS artist_slug, m.name AS maker FROM works w LEFT JOIN artists a ON a.id=w.artist_id LEFT JOIN makers m ON m.id=w.maker_id WHERE ${W} AND ${more} ORDER BY ${order} LIMIT ? OFFSET ?`;
     const plain = !args.length && !span.length, L = plain ? lists() : null;
     const dated = plain ? L.works - L.undated : Number(db.prepare(`SELECT COUNT(*) AS n FROM works w WHERE ${W} AND w.made_year IS NOT NULL${span.length ? ` AND ${span.join(' AND ')}` : ''}`).get(...args, ...sargs).n) || 0;
     const undated = span.length ? 0 : plain ? L.undated : Number(db.prepare(`SELECT COUNT(*) AS n FROM works w WHERE ${W} AND w.made_year IS NULL`).get(...args).n) || 0;
-    let rows = off < dated ? db.prepare(`${SEL} AND w.made_year IS NOT NULL${span.length ? ` AND ${span.join(' AND ')}` : ''} ORDER BY w.made_year, w.id LIMIT ? OFFSET ?`).all(...args, ...sargs, lim, off) : [];
-    if (rows.length < lim && undated) rows = rows.concat(db.prepare(`${SEL} AND w.made_year IS NULL ORDER BY w.id LIMIT ? OFFSET ?`).all(...args, lim - rows.length, Math.max(0, off - dated)));
+    let rows = off < dated ? db.prepare(page(`w.made_year IS NOT NULL${span.length ? ` AND ${span.join(' AND ')}` : ''}`, 'w.made_year, w.id')).all(...args, ...sargs, lim, off) : [];
+    if (rows.length < lim && undated) rows = rows.concat(db.prepare(page('w.made_year IS NULL', 'w.id')).all(...args, lim - rows.length, Math.max(0, off - dated)));
     return { total: dated + undated, rows, limit: lim, offset: off };
   }
   return { tend, read, again, setMovement, lists, cuts, find, forget };
