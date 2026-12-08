@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.123.0 · A check before a site publishes · 8 December 2026
+
+- A site that carries the house's line can check a page before it is published: open it with ?wm=check and every picture is listed as held or not, with the reason for each that is not.
+- The house's own copy of a work is known by its name the moment it is on a page, so a story's pictures carry the mark as soon as it is out.
+
 ## 1.122.0 · One catalogue across media · 8 December 2026
 
 - A written piece published on Krafft Studios is now a work in its maker's catalogue, beside the photographs: its own entry, its own accession number, its fingerprint, and its line in the register.

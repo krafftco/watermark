@@ -1168,11 +1168,40 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     HOSTED = { at: Date.now(), m }; return m;
   };
   app.locals.hostedForget = () => { HOSTED.at = 0; };
+  // (#375, 8 Dec; Studios: "today I only learn a picture lacks the mark after it's live") A picture is also known by its name.
+  // The house's own copy is wm-<slug>.jpg (a site may add -1); until now it was tied to its work only when the six-hour
+  // run saw it in a published story, so a story's marks appeared hours after it came out, and a draft could not be checked.
+  const byName = k => { const own = /(?:^|\/)wm-([a-z0-9-]+?)\.(?:jpe?g|png|webp)$/i.exec(k || ''); if (!own) return undefined;
+    for (const sl of [own[1].toLowerCase(), own[1].toLowerCase().replace(/-\d+$/, '')]) { const w = db.prepare('SELECT id, slug, title, rules, status, keep_back, width, height, maker_id FROM works WHERE slug=?').get(sl); if (w) return w; }
+    return null; };
+  const EMB = require('./embedline');
+  const found = k => { const r = k && hosted().get(k); if (r && EMB.allowed(r)) return r; const n = byName(k); return n && EMB.allowed(n) ? n : null; };
+  // The coverage check: for each picture address, held or not, and if not, why. Asked by a site before it publishes
+  // (public/host.js draws the answer on the page with ?wm=check). A work that is not on view is never named.
+  let KNOWN = { at: 0, m: new Map() };
+  const everSeen = () => { if (Date.now() - KNOWN.at < 60e3) return KNOWN.m; const m = new Map();
+    try { for (const r of db.prepare('SELECT s.src, s.outcome, w.status, w.keep_back, w.rules FROM studios_imports s LEFT JOIN works w ON w.id=s.work_id ORDER BY s.created_at DESC, s.src LIMIT 20000').all()) { const k = imgPath(r.src); if (k && !m.has(k)) m.set(k, r); } } catch (e) { /* no imports yet */ }
+    KNOWN = { at: Date.now(), m }; return m; };
+  const whyNot = w => (w.status === 'hidden' ? ['private', 'Held privately on Watermark: it is not on view, so it carries no mark.'] : w.status !== 'held' ? ['off', 'On Watermark but not on view.'] : Number(w.keep_back || 0) ? ['kept-back', 'Kept back by its maker.'] : ['embed-off', 'Its maker has turned off showing it on other sites.']);
+  app.get('/api/host/check', (req, res) => {
+    res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+    const pictures = [].concat(req.query.p || []).slice(0, 80).map(raw => {
+      const k = imgPath(String(raw).slice(0, 400)); if (!k) return { path: String(raw).slice(0, 200), held: false, why: 'not-a-picture', say: 'Not an address of a picture in a story.' };
+      const r = found(k); if (r) return { path: k, held: true, slug: r.slug, title: V.tidy(r.title), page: `${C.base}/w/${r.slug}` };
+      const n = byName(k); if (n) { const [why, say] = whyNot(n); return { path: k, held: false, why, say }; }
+      if (n === null) return { path: k, held: false, why: 'no-such-work', say: 'Named as the house’s copy, but no work on Watermark has that name. Download the copy again from the work’s page.' };
+      const s = everSeen().get(k);
+      if (s && s.status) { const [why, say] = whyNot(s); return { path: k, held: false, why, say }; }
+      if (s) return { path: k, held: false, why: 'not-taken', say: 'Seen in a story, but the house could not take it in. Use the house’s copy (wm-<slug>.jpg) instead.' };
+      return { path: k, held: false, why: 'unknown', say: 'Not on Watermark: it is not the house’s copy (wm-<slug>.jpg), and it has not come in with a published story.' };
+    });
+    res.json({ house: C.base, n: pictures.length, held: pictures.filter(x => x.held).length, pictures });
+  });
   app.get('/api/host/match', (req, res) => {
     res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=300' });
     const EL = require('./embedline'); const m = hosted(); const works = {};
     for (const raw of [].concat(req.query.p || []).slice(0, 40)) {
-      const k = imgPath(String(raw).slice(0, 400)); const r = k && m.get(k); if (!r || !EL.allowed(r)) continue;
+      const k = imgPath(String(raw).slice(0, 400)); const r = found(k); if (!r) continue;
       const mkr = mk(r);
       works[k] = { slug: r.slug, title: V.tidy(r.title), maker: mkr ? mkr.name : '', width: r.width, height: r.height, embed: true, image: `${C.base}/img/${r.slug}/screen`, images: { thumb: `${C.base}/img/${r.slug}/thumb`, screen: `${C.base}/img/${r.slug}/screen` }, page: `${C.base}/w/${r.slug}`, license: `${C.base}/license/${r.slug}` };
     }

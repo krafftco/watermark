@@ -45,3 +45,12 @@ On a story's page (one segment in the address, inside an `<article>`), the host 
 story when the house has something to say: who made it, a tip, the room, patronage, and "The record of this piece" with
 its accession number when the house holds the story's words. `k.js` wrote this line before; `k.js` draws the old seal and
 should be removed from a site that loads `host.js`. While both are loaded, only `k.js`'s line is written.
+
+## Checking a page before it is published (8 Dec 2026, #375)
+
+Open the page, or a draft's preview address, with `?wm=check`. A panel lists every picture of a story's size: how many are
+held, and for each that is not, its file name and why (held privately, kept back by its maker, showing turned off, no work
+of that name, not on Watermark). Those pictures are outlined on the page. Nothing of this is shown without `?wm=check`.
+The same answer as data: `GET /api/host/check?p=<picture address>&p=…` (up to 80).
+
+The house's own copy, `wm-<slug>.jpg`, is known by its name: it carries the mark the moment it is on a page.
