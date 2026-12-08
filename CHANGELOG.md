@@ -11,6 +11,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - The piece is read on Studios. The house keeps the words so the record is of something, and does not show them.
 - A revised piece keeps its earlier words and fingerprint. A piece that leaves the magazine keeps its record.
 - A maker's page shows their pieces from the house's own shelf.
+- Under a story on a site that carries the house's line, the closing line now leads to the record of the piece.
 - It begins with pieces published from 20 December 2026; earlier ones are brought in on the maker's word.
 
 ## 1.121.0 · The embed on a site of your own · 7 December 2026

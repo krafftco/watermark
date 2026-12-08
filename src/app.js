@@ -1144,7 +1144,9 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const shown = works.filter(w => !w.ask).length;
     let credits = null; try { const cr = app.locals.creditsOf ? await app.locals.creditsOf(post) : null; if (cr && cr.people.length) credits = { people: cr.people.map(p => ({ name: p.name, label: p.label })), tip: stripe ? `${C.base}/tip/${post}` : null }; } catch (e) { /* none */ }
     const firstHeld = works.find(x => x.slug);
-    res.json({ base: C.base, room: room && room.public && shown ? { slug: room.slug, title: room.title, url: `${C.base}/rooms/${room.slug}`, n: shown } : null, wander: firstHeld ? `${C.base}/wander?at=${firstHeld.slug}` : null, works, credits,
+    // (#373) The story's own record, when its words are held: the closing line under it leads there, and only then.
+    let piece = null; try { const pc = app.locals.pieces ? app.locals.pieces.one(post) : null; if (pc && pc.status === 'held') piece = { id: pc.accession, record: `${C.base}/piece/${pc.slug}` }; } catch (e) { /* none */ }
+    res.json({ base: C.base, room: room && room.public && shown ? { slug: room.slug, title: room.title, url: `${C.base}/rooms/${room.slug}`, n: shown } : null, wander: firstHeld ? `${C.base}/wander?at=${firstHeld.slug}` : null, works, credits, piece,
       patron: stripe ? `${C.base}/m/${slugify(maker.name)}#patron` : null, license: 'https://www.krafftco.com/license', mark: 'K' });
   });
   // A Krafft image anywhere (krafftco.com/license?image=…): which work is it?

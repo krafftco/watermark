@@ -38,3 +38,10 @@ The second is the order of work to move to: master to the house first; the house
 Layers that deter, not a wall (Will, 7 Dec). The master stays in the house; every copy served carries the maker's name and copyright inside it; each placement is counted for the maker; a work withdrawn stops being served. A browser cannot stop a screenshot, and nothing here says it can. Public words never say "DRM" or "protected".
 
 Not here yet: where a work is shown, for its maker, and going dark on one site (#355); sightings answered against embeds and licences (#356); the terms beside the line (counsel).
+
+## The closing line under a story (8 Dec 2026, #373)
+
+On a story's page (one segment in the address, inside an `<article>`), the host script writes one line at the end of the
+story when the house has something to say: who made it, a tip, the room, patronage, and "The record of this piece" with
+its accession number when the house holds the story's words. `k.js` wrote this line before; `k.js` draws the old seal and
+should be removed from a site that loads `host.js`. While both are loaded, only `k.js`'s line is written.
