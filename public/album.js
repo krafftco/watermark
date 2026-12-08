@@ -27,12 +27,18 @@
       f.appendChild(inp); f.appendChild(btn); box.appendChild(h); box.appendChild(p); box.appendChild(f); box.appendChild(say); box.appendChild(skip); sheet.appendChild(box); document.body.appendChild(sheet); document.addEventListener('keydown', esc); inp.focus();
       sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
       skip.addEventListener('click', function () { try { localStorage.setItem(KEY, String(Date.now() + 7 * 864e5)); } catch (e) { /* asked again next time */ } later = Date.now() + 7 * 864e5; close(); });
+      var st = '', stampNow = function () { return fetch('/signin/stamp', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { st = j.st || ''; }, function () { /* the door says so in words */ }); };
+      stampNow(); // (#369) fetched as the sheet opens; a person takes longer than two seconds to type an address
       var step = 1;
       f.addEventListener('submit', function (e) {
         e.preventDefault(); btn.disabled = true; say.textContent = '';
         if (step === 1) {
           email = inp.value.trim();
-          post('/signin/code', { email: email }).then(function (r) {
+          var ask = function () { return post('/signin/code', { email: email, st: st }); };
+          ask().then(function (r) { // (#369) a stale stamp: fetch another, wait the moment the house asks for, send again
+            if (r.ok || !r.stamp) return r;
+            return stampNow().then(function () { return new Promise(function (go) { setTimeout(go, 2200); }); }).then(ask);
+          }).then(function (r) {
             btn.disabled = false; if (!r.ok) { say.textContent = r.why || 'That did not go. Try once more.'; return; }
             step = 2; p.textContent = 'We sent six digits to ' + email + '. Enter them here.'; inp.value = ''; inp.type = 'text'; inp.name = 'code'; inp.inputMode = 'numeric'; inp.autocomplete = 'one-time-code'; inp.placeholder = '000 000'; inp.setAttribute('aria-label', 'The six digits'); inp.maxLength = 7; btn.textContent = 'Keep it'; inp.focus();
           }, function () { btn.disabled = false; say.textContent = 'That did not go. Try once more.'; });
