@@ -75,7 +75,7 @@ function mountSignin(app, { db, C, buyerOf, setBuyer, makerOf, setMaker, mail, l
     if (cur && cur.id !== buyer.id) {
       db.prepare('UPDATE licenses SET buyer_id=? WHERE buyer_id=?').run(buyer.id, cur.id);
       for (const t of ['patrons', 'seats', 'applause', 'friends', 'market_offers']) { try { db.prepare(`UPDATE ${t} SET buyer_id=? WHERE buyer_id=?`).run(buyer.id, cur.id); } catch (e) { /* table may not exist */ } }
-      if (!cur.email) { try { if (app.locals.hangs) app.locals.hangs.carry(cur.id, buyer.id); if (app.locals.folders) app.locals.folders.carry(cur.id, buyer.id); } catch (e) { console.error('[signin] carry', e.message); } } // (#250) a stranger's saves and folders come into the account
+      if (!cur.email) { try { if (app.locals.hangs) app.locals.hangs.carry(cur.id, buyer.id); if (app.locals.folders) app.locals.folders.carry(cur.id, buyer.id); if (app.locals.sawit) app.locals.sawit.carry(cur.id, buyer.id); } catch (e) { console.error('[signin] carry', e.message); } } // (#250) a stranger's saves and folders come into the account
       if (!buyer.customer && cur.customer) db.prepare('UPDATE buyers SET customer=?, pm=COALESCE(pm, ?) WHERE id=?').run(cur.customer, cur.pm, buyer.id);
     }
     if (maker && !buyer.name) db.prepare('UPDATE buyers SET name=? WHERE id=?').run(maker.name, buyer.id);
