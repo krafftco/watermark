@@ -38,3 +38,31 @@ The second is the order of work to move to: master to the house first; the house
 Layers that deter, not a wall (Will, 7 Dec). The master stays in the house; every copy served carries the maker's name and copyright inside it; each placement is counted for the maker; a work withdrawn stops being served. A browser cannot stop a screenshot, and nothing here says it can. Public words never say "DRM" or "protected".
 
 Not here yet: where a work is shown, for its maker, and going dark on one site (#355); sightings answered against embeds and licences (#356); the terms beside the line (counsel).
+
+## The closing line under a story (8 Dec 2026, #373)
+
+On a story's page (one segment in the address, inside an `<article>`), the host script writes one line at the end of the
+story when the house has something to say: who made it, a tip, the room, patronage, and "The record of this piece" with
+its accession number when the house holds the story's words. `k.js` wrote this line before; `k.js` draws the old seal and
+should be removed from a site that loads `host.js`. While both are loaded, only `k.js`'s line is written.
+
+## Checking a page before it is published (8 Dec 2026, #375)
+
+Open the page, or a draft's preview address, with `?wm=check`. A panel lists every picture of a story's size: how many are
+held, and for each that is not, its file name and why (held privately, kept back by its maker, showing turned off, no work
+of that name, not on Watermark). Those pictures are outlined on the page. Nothing of this is shown without `?wm=check`.
+The same answer as data: `GET /api/host/check?p=<picture address>&p=…` (up to 80).
+
+The house's own copy, `wm-<slug>.jpg`, is known by its name: it carries the mark the moment it is on a page.
+
+## A site's numbers (8 Dec 2026, #382)
+
+The house counts, per work, per site, per day: a placement seen, the mark pressed, a reader gone through to the work, and
+a reader who reached its licence page. The last two come from the card's own links, which carry `?on=<the site>`. Counts
+only. They are read in the digest, by site and by story, for the last seven days.
+
+## The house bar, deferred (8 Dec 2026, #382)
+
+`<script src="https://watermark.world/house.js" defer data-bar="strip"></script>`. `data-bar="strip"` keeps the strip above
+the site's header whenever the script runs. So nothing jumps, the theme holds the strip's height until the bar is in:
+`html:not(.kh-on) body::before{content:"";display:block;height:30px;background:#111}`.

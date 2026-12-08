@@ -5,11 +5,48 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.124.0 · Finding a work by what it is · 8 December 2026
+
+- Every work on view can be found by its kind, its movement and when it was made, in any combination and in the order the works were made: Impressionist paintings; drawings of the nineteenth century; everything by one artist.
+- Each of those has an address of its own, and Find offers the shelf when one is typed.
+- A work is shelved by its artist's movement unless it has been placed by hand. Where the original is kept is not yet a way to cut the collection.
+- Other sites can ask the house for the same shelves, and for the list of them with their counts.
+- Released together with 1.122.0, 1.123.0, 1.123.1, 1.123.2 and 1.123.3 below, as one release.
+
+## 1.123.3 · A site's numbers · 8 December 2026
+
+- A site that carries the house's line can be told what its placements did in a week: how often they were seen, how often the mark was pressed, how many readers went through to the work, and how many reached a licence page.
+- The bar the Krafft sites share can now be loaded without holding up the page.
+
+## 1.123.2 · Who is in the house · 8 December 2026
+
+- The house counts artists, not accounts: everyone whose work is on view, the artists of the past among them. It says how many keep their own work here and how many are in the public domain.
+- It no longer says every work is held by the person who made it; that was not true of a museum's work.
+
+## 1.123.1 · The guests' door · 8 December 2026
+
+- Adding photographs to someone's album is checked before any file is taken, and one album can have the house write to only so many new addresses a day.
+
+## 1.123.0 · A check before a site publishes · 8 December 2026
+
+- A site that carries the house's line can check a page before it is published: open it with ?wm=check and every picture is listed as held or not, with the reason for each that is not.
+- The house's own copy of a work is known by its name the moment it is on a page, so a story's pictures carry the mark as soon as it is out.
+
+## 1.122.0 · One catalogue across media · 8 December 2026
+
+- A written piece published on Krafft Studios is now a work in its maker's catalogue, beside the photographs: its own entry, its own accession number, its fingerprint, and its line in the register.
+- The piece is read on Studios. The house keeps the words so the record is of something, and does not show them.
+- A revised piece keeps its earlier words and fingerprint. A piece that leaves the magazine keeps its record.
+- A maker's page shows their pieces from the house's own shelf.
+- Under a story on a site that carries the house's line, the closing line now leads to the record of the piece.
+- It begins with pieces published from 20 December 2026; earlier ones are brought in on the maker's word.
+
 ## 1.121.2 · For artists · 8 December 2026
 
 - The house says who it is for in wider words: "For artists" where it said "For photographers", on the front page, the makers' page, the door to a studio, About and the menus.
 - A maker whose page names no role reads "Artist" where it read "Photographer".
 - Where the house said "the photographer" and meant whoever made the work (who is paid, who signs a print, who answers a request), it says "the maker". Lines about a photograph as such are unchanged.
+
 ## 1.121.1 · The sign-in door and strangers' addresses · 8 December 2026
 
 - A sign-in code to an address the house has never seen now goes only to a page that was opened first. A script typing addresses into the form is answered in words and nothing is sent.

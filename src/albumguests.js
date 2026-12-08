@@ -33,6 +33,11 @@ const LIM = {
   personGB: +process.env.GUEST_PERSON_GB || 3,
   letterMin: 10, // the confirming letter again, at most once in this many minutes
   linkDays: 30, // the confirming link's life
+  // (#218) The door's rates. It is an upload and a letter, so the address may be its key (the house's rule keeps the
+  // address out of downloads only). The page sends one picture a press, so a person's two hundred are two hundred posts.
+  rateN: +process.env.GUEST_RATE || 300, rateAlbumN: +process.env.GUEST_RATE_ALBUM || 900, rateMin: 10, // posts from one address, and into one album, in this many minutes
+  lettersDay: +process.env.GUEST_LETTERS_DAY || 40, // confirming letters one album may have the house send in a day
+  unproven: +process.env.GUEST_UNPROVEN || 60, // studios an album may open that have not yet confirmed their address
 };
 // Draft for Will (docs/COUNSEL.md 54): the one sentence a guest agrees to before adding.
 const AGREE = 'Your photographs stay yours. You let this album show them to the people it is shared with, and the photographer, or you, may take any of them out.';
@@ -80,6 +85,8 @@ function mountAlbumGuests(app, X) {
     album: 'This album has all the pictures it can take from its guests for now. Write to the photographer.',
     person: 'You have added as many pictures as one person can for now. Take some out of an album in your studio, then add again.',
     known: 'That email already has a studio on Watermark. Sign in with it first, then add your photographs.',
+    rate: 'That is a great many at once. Wait a few minutes, then add the rest; what you have added is kept.',
+    full: 'This album has many guests who have not yet confirmed their email. Try again tomorrow, or sign in first and add yours.',
     host: 'This is your own album: add your photographs from the album’s page in your studio.',
     agree: 'Tick the line above the button, please: it says what happens to your photographs.',
     name: 'Your name, please: it goes beside your pictures.',
@@ -116,6 +123,7 @@ function mountAlbumGuests(app, X) {
     const known = db.prepare('SELECT * FROM makers WHERE lower(email)=? ORDER BY id LIMIT 1').get(email) || db.prepare("SELECT * FROM makers WHERE emails IS NOT NULL AND emails<>'' AND (',' || replace(lower(emails), ' ', '') || ',') LIKE ('%,' || ? || ',%') ORDER BY id LIMIT 1").get(email);
     let mk = null;
     if (known) { if (known.door === 'album' && Number(known.email_ok) === 0) mk = known; else return { error: 'known' }; }
+    if (!mk && db.prepare('SELECT COUNT(*) n FROM delivery_guests WHERE delivery_id=? AND proven_at IS NULL').get(d.id).n >= LIM.unproven) return { error: 'full' }; // (#218)
     if (!mk) {
       const slug = app.locals.accounts.slugify(name) || 'guest'; let handle = slug, i = 2; while (db.prepare('SELECT 1 FROM makers WHERE handle=?').get(handle)) handle = `${slug}-${i++}`;
       const id = Number(db.prepare("INSERT INTO makers (handle, name, email, kind, email_ok, door) VALUES (?,?,?,'maker',0,'album')").run(handle, name, email).lastInsertRowid);
@@ -131,6 +139,10 @@ function mountAlbumGuests(app, X) {
   function letter(d, g) {
     if (g.proven_at) return { sent: true };
     if (g.mailed_at && msAgo(g.mailed_at) < LIM.letterMin * 60e3) return { sent: mail.on() };
+    // (#218) One album has the house write to so many addresses a day and no more: the pictures are kept, the letter goes tomorrow
+    // (the guest's next press sends it), and the page says the letter did not go.
+    { const day = db.prepare('SELECT mailed_at FROM delivery_guests WHERE delivery_id=? AND mailed_at IS NOT NULL AND proven_at IS NULL ORDER BY id DESC LIMIT 500').all(d.id).filter(r => msAgo(r.mailed_at) < 864e5).length;
+      if (day >= LIM.lettersDay) { console.error(`[albumguests] album ${d.id}: the day's ${LIM.lettersDay} confirming letters are sent; none more today`); return { sent: false }; } }
     const m = makerById(d.maker_id) || { name: 'the photographer' }; const url = `${C.base}/added/${g.token}`;
     db.prepare("UPDATE delivery_guests SET mailed_at=datetime('now') WHERE id=?").run(g.id);
     mail.send({ to: g.email, subject: `Your photographs for ${d.title}`, feature: 'Your photographs', cta: { label: 'Confirm, and open your studio', url },
@@ -169,7 +181,21 @@ function end(){if(!kept){go.disabled=false;st.textContent=[bigSay,said].filter(B
   });
   // The pictures in: one file a request from the page's own script, or several from the form alone.
   const up = multer({ dest: path.join(C.dataDir, 'incoming'), limits: { fileSize: LIM.fileMB * 1024 * 1024, files: LIM.perSend } }).array('files', LIM.perSend);
-  app.post(['/a/:share/add', '/deliver/:token/add'], (req, res, next) => up(req, res, e => {
+  // (#218) Before any file is written: the album is found, open and takes guests, and the door's rate is not spent. Until
+  // this, thirty files of forty megabytes were written to the website's disk before the album was even looked up.
+  const hits = new Map(); setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (now > v.reset) hits.delete(k); }, 60e3).unref();
+  const over = (k, max) => { const now = Date.now(); let v = hits.get(k); if (!v || now > v.reset) { v = { n: 0, reset: now + LIM.rateMin * 60e3 }; hits.set(k, v); } v.n++; return v.n > max; };
+  const first0 = (req, res, next) => {
+    const d = D.albumOf(req); if (!d) return res.sendStatus(404);
+    const view = !!req.params.share, json = /application\/json/.test(req.headers.accept || ''), back = `${baseOf(d, view)}/add`;
+    const stop = (why, code) => { req.resume(); if (json) return res.status(code).json({ ok: false, stop: true, why, say: SAY[why] }); return res.redirect(303, `${back}?why=${why}`); };
+    if (!D.live(d)) return stop('closed', 410);
+    const can = D.capsOf(req, d, view); if (!can.see) return stop('off', 403); if (D.isHost(req, d)) return stop('host', 409); if (!can.add) return stop('off', 403);
+    const ip = (req.ip || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+    const a = over(`a:${ip}`, LIM.rateN), b = over(`d:${d.id}`, LIM.rateAlbumN); if (a || b) { res.set('Retry-After', String(LIM.rateMin * 60)); return stop('rate', 429); }
+    next();
+  };
+  app.post(['/a/:share/add', '/deliver/:token/add'], first0, (req, res, next) => up(req, res, e => {
     if (!e) return next();
     for (const f of req.files || []) { try { fs.unlinkSync(f.path); } catch (x) { /* gone */ } }
     const why = e.code === 'LIMIT_FILE_SIZE' ? 'big' : 'type';
