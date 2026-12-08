@@ -16,6 +16,25 @@ function mountSignin(app, { db, C, buyerOf, setBuyer, makerOf, setMaker, mail, l
     tries INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, used_at INTEGER)`);
   if (!db.prepare("SELECT 1 FROM pragma_table_info('buyers') WHERE name='name'").get()) db.exec('ALTER TABLE buyers ADD COLUMN name TEXT');
   const recent = email => db.prepare('SELECT COUNT(*) n FROM signins WHERE email=? AND created_at>?').get(email, Date.now() - 15 * 60 * 1000).n;
+  // (#369, 8 Dec) Codes to addresses the house has never seen. A script was typing strangers' addresses into the form,
+  // one each from a new place, under both rates. Three layers, none of them in front of a person the house knows:
+  //   the stamp: the form fetches a signed stamp when its page opens and sends it back; a post straight to the door has none;
+  //   the ceiling: so many codes to never-seen addresses an hour and a day, house-wide, then words and one alarm a day;
+  //   the pair: a never-seen address that has used no code is sent two in a day, no more.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('signins') WHERE name='fresh'").get()) db.exec('ALTER TABLE signins ADD COLUMN fresh INTEGER NOT NULL DEFAULT 0');
+  const T = process.env.NODE_ENV === 'test' ? 1e6 : 0; // a test house signs in a crowd in a minute; test/signindoor.js sets its own
+  const NEW_HOUR = Number(process.env.SIGNIN_NEW_PER_HOUR || T || 20), NEW_DAY = Number(process.env.SIGNIN_NEW_PER_DAY || T || 60), PAIR = 2, STAMP_MIN = 2000, STAMP_LIFE = 12 * 3600e3;
+  const stampOn = () => (C.signinStamp != null ? !!C.signinStamp : process.env.NODE_ENV !== 'test'); // the tests post straight to the door; test/signindoor.js turns it on
+  const sign = t => crypto.createHmac('sha256', String(C.secret)).update(`signin-stamp:${t}`).digest('base64url').slice(0, 22);
+  const stamp = () => { const t = Date.now(); return `${t}.${sign(t)}`; };
+  const stampAge = st => { const m = /^(\d{13})\.([\w-]{22})$/.exec(String(st || '')); if (!m) return null; const want = Buffer.from(sign(m[1])), got = Buffer.from(m[2]); if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null; return Date.now() - Number(m[1]); };
+  const freshSince = ms => db.prepare('SELECT COUNT(*) n FROM signins WHERE fresh=1 AND created_at>?').get(Date.now() - ms).n;
+  const unusedTo = email => db.prepare('SELECT COUNT(*) n FROM signins WHERE email=? AND fresh=1 AND used_at IS NULL AND created_at>?').get(email, Date.now() - 24 * 3600e3).n;
+  const everUsed = email => !!db.prepare('SELECT 1 FROM signins WHERE email=? AND used_at IS NOT NULL LIMIT 1').get(email);
+  let told = 0;
+  const tell = n => { if (Date.now() - told < 24 * 3600e3) return; told = Date.now(); console.error(`[signin] the ceiling on codes to new addresses was reached (${n})`);
+    if (mail.on()) mail.send({ to: require('./address').alerts(), subject: 'Watermark: sign-in codes to new addresses reached their ceiling', text: `The sign-in form has sent ${n} codes to addresses the house has never seen, and is now answering new addresses with "try again in an hour". People the house knows are not affected.\n\nIf this is a crowd arriving, raise SIGNIN_NEW_PER_HOUR and SIGNIN_NEW_PER_DAY. If not, a script is typing addresses into the form (#369).\n\nWatermark` }).catch(e => console.error('[signin] alarm', e.message)); };
+  app.get('/signin/stamp', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ st: stamp() }); });
   app.locals.lastCode = null; // tests read it; never set outside NODE_ENV=test
 
   // Who this email is on Watermark: a collector (buyers.email), a maker (makers.email), or new.
@@ -90,9 +109,16 @@ function mountSignin(app, { db, C, buyerOf, setBuyer, makerOf, setMaker, mail, l
     const email = String((req.body || {}).email || '').trim().toLowerCase();
     if (!okEmail(email)) return res.status(400).json({ ok: false, why: 'That does not look like an email address.' });
     if (recent(email) >= PER) return res.status(429).json({ ok: false, why: 'We have sent a few already. Look in your mail, or try again in a little while.' });
-    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0'), salt = crypto.randomBytes(8).toString('hex'), link = crypto.randomBytes(24).toString('base64url');
-    db.prepare('INSERT INTO signins (email, code_hash, salt, link, created_at) VALUES (?,?,?,?,?)').run(email, hash(code, salt), salt, link, Date.now());
     const who = whois(email), first = who.maker ? who.maker.name.split(' ')[0] : null;
+    const fresh = !who.buyer && !who.maker && !everUsed(email); // (#369) never seen: no gallery, no room, no code ever used
+    if (fresh) {
+      if (stampOn()) { const age = stampAge((req.body || {}).st); if (age == null || age > STAMP_LIFE || age < STAMP_MIN) return res.status(400).json({ ok: false, stamp: true, why: 'This page needs a fresh start. Reload it and try once more.' }); }
+      if (unusedTo(email) >= PAIR) return res.status(429).json({ ok: false, why: 'We have sent a few already. Look in your mail, or try again tomorrow.' });
+      const h = freshSince(3600e3), d = freshSince(24 * 3600e3);
+      if (h >= NEW_HOUR || d >= NEW_DAY) { tell(h >= NEW_HOUR ? `${h} in the last hour` : `${d} in the last day`); return res.status(429).json({ ok: false, why: 'The door is busy just now. Try again in an hour; if you already have a gallery here, use the email it is under.' }); }
+    }
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0'), salt = crypto.randomBytes(8).toString('hex'), link = crypto.randomBytes(24).toString('base64url');
+    db.prepare('INSERT INTO signins (email, code_hash, salt, link, created_at, fresh) VALUES (?,?,?,?,?,?)').run(email, hash(code, salt), salt, link, Date.now(), fresh ? 1 : 0);
     const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
     await mail.send({ to: email, subject: `${spaced} is your Watermark code`, feature: spaced, cta: { label: 'Sign in with one tap', url: `${C.base}/signin/${link}` },
       text: `${first ? `${first},\n\n` : ''}Your code to sign in to Watermark is\n\n    ${spaced}\n\nIt is good for ten minutes. Or open this link on the device you are signing in on:\n\n${C.base}/signin/${link}\n\nIf you did not ask for it, nothing happens; ignore this message.\n\nWatermark, a Krafft company` });
