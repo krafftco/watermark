@@ -897,8 +897,10 @@ function rightsPanel(uses, rules) {
   const asks = `<div class="aq" data-aq>
 <label class="aq-q"><span>Where will it appear?</span><select name="where" data-aq-where><option value="">Anywhere in the world</option>${C.PLACES().map(p => `<option value="${esc(p.code)}">${esc(p.region ? p.name : 'Only in ' + p.name)}</option>`).join('')}</select></label>
 <div class="aq-q"><span id="aq-many">How many?</span><div class="aq-n" role="group" aria-labelledby="aq-many"><select name="of" data-aq-of aria-label="Counted as"><option value="">No set number</option>${C.SIZES.map(z => `<option value="${esc(z.key)}">${esc(z.q[0].toUpperCase() + z.q.slice(1))}, no more than</option>`).join('')}</select><input name="many" inputmode="numeric" pattern="[0-9,]*" maxlength="13" aria-label="How many" placeholder="5,000" data-aq-many hidden></div></div>
+<fieldset class="aq-q aq-ch"><legend>Which channels?</legend><p class="aq-h">Leave all unticked for any channel.</p><div class="aq-cs">${C.CHANNELS.map(([k, n]) => `<label><input type="checkbox" name="ch" value="${esc(k)}" data-aq-ch><span>${esc(n[0].toUpperCase() + n.slice(1))}</span></label>`).join('')}</div>
+<label class="aq-np"><input type="checkbox" name="paid" value="no" data-aq-paid><span>Posted only, never paid for as advertising</span></label></fieldset>
 <p class="aq-q"><span>For how long?</span><b data-aq-term></b></p>
-<p class="aq-say" data-aq-say hidden>A license for one place, or for a set number, is agreed with the maker: they reply with the fee.</p></div>`;
+<p class="aq-say" data-aq-say hidden>A license for one place, a set number or named channels is agreed with the maker: they reply with the fee.</p></div>`;
   return `<div class="rt" data-rt hidden>${asks}<p class="rt-h">The rights in your contract <a href="#" data-rt-read>Read the agreement</a></p>
 <div class="rt-g" role="group" aria-label="Permitted uses">${C.RIGHTS.map(r => `<label class="rt-c" data-r="${r.key}"><input type="checkbox" name="add" value="${r.key}"><span>${esc(r.label)}</span><em></em></label>`).join('')}</div>
 <div class="rt-x" role="group" aria-label="Extended rights">${C.EXTRAS.map(e => { const off = e.key === 'derivative' && noAdapt; return `<label class="rt-e${off ? ' is-never' : ''}" title="${esc(e.note)}"><input type="checkbox" name="x" value="${e.key}"${off ? ' disabled' : ''}><span><b>${esc(e.label)}</b>${esc(e.note)}</span><em>${off ? 'The maker says never' : e.price == null ? 'Ask the maker' : '+' + money(e.price)}</em></label>`; }).join('')}</div>
@@ -972,7 +974,8 @@ ${credit ? `<p class="lede">There is no fee. Say who the license is for and it i
 ${error ? `<p class="err">${esc(error)}</p>` : ''}
 <input type="hidden" name="use" value="${esc(u.key)}"><input type="hidden" name="agree" value="1">
 ${t && t.territory ? `<input type="hidden" name="where" value="${esc(t.territory.code)}">` : ''}${t && t.limit ? `<input type="hidden" name="of" value="${esc(t.limit.of)}"><input type="hidden" name="many" value="${esc(String(t.limit.n))}">` : ''}
-${t && (t.territory || t.limit || credit) ? HOLDS.block({ use: u, t, maker: maker.name, will: true }) : ''}
+${t && t.channels ? t.channels.on.map(k => `<input type="hidden" name="ch" value="${esc(k)}">`).join('') + (t.channels.paid ? '' : '<input type="hidden" name="paid" value="no">') : ''}
+${t && (t.territory || t.limit || t.channels || credit) ? HOLDS.block({ use: u, t, maker: maker.name, will: true }) : ''}
 ${renews ? `<input type="hidden" name="renews" value="${esc(renews)}">` : ''}
 <label>Your name<input name="name" required autocomplete="name" autofocus></label>
 <label>Email<input name="email" type="email" required autocomplete="email"></label>

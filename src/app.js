@@ -1263,8 +1263,8 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   // (#183) The two plain answers a license can carry beside its use: where (a place's code; none is worldwide) and
   // how many (a number of copies, of circulation or of audience; none is unlimited). src/contract.js decides what is
   // a place and what is a number; anything else is read as the default.
-  const askedOf = b => ({ territory: String((b && b.where) || '').slice(0, 4) || null, limit: b && b.of ? { n: String(b.many || '').slice(0, 16), of: String(b.of).slice(0, 16) } : null });
-  const narrowSays = t => [t.territory ? `Where: ${t.territory.name} only.` : '', t.limit ? `How many: no more than ${t.limit.n.toLocaleString('en-US')} ${(K.SIZES.find(z => z.key === t.limit.of) || {}).q}.` : ''].filter(Boolean).join(' ');
+  const askedOf = b => ({ territory: String((b && b.where) || '').slice(0, 4) || null, limit: b && b.of ? { n: String(b.many || '').slice(0, 16), of: String(b.of).slice(0, 16) } : null, channels: b && (b.ch || b.paid) ? { on: [].concat(b.ch || []).slice(0, 12).map(x => String(x).slice(0, 16)), paid: String(b.paid || '').slice(0, 4) } : null });
+  const narrowSays = t => [t.channels && t.channels.on.length ? `Channels: ${K.channelNames(t.channels)} only.` : '', t.channels && !t.channels.paid ? 'Not as paid advertising.' : '', t.territory ? `Where: ${t.territory.name} only.` : '', t.limit ? `How many: no more than ${t.limit.n.toLocaleString('en-US')} ${(K.SIZES.find(z => z.key === t.limit.of) || {}).q}.` : ''].filter(Boolean).join(' ');
   app.get('/license/:slug', (req, res) => {
     const w = q.work.get(req.params.slug);
     const maker = mk(w); // the work's own maker
@@ -1938,7 +1938,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     // name (no fee is carried, nothing goes to payment here), and the request keeps the narrowed terms, so the
     // agreement of the license the maker then quotes reads with them. Any other request is stored as it always was.
     const nt = K.terms({ use: u, never: rules.never, base: u.price_cents, transfer: rules.transfer || null, ...askedOf(b) });
-    const narrowed = !!(nt.territory || nt.limit);
+    const narrowed = !!(nt.territory || nt.limit || nt.channels);
     // (#184) Credit only, as the maker priced it: granted at once, no payment, the agreement's Section 3 the credit.
     if (u.price_cents === 0 && nt.price === 0 && !narrowed && !rules.approve && offered(rules, u.key, w)) {
       const ct = K.seal({ ...nt, credit: true }, { work: w.title, maker: maker.name, ref });

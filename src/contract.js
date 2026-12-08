@@ -85,6 +85,22 @@ function limitOf(v) {
   return { n, of: v.of };
 }
 
+// (#391; Will, 8 Dec 2026) A third thing an order can carry, in the same pattern: where online the work may run.
+// Brands and makers settle this in messages today and leave it out of the paper ("organic" and "paid" used as
+// shorthand, no channels named). Two answers, each of which only narrows: the named channels, and whether the
+// licensee may pay to place it. An order with neither reads exactly as before. Neither has a price: it is asked of
+// the maker. First-draft wording, listed in REVIEW.
+const CHANNELS = [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['x', 'X'], ['linkedin', 'LinkedIn'], ['pinterest', 'Pinterest'], ['website', 'your own website'], ['email', 'email that you send']];
+// The channels as the order carries them: { on: [keys, in the house's order], paid: true|false }, or null for no limit.
+function channelsOf(v) {
+  if (!v || typeof v !== 'object') return null;
+  const asked = new Set((Array.isArray(v.on) ? v.on : v.on ? [v.on] : []).map(x => String(x).toLowerCase()));
+  const on = CHANNELS.map(c => c[0]).filter(k => asked.has(k));
+  const organic = v.paid === false || v.paid === 'no' || v.paid === '0';
+  return on.length || organic ? { on, paid: !organic } : null;
+}
+const channelNames = c => { const n = c.on.map(k => CHANNELS.find(x => x[0] === k)[1]); return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0] || ''; };
+
 const NEVER_TEXT = {
   ai: 'You shall not use the Content, or allow it to be used, to train, fine-tune, test or otherwise develop any artificial intelligence or machine learning system, or as input for generating synthetic media;',
   political: 'You shall not use the Content in connection with any political campaign, candidate, party or advocacy;',
@@ -93,7 +109,7 @@ const NEVER_TEXT = {
 };
 
 // Normalise a request into the rights the contract will carry, and price it.
-function terms({ use, add = [], extras = [], never = [], base, transfer = null, territory = null, limit = null }) {
+function terms({ use, add = [], extras = [], never = [], base, transfer = null, territory = null, limit = null, channels = null }) {
   const bundle = BUNDLES[use.key] || [];
   const personal = PERSONAL.has(use.key);
   const addable = personal || use.kind === 'print' ? [] : RIGHTS.filter(r => !bundle.includes(r.key)).map(r => r.key);
@@ -106,14 +122,15 @@ function terms({ use, add = [], extras = [], never = [], base, transfer = null, 
   // print is an object). Either one narrows the license and has no price of its own: it is asked of the maker.
   const working = !personal && use.kind !== 'print';
   const where = working ? place(territory) : null, many = working ? limitOf(limit) : null;
-  const narrowed = !!(where || many);
+  const chan = working ? channelsOf(channels) : null;
+  const narrowed = !!(where || many || chan);
   const ask = priced.some(e => e.price == null) || narrowed;
   const price = base == null || narrowed ? null : base + added.length * ADD_RIGHT + priced.reduce((s, e) => s + (e.price || 0), 0);
   // Transferable: a numbered personal piece (Collect, the Reference, a print) may pass to another person, whole,
   // through a transfer recorded on the register; a working license (story, company, campaign) may not,
   // unless the maker's terms for the work say so. Counsel reviews the wording (docs/CONTRACT.md).
   const transferable = transfer != null ? !!transfer : (personal || use.kind === 'print');
-  return { use: use.key, kind: use.kind, personal, rights, added, extras: ex, never, ask, price, addable, term_months: use.term_months, transferable, ...(where ? { territory: where } : {}), ...(many ? { limit: many } : {}) };
+  return { use: use.key, kind: use.kind, personal, rights, added, extras: ex, never, ask, price, addable, term_months: use.term_months, transferable, ...(where ? { territory: where } : {}), ...(many ? { limit: many } : {}), ...(chan ? { channels: chan } : {}) };
 }
 
 const list = a => (a.length <= 1 ? a.join('') : a.length === 2 ? a.join(' and ') : `${a.slice(0, -1).join(', ')}, and ${a[a.length - 1]}`);
@@ -170,7 +187,11 @@ function assemble({ t, work, maker, licensee, ref, price, date, entity = 'Waterm
   // (#183) ADDED, each only when the order carries it; numbered after whatever Section 2 already holds.
   { const sub = s[s.length - 1].sub; const where = place(t.territory), many = limitOf(t.limit);
     if (where) sub.push({ n: `2.${sub.length + 1}`, h: 'Territory', p: [`You may use the Content only within the following territory: ${where.name} (the “Territory”). No right is granted to reproduce, perform publicly, display, transmit or distribute the Content outside the Territory. The Content being accessible from outside the Territory on a website or social media account that you direct to an audience in the Territory is not, of itself, a use outside the Territory.`] });
-    if (many) sub.push({ n: `2.${sub.length + 1}`, h: 'Size of Use', p: [`${SIZES.find(z => z.key === many.of).says(num(many.n))} The Limit applies to all of your uses of the Content under this Agreement taken together, for the whole of the Term. No use of the Content beyond the Limit is permitted without an additional license from Licensor.`] }); }
+    if (many) sub.push({ n: `2.${sub.length + 1}`, h: 'Size of Use', p: [`${SIZES.find(z => z.key === many.of).says(num(many.n))} The Limit applies to all of your uses of the Content under this Agreement taken together, for the whole of the Term. No use of the Content beyond the Limit is permitted without an additional license from Licensor.`] });
+    // (#391) ADDED, each only when the order carries it.
+    const chan = channelsOf(t.channels);
+    if (chan && chan.on.length) sub.push({ n: `2.${sub.length + 1}`, h: 'Channels', p: [`You may publish the Content online only on the following: ${channelNames(chan)} (the “Channels”). No right is granted to publish the Content on any other website, platform, application or online service. This clause does not limit a use of the Content that is not online.`] });
+    if (chan && !chan.paid) sub.push({ n: `2.${sub.length + 1}`, h: 'No Paid Placement', p: ['You may publish the Content only as an ordinary post or page from accounts and pages that you own or control. You may not pay, or allow any other person to pay, to place, promote or amplify the Content as advertising, including by boosting a post, running the Content as an advertisement, or running it as an advertisement from another person’s account.'] }); }
   // (#184) Credit only: the maker asks for no fee, only to be named. ADDED, only when the order carries `credit`; every
   // other order reads as before. A first draft for counsel (REVIEW; docs/COUNSEL.md).
   s.push({ n: '3', h: 'Payment', p: [t.credit ? CREDIT_ONLY : `As consideration in full for the rights granted herein, you shall pay Licensor the one-time fee identified in the order${price ? ` (${price})` : ''} using the Watermark platform, prior to downloading or copying the Content.`] });
@@ -218,6 +239,9 @@ const REVIEW = [
   ['ADDED', '2.7', 'Exclusivity, when agreed with the maker.'],
   ['ADDED', 'Territory (2.7, or 2.8 after Exclusivity)', 'Only when the order names a territory (one country, or the European Union); an order that names none has no such clause and stays worldwide, as before. First draft, not counsel\'s words: "You may use the Content only within the following territory: [name] (the “Territory”). No right is granted to reproduce, perform publicly, display, transmit or distribute the Content outside the Territory. The Content being accessible from outside the Territory on a website or social media account that you direct to an audience in the Territory is not, of itself, a use outside the Territory."'],
   ['ADDED', 'Size of Use (the next number in Section 2)', 'Only when the order states a number; an order that states none has no such clause and stays unlimited, as before. One of three first sentences: "You may reproduce the Content in no more than [n] copies in total, counting every copy, in any form, of every work or material in which the Content appears (the “Limit”)."; or "You may use the Content only in works or materials whose combined circulation does not exceed [n] in total (the “Limit”)."; or "You may use the Content only before a combined audience that does not exceed [n] people in total (the “Limit”)." Then, always: "The Limit applies to all of your uses of the Content under this Agreement taken together, for the whole of the Term. No use of the Content beyond the Limit is permitted without an additional license from Licensor."'],
+  ['ADDED', 'Channels (the next number in Section 2)', 'Only when the order names channels; an order that names none has no such clause, as before. First draft, not counsel\'s words: "You may publish the Content online only on the following: [names] (the “Channels”). No right is granted to publish the Content on any other website, platform, application or online service. This clause does not limit a use of the Content that is not online."'],
+  ['ADDED', 'No Paid Placement (the next number in Section 2)', 'Only when the order says the work is not to be paid for as advertising. First draft: "You may publish the Content only as an ordinary post or page from accounts and pages that you own or control. You may not pay, or allow any other person to pay, to place, promote or amplify the Content as advertising, including by boosting a post, running the Content as an advertisement, or running it as an advertisement from another person’s account."'],
+  ['OPEN', 'Channels and paid placement', 'Does "online" need defining? Does naming a platform by its trade name age badly when a platform is renamed or sold? Is "amplify" clear enough to cover an advertisement run from the maker’s own account at the licensee’s cost?'],
   ['ADDED', '7.4', 'Draft would end the license the moment a buyer posts to Instagram (platforms take a license to host posts). Narrowed to use beyond the ordinary hosting license.'],
   ['OPEN', 'Parties', 'Licensing platform named as Watermark Ventures, Inc. Confirm the entity, and whether Krafft is Licensor for the Krafft Collection.'],
   ['OPEN', '9.4', 'Texas law, Dallas courts. Confirm, given New York.'],
@@ -232,4 +256,4 @@ const REVIEW = [
   ['OPEN', 'Acceptance', 'Click-through acceptance at checkout; confirm this is enough for exclusivity and merchandise orders, or require a signature.'],
 ];
 
-module.exports = { RIGHTS, EXTRAS, BUNDLES, ADD_RIGHT, SIZES, PLACES, place, limitOf, terms, assemble, seal, CREDIT_ONLY, FORM_NOT_ADVICE, REVIEW };
+module.exports = { RIGHTS, EXTRAS, BUNDLES, ADD_RIGHT, SIZES, PLACES, CHANNELS, place, limitOf, channelsOf, channelNames, terms, assemble, seal, CREDIT_ONLY, FORM_NOT_ADVICE, REVIEW };

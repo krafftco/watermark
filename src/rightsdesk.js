@@ -22,7 +22,9 @@ function mountRightsDesk(app, { db, V, C = {}, buyerOf }) {
     return m && m.email ? { id: null, email: m.email } : null;
   };
   const said = d => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); };
-  const where = l => { try { const r = l.rights ? JSON.parse(l.rights) : null; return r && r.territory && r.territory.name ? `${r.territory.name} only` : 'Worldwide'; } catch (e) { return 'Worldwide'; } };
+  const K = require('./contract');
+  // Where it may run: the territory, then the channels and whether it may be paid for, each only when the license says so.
+  const where = l => { try { const r = l.rights ? JSON.parse(l.rights) : null; const c = r ? K.channelsOf(r.channels) : null; return [r && r.territory && r.territory.name ? `${r.territory.name} only` : 'Worldwide', c && c.on.length ? `online only on ${K.channelNames(c)}` : null, c && !c.paid ? 'not as paid advertising' : null].filter(Boolean).join('; '); } catch (e) { return 'Worldwide'; } };
 
   // Every license held at this address, the soonest to end first within what is in force.
   function held(email, now = Date.now()) {

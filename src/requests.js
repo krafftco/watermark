@@ -265,6 +265,7 @@ ${why ? `<p class="err">${esc(why)}</p>` : ''}
 <label><span>Where will it appear?</span><select name="where"><option value="">Anywhere in the world</option>${places.map(p => `<option value="${esc(p.code)}">${esc(p.region ? p.name : 'Only in ' + p.name)}</option>`).join('')}</select></label>
 <label><span>How many?</span><select name="of"><option value="">No set number</option>${sizes.map(z => `<option value="${esc(z.key)}">${esc(z.q[0].toUpperCase() + z.q.slice(1))}, no more than</option>`).join('')}</select></label>
 <label><span>The number</span><input name="many" inputmode="numeric" pattern="[0-9,]*" maxlength="13" placeholder="5,000"></label>
+<fieldset class="rd-wide rd-ch"><legend>Which channels? Leave all unticked for any.</legend>${K.CHANNELS.map(([k, n]) => `<label><input type="checkbox" name="ch" value="${esc(k)}"><span>${esc(n[0].toUpperCase() + n.slice(1))}</span></label>`).join('')}<label><input type="checkbox" name="paid" value="no"><span>Posted only, never paid for as advertising</span></label></fieldset>
 <label><span>Who it is for</span><input name="name" required maxlength="120" placeholder="A person"></label>
 <label><span>Their company <small>optional</small></span><input name="company" maxlength="160"></label>
 <label><span>Their email <small>optional</small></span><input name="email" type="email" maxlength="160" placeholder="The house sends them the link"></label>

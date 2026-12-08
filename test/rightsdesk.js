@@ -17,7 +17,7 @@ const { createApp } = require('../src/app');
   const day = n => new Date(Date.now() + n * 864e5).toISOString();
   const lic = db.prepare('INSERT INTO licenses (ref, work_id, use_id, licensee_name, licensee_email, licensee_company, price_cents, status, starts_at, ends_at, rights) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
   lic.run('WM-2026-000101', a.id, use('commercial'), 'Dana Reyes', 'Dana@Lumen.example', 'Lumen Goods', 75000, 'active', day(-200), day(165), null);
-  lic.run('WM-2026-000102', b.id, use('campaign'), 'Dana Reyes', 'dana@lumen.example', 'Lumen Goods', 250000, 'active', day(-350), day(12), JSON.stringify({ territory: { code: 'FR', name: 'France' } }));
+  lic.run('WM-2026-000102', b.id, use('campaign'), 'Dana Reyes', 'dana@lumen.example', 'Lumen Goods', 250000, 'active', day(-350), day(12), JSON.stringify({ territory: { code: 'FR', name: 'France' }, channels: { on: ['instagram', 'tiktok'], paid: false } }));
   lic.run('WM-2026-000103', c.id, use('commercial'), 'Dana Reyes', 'dana@lumen.example', 'Lumen Goods', 75000, 'expired', day(-500), day(-135), null);
   lic.run('WM-2026-000104', d.id, use('commercial'), 'Dana Reyes', 'dana@lumen.example', 'Lumen Goods', null, 'requested', null, null, null);
   lic.run('WM-2026-000105', a.id, use('print'), 'Dana Reyes', 'dana@lumen.example', null, 40000, 'active', day(-10), null, null);
@@ -33,7 +33,7 @@ const { createApp } = require('../src/app');
   assert(/2 licenses in force, 1 ending within 30 days, 1 ended, 1 waiting\./.test(r.body), 'the count: ' + (r.body.match(/<p class="rgd-n">[^<]*/) || [])[0]);
   assert(r.body.includes('Harbor at Dusk') && r.body.includes('The Long Table') && r.body.includes('Winter Field') && !r.body.includes('WM-2026-000201') && !r.body.includes('Elsewhere'), 'its own licenses, whatever the case of the address, and no one else’s');
   assert(!r.body.includes('WM-2026-000105'), 'a print is the person’s own, not a license of a use');
-  assert(/France only/.test(r.body) && /Worldwide/.test(r.body) && /For a company/.test(r.body) && /Before an audience/.test(r.body), 'the use and where');
+  assert(/France only; online only on Instagram and TikTok; not as paid advertising/.test(r.body) && /Worldwide/.test(r.body) && /For a company/.test(r.body) && /Before an audience/.test(r.body), 'the use and where');
   // 3
   const order = [...r.body.matchAll(/href="\/c\/(WM-2026-\d+)"/g)].map(m => m[1]); assert.deepStrictEqual(order, ['WM-2026-000102', 'WM-2026-000101', 'WM-2026-000104', 'WM-2026-000103'], 'what ends soonest first, what has ended last');
   assert(/1[12] days left/.test(r.body) && /16[45] days left/.test(r.body) && /Ended [A-Z][a-z]{2} \d+, \d{4}/.test(r.body) && /Asked of the maker/.test(r.body), 'until when, said plainly');
@@ -42,7 +42,7 @@ const { createApp } = require('../src/app');
   // 4
   r = await get('/rights.csv', dana); assert(r.status === 200 && /text\/csv/.test(r.type)); const lines = r.body.replace(/^﻿/, '').trim().split('\r\n');
   assert.strictEqual(lines.length, 5); assert(lines[0].startsWith('"Reference","Work","Maker","Use","Where","Held by","From","Until","State","Days left","Record"'));
-  assert(lines[1].startsWith('"WM-2026-000102","The Long Table"') && lines[1].includes('"France only","Lumen Goods"') && lines[1].endsWith('"http://localhost/c/WM-2026-000102"'), lines[1]);
+  assert(lines[1].startsWith('"WM-2026-000102","The Long Table"') && lines[1].includes('"France only; online only on Instagram and TikTok; not as paid advertising","Lumen Goods"') && lines[1].endsWith('"http://localhost/c/WM-2026-000102"'), lines[1]);
   assert(lines.some(l => l.includes('"\'=Formula Title"')), 'a title that looks like a formula is text');
   srv.close(); console.log('rightsdesk: holds');
 })().catch(e => { console.error(e); process.exit(1); });

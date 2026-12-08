@@ -37,6 +37,9 @@ function within(tt) {
   const n = many ? many.n.toLocaleString('en-US') : '';
   const parts = [where ? `in one territory (${where.name})` : null,
     many ? (many.of === 'copies' ? `in no more than ${n} copies` : many.of === 'circulation' ? `with a circulation of no more than ${n}` : `before an audience of no more than ${n} people`) : null].filter(Boolean);
+  const chan = K.channelsOf(tt.channels);
+  if (chan && chan.on.length) parts.push(`online only on ${K.channelNames(chan)}`);
+  if (chan && !chan.paid) parts.push('never as paid advertising');
   return parts.length ? `, ${parts.join(' and ')}` : '';
 }
 // Which kind of holding this is: an open print (an object made from a free picture), a print, a collected personal

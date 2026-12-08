@@ -108,6 +108,12 @@ Question only. Anyone an album is shared with may add their own photographs. Eac
 
 54. Is that sentence enough for what the house does with a guest's photographs: shows them to the album's group, lets the group download a credited copy and post a credited card as the album's rules allow, and keeps the master in the vault? Does the guest need to accept the Maker Agreement or the terms at that moment (they have a studio from then on), and does the album's photographer take on anything by choosing to show a guest's picture (for instance, of people in it who have not agreed)? Should the licence to the album's client be named differently from a delivery, since the client did not commission the guest?
 
+### Channels and paid placement on a license (#391, `src/contract.js`)
+The Standard Content License can now carry two more narrowings, each only when the order states it (first drafts, listed in docs/CONTRACT.md as ADDED): the online channels the work may run on, and that it may not be paid for as advertising.
+55. The Channels clause: "You may publish the Content online only on the following: [names] (the “Channels”). No right is granted to publish the Content on any other website, platform, application or online service. This clause does not limit a use of the Content that is not online." Does "online" need defining, and should platforms be named by trade name?
+56. The No Paid Placement clause: "You may publish the Content only as an ordinary post or page from accounts and pages that you own or control. You may not pay, or allow any other person to pay, to place, promote or amplify the Content as advertising, including by boosting a post, running the Content as an advertisement, or running it as an advertisement from another person’s account." Is this clear enough to cover an advertisement run from the maker's own account at the licensee's cost?
+57. The rights desk (/rights) shows a licensee every license held at their address, with its use, territory, channels and end date, and says "What you may use". It is a list of the licenses, not advice. Is a sentence to that effect needed on the page?
+
 ## What the house has already built for this
 - Every acceptance recorded with version, fingerprint, who, when, and the licence or show it came with; visible at Studio → Agreements, where each document is marked reviewed once counsel has read it (the page then drops its draft notice).
 - The register: hash-chained, Ed25519-signed, public key at /ledger.json; private matters as hidden entries.
