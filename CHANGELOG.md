@@ -32,6 +32,9 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - A maker's page shows their pieces from the house's own shelf.
 - Under a story on a site that carries the house's line, the closing line now leads to the record of the piece.
 - It begins with pieces published from 20 December 2026; earlier ones are brought in on the maker's word.
+## 1.123.1 · The guests' door · 8 December 2026
+
+- Adding photographs to someone's album is checked before any file is taken, and one album can have the house write to only so many new addresses a day.
 
 ## 1.121.0 · The embed on a site of your own · 7 December 2026
 
