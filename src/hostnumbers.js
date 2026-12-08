@@ -1,9 +1,9 @@
 'use strict';
 // What a site's placements did (Studios, 8 Dec: "Numbers back. How many times the mark was pressed on Studios and how
-// many readers reached a licence page, weekly. It's a measure in the launch plan and I have no way to read it.").
+// many readers reached a license page, weekly. It's a measure in the launch plan and I have no way to read it.").
 // The house already counted, per work, per site, per day: a placement seen (`embed`) and the mark pressed (`open`).
 // Two more are counted now, from the card's own links, which carry the site they were pressed on (?on=<host>):
-// a reader who went through to the work (`through`) and one who reached its licence page (`licence`).
+// a reader who went through to the work (`through`) and one who reached its license page (`licence`).
 // Read for the digest, by site and, where the house knows the story a picture came in with, by story. Counts only:
 // no reader is named or followed, and a site's name is only ever the one the reader's browser was on.
 const KINDS = ['embed', 'open', 'through', 'licence'];
@@ -19,7 +19,7 @@ function numbers(db, { days = 7 } = {}) {
   return { days, since, hosts: [...hosts.values()].map(h => ({ ...h, stories: [...h.stories.values()].sort((a, b) => b.embed + b.open - a.embed - a.open).slice(0, 12) })).sort((a, b) => b.embed + b.open - a.embed - a.open).slice(0, 20) };
 }
 const N = n => Number(n || 0).toLocaleString('en-US');
-const one = x => `${N(x.embed)} seen · ${N(x.open)} marks pressed · ${N(x.through)} went through to the work · ${N(x.licence)} reached a licence page`;
+const one = x => `${N(x.embed)} seen · ${N(x.open)} marks pressed · ${N(x.through)} went through to the work · ${N(x.licence)} reached a license page`;
 function lines(db, o) {
   const R = numbers(db, o); if (!R.hosts.length) return [`ON OTHER SITES (${R.days} days)`, '  nothing seen on another site'];
   const out = [`ON OTHER SITES (${R.days} days, since ${R.since})`];

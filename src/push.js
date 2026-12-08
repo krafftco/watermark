@@ -109,15 +109,15 @@ node watermark.js push ~/Pictures/Exports/Philadelphia --place Philadelphia --st
   });
   app.get(['/lightroom', '/capture-one', '/send'], (req, res) => {
     const p = `<p class="k">From where you edit</p><h1>Send from Lightroom, Capture One or a folder.</h1>
-<p class="lede">The work goes in as you made it: the full-size file, your colour, your title, caption, keywords, place and stars. It comes in private; you publish it on Watermark when you choose.</p>
+<p class="lede">The work goes in as you made it: the full-size file, your color, your title, caption, keywords, place and stars. It comes in private; you publish it on Watermark when you choose.</p>
 <h2>Lightroom Classic</h2>
-<p>A Publish Service. Each collection you publish is a set of works in your vault; re-publish an edited photograph and it becomes the new master of the same work, with its record, deed and licences unchanged. Removing a photograph from the collection never removes it from your vault.</p>
+<p>A Publish Service. Each collection you publish is a set of works in your vault; re-publish an edited photograph and it becomes the new master of the same work, with its record, deed and licenses unchanged. Removing a photograph from the collection never removes it from your vault.</p>
 <ol class="psh-steps"><li><a href="/lightroom/watermark.lrplugin.zip" download>Download the plug-in</a> and unzip it somewhere it can stay.</li>
 <li>In Lightroom Classic: File → Plug-in Manager → Add, and choose <b>watermark.lrplugin</b>.</li>
 <li>In the Publish Services panel, set up Watermark and press <b>Sign in</b>: your browser opens, you say yes, and Lightroom holds the key.</li>
 <li>Drag photographs into the collection and press <b>Publish</b>.</li></ol>
 <p>Or without a collection: select photographs, File → Export, and choose <b>Watermark</b> under Export To. Your own file naming is kept, and you can have it leave a full-size copy in a folder of yours as it sends.</p>
-<p class="muted">It sends a JPEG at quality 100, or a TIFF if you choose one, at full size with all metadata and no output sharpening, in the colour space you choose (Display P3 or Adobe RGB keep a wider gamut; the house shows it as it is).</p>
+<p class="muted">It sends a JPEG at quality 100, or a TIFF if you choose one, at full size with all metadata and no output sharpening, in the color space you choose (Display P3 or Adobe RGB keep a wider gamut; the house shows it as it is).</p>
 <h2>Capture One</h2>
 <p>Make an Export Recipe (full size, JPEG at 100 or TIFF, your ICC profile, metadata included) into one folder, say <code>Watermark</code>, then send that folder with the command below. Capture One's titles, keywords, places and ratings ride in the file and come in with it.</p>
 <h2>A folder or a whole archive</h2>

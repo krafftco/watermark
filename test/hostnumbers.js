@@ -1,7 +1,7 @@
 // A site's numbers (Studios, 8 Dec: "how many times the mark was pressed on Studios and how many readers reached a
 // licence page, weekly… I have no way to read it").
 //   1. the card's links carry the site they were pressed on; a reader who goes through is counted for the work, as gone
-//      through or as having reached the licence page; a work not on view, or a site name that is not one, counts nothing;
+//      through or as having reached the license page; a work not on view, or a site name that is not one, counts nothing;
 //   2. the week is read by site and by story, and the digest says it.
 process.env.NODE_ENV = 'test';
 const assert = require('assert'); const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http'); const sharp = require('sharp');
@@ -23,7 +23,7 @@ const { createApp } = require('../src/app'); const HN = require('../src/hostnumb
   const R = HN.numbers(db, { days: 7 }); assert.strictEqual(R.hosts.length, 1, JSON.stringify(R.hosts.map(x => x.host)));
   const H = R.hosts[0]; assert.deepStrictEqual([H.host, H.embed, H.open, H.through, H.licence], [S, 6, 2, 3, 1], JSON.stringify(H));
   assert.deepStrictEqual(H.stories.map(s => [s.story, s.embed, s.open, s.through, s.licence]), [['the-seine', 5, 2, 2, 1]], 'by the story a picture came in with: ' + JSON.stringify(H.stories));
-  const L = HN.lines(db, { days: 7 }).join('\n'); assert(/ON OTHER SITES \(7 days/.test(L) && L.includes(`${S}: 6 seen · 2 marks pressed · 3 went through to the work · 1 reached a licence page`) && L.includes('the-seine: 5 seen · 2 marks pressed · 2 went through to the work · 1 reached a licence page'), L);
+  const L = HN.lines(db, { days: 7 }).join('\n'); assert(/ON OTHER SITES \(7 days/.test(L) && L.includes(`${S}: 6 seen · 2 marks pressed · 3 went through to the work · 1 reached a license page`) && L.includes('the-seine: 5 seen · 2 marks pressed · 2 went through to the work · 1 reached a license page'), L);
   const quiet = console.log; console.log = () => {}; let D = ''; try { D = app.locals.digest.compose(); } finally { console.log = quiet; } assert(D.includes('ON OTHER SITES') && D.includes('2 marks pressed'), 'the digest says it');
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'embed.js'), 'utf8'); assert(/on\(w\.license\)/.test(js) && /on\(w\.page\)/.test(js) && /'on=' \+ encodeURIComponent\(location\.hostname\)/.test(js), 'the card’s links carry the site');
   srv.close(); console.log('hostnumbers: hold');

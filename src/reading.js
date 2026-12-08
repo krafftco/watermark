@@ -66,7 +66,7 @@ const CANON = [
   ['Dead Souls', 'Gogol', 1081], ['Swann\'s Way', 'Proust', 7178], ['Père Goriot', 'Balzac', 1237, ['Father Goriot', 'Pere Goriot']], ['The Red and the Black', 'Stendhal', 44747], ['Germinal', 'Zola', 5711],
   ['Candide', 'Voltaire', 19942], ['The Hunchback of Notre Dame', 'Hugo', 2610, ['Notre-Dame de Paris', 'Notre Dame de Paris']], ['The Three Musketeers', 'Dumas', 1257], ['Cyrano de Bergerac', 'Rostand', 1254], ['The Decameron', 'Boccaccio', 23700],
   ['The Sorrows of Young Werther', 'Goethe', 2527], ['Faust', 'Goethe', 14591], ['The Last of the Mohicans', 'Cooper', 27681], ['Around the World in Eighty Days', 'Verne', 103], ['Twenty Thousand Leagues Under the Sea', 'Verne', 164],
-  ['A Journey to the Centre of the Earth', 'Verne', 18857], ['The War of the Worlds', 'Wells', 36], ['The Island of Doctor Moreau', 'Wells', 159], ['The Invisible Man', 'Wells', 5230], ['Flatland', 'Abbott', 97],
+  ['A Journey to the Center of the Earth', 'Verne', 18857], ['The War of the Worlds', 'Wells', 36], ['The Island of Doctor Moreau', 'Wells', 159], ['The Invisible Man', 'Wells', 5230], ['Flatland', 'Abbott', 97],
   ['The Works of Edgar Allan Poe', 'Poe', 2147], ['White Fang', 'London', 910], ['The Sea-Wolf', 'London', 1074], ['Kim', 'Kipling', 2226], ['The Man Who Would Be King', 'Kipling', null, ['The Man Who Would Be King, and Other Stories', 'The Phantom Rickshaw']],
   // Poetry
   ['Songs of Innocence and of Experience', 'Blake', 1934], ['The Rime of the Ancient Mariner', 'Coleridge', 151], ['Poems by Emily Dickinson', 'Dickinson', 12242], ['The Raven', 'Poe', 1065], ['Idylls of the King', 'Tennyson', 610],

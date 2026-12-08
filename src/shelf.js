@@ -1,6 +1,6 @@
 // The shelf (24 Oct, from an auction house's advertisement: a dark wall, three shelves, real books standing up with
 // their shadows, one line in gold in the middle, one act): the house's books shown as objects, not as cards. A book
-// with a cover photograph stands in it; one without is bound here in cloth (a colour from its title, the title and
+// with a cover photograph stands in it; one without is bound here in cloth (a color from its title, the title and
 // author in gold on the board), which is how the public domain looked on a shelf before the paperback.
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const CLOTH = ['#2f4a3a', '#5a1f22', '#23304d', '#6b4b2a', '#8a7a52', '#3b4a5a', '#4a3350', '#7a5a2a'];

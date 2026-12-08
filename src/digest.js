@@ -67,7 +67,7 @@ function mountDigest(app, { db, C, mail, ledger }) {
     lines.push('NEEDS THE HOUSE');
     const W = H.waiting || {};
     const needs = [];
-    if (W.requests) needs.push(`${W.requests} licence request${W.requests === 1 ? '' : 's'} waiting`);
+    if (W.requests) needs.push(`${W.requests} license request${W.requests === 1 ? '' : 's'} waiting`);
     if (W.unpaid) needs.push(`${W.unpaid} licence${W.unpaid === 1 ? '' : 's'} awaiting payment (three days)`);
     const asks = t(() => db.prepare("SELECT COUNT(*) n FROM house_asks WHERE answered_at IS NULL").get().n); if (asks) needs.push(`${asks} asking to hang`);
     const apps = t(() => db.prepare("SELECT COUNT(*) n FROM applications WHERE status='new'").get().n); if (apps) needs.push(`${apps} application${apps === 1 ? '' : 's'}`);

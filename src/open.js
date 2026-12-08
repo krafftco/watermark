@@ -1,6 +1,6 @@
 // Alexandria. Some of what hangs here is free and clear: in the public domain, or given by its maker under a
-// Creative Commons licence. It is held like everything else (fingerprinted, on the register, conserved), shown
-// like everything else, and taken by anyone for nothing, with the credit the licence asks for. A museum's
+// Creative Commons license. It is held like everything else (fingerprinted, on the register, conserved), shown
+// like everything else, and taken by anyone for nothing, with the credit the license asks for. A museum's
 // open-access collection belongs on this shelf; its licensed work beside it, at the source.
 const fs = require('fs');
 const path = require('path');
@@ -38,7 +38,7 @@ function mountOpen(app, { db, V, mk, originalPath, images, cache, ledger, isStud
     let file; try { file = await originalPath(w); } catch (e) { console.error('[open take]', w.slug, e.message); try { await new Promise(r => setTimeout(r, 1200)); file = await originalPath(w); } catch (e2) { console.error('[open take] again', w.slug, e2.message); return res.fault(e2, 503); } } // once more before giving up: the vault hiccups
     ledger.append(db, 'open.taken', w.slug, { licence: w.open });
     const name = `${w.slug}-${OPEN[w.open].short.toLowerCase().replace(/\s+/g, '-')}${path.extname(w.original_file) || '.jpg'}`;
-    // Free and clear still carries the mark: the maker, the licence and the way back, and a mark unique to the taking.
+    // Free and clear still carries the mark: the maker, the license and the way back, and a mark unique to the taking.
     if (app.locals.mark && /\.(jpe?g|png|tiff?)$/i.test(file)) {
       try {
         const dlId = Number(db.prepare("INSERT INTO downloads (license_id, seat_id, size) VALUES (0, NULL, 'open')").run().lastInsertRowid);
@@ -67,8 +67,8 @@ function mountOpen(app, { db, V, mk, originalPath, images, cache, ledger, isStud
 function openShelf({ groups, n, OPEN }) {
   const plate = w => `<a class="pl" href="/w/${esc(w.slug)}" style="--r:${(w.width && w.height ? w.width / w.height : 1.5).toFixed(3)}"><img src="/img/${esc(w.slug)}/thumb" alt="${esc(tidy(w.title))}" loading="lazy" draggable="false"><span class="pc"><b>${esc(tidy(w.title))}</b><i>${esc(OPEN[w.open].short)}</i></span></a>`;
   return layout({ title: 'Free and clear · Watermark', desc: 'Photographs in the public domain or given under Creative Commons: beautiful, held and conserved here, yours to use.', path: '/open', body: `<section class="cx-intro op-intro"><p class="k">Free and clear</p><h1>Alexandria.</h1>
-<p class="lede">Some of what hangs here belongs to everyone: photographs in the public domain, and work their makers have given under a Creative Commons licence. Held like everything else, fingerprinted, on the register, conserved; and yours to take at full resolution for nothing, with the credit the licence asks for. ${n ? `${n} photograph${n === 1 ? '' : 's'} so far.` : 'The first are on their way.'}</p>
-<p class="note">Licences on this shelf: ${Object.values(OPEN).map(o => `<a href="${o.url}" rel="noopener">${esc(o.name)}</a>`).join(' · ')}. A museum or a library with an open-access collection: <a href="/join">write to the house</a>.</p></section>
+<p class="lede">Some of what hangs here belongs to everyone: photographs in the public domain, and work their makers have given under a Creative Commons license. Held like everything else, fingerprinted, on the register, conserved; and yours to take at full resolution for nothing, with the credit the license asks for. ${n ? `${n} photograph${n === 1 ? '' : 's'} so far.` : 'The first are on their way.'}</p>
+<p class="note">Licenses on this shelf: ${Object.values(OPEN).map(o => `<a href="${o.url}" rel="noopener">${esc(o.name)}</a>`).join(' · ')}. A museum or a library with an open-access collection: <a href="/join">write to the house</a>.</p></section>
 ${groups.map(g => `<section class="gal"><header class="gh"><h2><a href="/m/${esc(g.slug)}">${esc(g.name)}</a>${g.kind === 'institution' ? ' <small class="op-inst">Institution</small>' : ''}</h2><span>${g.works.length}</span></header><div class="plates">${g.works.map(plate).join('')}</div></section>`).join('')}` });
 }
 

@@ -1,4 +1,4 @@
-// The money, checked against Stripe (5 Dec): each priced licence is read as real, a test charge, absent from live
+// The money, checked against Stripe (5 Dec): each priced license is read as real, a test charge, absent from live
 // Stripe, unpaid, or without a payment at all. The page reads; it changes nothing.
 process.env.NODE_ENV = 'test';
 const assert = require('assert'); const fs = require('fs'); const path = require('path'); const os = require('os'); const sharp = require('sharp');
@@ -18,7 +18,7 @@ const { createApp } = require('../src/app');
   const before = JSON.stringify(db.prepare('SELECT id, status, price_cents, stripe_session FROM licenses ORDER BY id').all());
 
   const got = await app.locals.moneyCheck.check(); const s = got.sums;
-  assert.strictEqual(got.rows.length, 8, 'only licences with a price that stand');
+  assert.strictEqual(got.rows.length, 8, 'only licenses with a price that stand');
   assert.deepStrictEqual([s.real.n, s.real.cents], [2, 16000], 'real'); assert.deepStrictEqual([s.test.n, s.test.cents], [2, 257000], 'test charges'); assert.deepStrictEqual([s.byhand.n, s.byhand.cents], [1, 3000], 'no payment on record');
   assert.deepStrictEqual([s.absent.n, s.absent.cents], [1, 4000], 'not in live Stripe'); assert.deepStrictEqual([s.unpaid.n, s.unpaid.cents], [1, 5000], 'unpaid'); assert.deepStrictEqual([s.unknown.n, s.unknown.cents], [1, 800], 'Stripe could not be asked');
   assert(!asked.includes('cs_test_abc'), 'a test number is known by its own words; Stripe is not asked');
@@ -27,7 +27,7 @@ const { createApp } = require('../src/app');
   let r = await go('/studio/payouts/check'); assert([302, 303].includes(r.status), 'the Studio alone');
   await go('/studio/login', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'password=pw' });
   r = await go('/studio/payouts/check'); const html = await r.text(); assert.strictEqual(r.status, 200); assert(/private/.test(r.headers.get('cache-control')));
-  assert(html.includes('$160 across 2 licences is real') && html.includes('$2,698 is counted in the statements and is not'), 'the sentence: ' + (html.match(/<p class="lede">[^<]*/) || [''])[0]);
+  assert(html.includes('$160 across 2 licenses is real') && html.includes('$2,698 is counted in the statements and is not'), 'the sentence: ' + (html.match(/<p class="lede">[^<]*/) || [''])[0]);
   assert(html.indexOf('A test charge</td></tr>') > 0 && html.indexOf('$2,500</td><td>A test charge') > 0 && html.indexOf('$2,500</td><td>A test charge') < html.indexOf('Real: paid in Stripe, live</td></tr>', html.indexOf('<th>Day</th>')), 'what is not real is listed first');
   assert(!/cs_live|cs_test|pi_/.test(html), 'no payment number is printed');
   r = await go('/studio/payouts'); assert((await r.text()).includes('/studio/payouts/check'), 'Pay the makers leads to the check');

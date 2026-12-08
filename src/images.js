@@ -92,12 +92,12 @@ const setMarker = m => { marker = m; };
 // (21 Oct, Will: "as good as Lightroom or Leica") Up from 88/90 and 90/92: on a grainy frame JPEG 90 sat at 41 dB
 // against the resized master, 94 at 42.6, with the bytes up by two fifths; WebP 94 matches at two thirds the size.
 const Q = { jpg: { thumb: 80, screen: 92, large: 94, wall: 94 }, webp: { thumb: 76, screen: 92, large: 94, wall: 94 } };
-const fileOf = (cacheDir, slug, size, fmt) => path.join(cacheDir, `${slug}-${size}${marker && size !== 'thumb' ? 'm' : ''}q5.${fmt}`); // q3: the qualities of 21 Oct; q4: the maker's colour kept; q5: the maker's copyright on every copy (29 Oct)
-// The maker's colour, kept (Will, 29 Oct: "the best export that's color accurate and that does not change their vision at
+const fileOf = (cacheDir, slug, size, fmt) => path.join(cacheDir, `${slug}-${size}${marker && size !== 'thumb' ? 'm' : ''}q5.${fmt}`); // q3: the qualities of 21 Oct; q4: the maker's color kept; q5: the maker's copyright on every copy (29 Oct)
+// The maker's color, kept (Will, 29 Oct: "the best export that's color accurate and that does not change their vision at
 // all; if they put it in one way, that's them telling us that's the way they want it"). A master in sRGB (or untagged,
 // which the web reads as sRGB) is shown in sRGB. A master in anything wider (Display P3 from a phone, Adobe RGB or
 // ProPhoto from Lightroom) is shown in Display P3 with its profile attached, so a wide-gamut screen (every recent iPhone,
-// iPad and Mac) shows the colours the maker made and an sRGB screen is colour-managed by the browser; before, every
+// iPad and Mac) shows the colors the maker made and an sRGB screen is colour-managed by the browser; before, every
 // copy was squeezed into sRGB and the reds and greens past its edge were clipped. Nothing else of the original's
 // metadata rides on a copy for the walls (its GPS, its serial numbers): only the house's copyright line.
 const gamutCache = new Map();

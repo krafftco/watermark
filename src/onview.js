@@ -9,8 +9,8 @@
 //   names, one line a work, and per work what the house still offers while the place represents it (default off).
 //   Set on the work's own desk (/account|studio/works/:slug/onview), for the one work or every work of the same
 //   maker in a hang at once. Drawn as a line on the work page, the maker's page and Wander's "about the work".
-//   Represented: the way to buy is the place's ("Enquire with …", to its own address or link) and the house's offer
-//   gate (`blocks`, read by listed()/offered() in app.js) closes Collect and the full original, and a licence or
+//   Represented: the way to buy is the place's ("Inquire with …", to its own address or link) and the house's offer
+//   gate (`blocks`, read by listed()/offered() in app.js) closes Collect and the full original, and a license or
 //   prints unless the maker keeps them; no door then sells them. No money moves differently.
 //   After the last date the line reads "Shown at …, <year>" or is gone (the maker's choice); gone also ends the
 //   represented way to buy. Nothing is fetched from the place's site. Every word below (W) is a draft for Will.
@@ -18,7 +18,7 @@ const W = {
   onView: 'On view at', from: 'from', until: 'until', shownAt: 'Shown at',
   byMaker: 'Stated by the maker.', byStudio: 'Stated by Watermark.',
   represents: v => `${v} represents this work. The price and the terms are theirs.`,
-  enquire: v => `Enquire with ${v}`,
+  enquire: v => `Inquire with ${v}`,
   fromHouse: 'Also from the house', fromHouseLine: 'What the maker still offers here',
   wrong: 'Is this line wrong?', wrongLink: 'Ask for it to be corrected',
   makerHead: 'Where the work can be seen',
@@ -27,15 +27,15 @@ const W = {
   deskNote: 'If the object is on view somewhere, a gallery, a fair, a museum, say where. The page says it as a fact you state, with your name on it; never as a partnership.',
   deskNoteStudio: 'Stated by the Studio, the page says "Stated by Watermark".',
   reuse: 'A place you have named before', anew: 'A new place',
-  venue: 'The place', street: 'Street', city: 'City', country: 'Country', url: 'Its web address', enq: 'How to enquire: an email or a link',
+  venue: 'The place', street: 'Street', city: 'City', country: 'Country', url: 'Its web address', enq: 'How to inquire: an email or a link',
   opens: 'From', untilL: 'Until',
-  repL: 'This place represents the work for sale', repNote: 'Then the way to buy is theirs: the page says "Enquire with" them, and the house does not offer Collect or the original beside it.',
+  repL: 'This place represents the work for sale', repNote: 'Then the way to buy is theirs: the page says "Inquire with" them, and the house does not offer Collect or the original beside it.',
   keepL: 'While it is represented, the house still offers', keepLic: 'a licence', keepPr: 'prints',
   afterL: 'After the last date', afterH: 'Say it was shown there', afterG: 'Take the line away',
   allL: 'Also every work of mine in', allNone: 'This work only',
   save: 'Save', unlink: 'Take the line off this work', remove: 'Remove this place from every work',
   now: 'Now:', none: 'No place is named for this work.', goneNow: 'Past its last date: no longer shown.',
-  err: { venue: 'The place, its city and its country, please.', dates: 'The last date is before the first.', how: 'A represented work needs a way to enquire: an email or a link.', url: 'A web address begins with https://.' },
+  err: { venue: 'The place, its city and its country, please.', dates: 'The last date is before the first.', how: 'A represented work needs a way to inquire: an email or a link.', url: 'A web address begins with https://.' },
   ok: { saved: n => `Saved for ${n === 1 ? 'this work' : `${n} works`}.`, unlinked: 'The line is off this work.', removed: 'The place is removed from every work.' },
 };
 
@@ -65,7 +65,7 @@ function mountOnView(app, { db, V, ledger, studioOnly, makerOf }) {
   const ofId = id => { if (!tick) { tick = new Map(); setImmediate(() => { tick = null; }); } if (!tick.has(id)) tick.set(id, shape(db.prepare(ONE).get(id) || null)); return tick.get(id); };
   const of = w => (w && w.id && !(w.onview !== undefined && Number(w.onview) === 0) ? ofId(w.id) : null);
   const represented = w => { if (w && w.onview !== undefined && Number(w.onview) !== 2) return null; const s = of(w); return s && Number(s.represents) === 1 ? s : null; };
-  // The offer gate: Collect and the full original are the place's while it represents the work; a licence and prints
+  // The offer gate: Collect and the full original are the place's while it represents the work; a license and prints
   // only if the maker keeps them.
   const blocks = (w, key) => { const s = represented(w); if (!s) return false; if (key === 'social' || key === 'reference') return true; if (key === 'print') return Number(s.prints) !== 1; return Number(s.licence) !== 1; };
 

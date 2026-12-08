@@ -8,8 +8,9 @@
 //   own:     the makers (and estates) who keep their own work here;
 //   past:    artists whose work is in the public domain (by the same rule the artist's page states it: art.js);
 //   named:   artists named on a work who are neither: a living painter whose work someone photographed, say.
-// Where an original is kept is read from a caption, work by work; it is not counted here, because a figure the house
-// cannot stand behind is not said. Counted at most once in five minutes: grouped questions, never the collection walked.
+// Where an original is kept (8 Dec, later): a work the house has from the public catalogue's own photograph carries the
+// collection that keeps the original (facets.js, `keeper_qid`), so that much is countable: `kept` is those works and
+// the collections among them. A work whose keeper is only in its caption is not counted; the figure is a floor. Counted at most once in five minutes: grouped questions, never the collection walked.
 let KEPT = { at: 0, v: null };
 function census(db, { rights, fresh = false } = {}) {
   if (!fresh && KEPT.v && Date.now() - KEPT.at < 300e3) return KEPT.v;
@@ -20,7 +21,8 @@ function census(db, { rights, fresh = false } = {}) {
   const y = new Date().getUTCFullYear();
   const pd = a => (rights ? rights(a).state === 'pd' : (a.died && y - a.died > 70) || (!a.died && a.born && y - a.born > 170));
   const past = rows.filter(pd).length, named = rows.length - past;
-  KEPT = { at: Date.now(), v: { works, artists: own + rows.length, own, past, named } };
+  const kept = { works: one("SELECT COUNT(*) n FROM works WHERE status='held' AND keeper_qid IS NOT NULL"), collections: one("SELECT COUNT(DISTINCT keeper_qid) n FROM works WHERE status='held' AND keeper_qid IS NOT NULL") };
+  KEPT = { at: Date.now(), v: { works, artists: own + rows.length, own, past, named, kept } };
   return KEPT.v;
 }
 const N = n => Number(n || 0).toLocaleString('en-US');
@@ -31,7 +33,9 @@ function line(c) {
   if (c.own) parts.push(`${N(c.own)} ${c.own === 1 ? 'keeps' : 'keep'} their own work here`);
   if (c.past) parts.push(`${N(c.past)} ${c.past === 1 ? 'is an artist' : 'are artists'} of the past, whose work is in the public domain`);
   if (c.named) parts.push(`${N(c.named)} ${c.named === 1 ? 'is' : 'are'} named on photographs of their work`);
-  return `${N(c.works)} work${c.works === 1 ? '' : 's'} by ${N(c.artists)} artist${c.artists === 1 ? '' : 's'}${parts.length > 1 ? `: ${parts.join('; ')}.` : '.'}`;
+  // No collection is said to have any part in the house: the sentence says where the originals are, and by whose account.
+  const k = c.kept && c.kept.works && c.kept.collections ? ` The original${c.kept.works === 1 ? '' : 's'} of ${N(c.kept.works)} ${c.kept.works === 1 ? 'is' : 'are'} kept in ${N(c.kept.collections)} collection${c.kept.collections === 1 ? '' : 's'}, by the public record.` : '';
+  return `${N(c.works)} work${c.works === 1 ? '' : 's'} by ${N(c.artists)} artist${c.artists === 1 ? '' : 's'}${parts.length > 1 ? `: ${parts.join('; ')}.` : '.'}${k}`;
 }
 const short = c => (c && c.artists > 1 ? `${N(c.artists)} artists` : '');
 module.exports = { census, line, short, forget: () => { KEPT = { at: 0, v: null }; } };

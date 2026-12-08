@@ -12,17 +12,20 @@ const { createApp } = require('../src/app');
   const bar = t => (t.match(/<nav class="tb[^"]*"[^>]*>.*?<\/nav>/s) || [''])[0];
 
   // A stranger's bar is the four it was.
-  let b = bar(await (await fetch(base + '/library')).text()); assert(/class="tb tb-4"/.test(b) && !/Albums/.test(b) && !/account\/deliveries/.test(b), 'a stranger: four, no Albums');
+  // (8 Dec) A stranger's bar: Wander, Discover, You; Find is in Discover and the top bar. Albums is there but hidden,
+  // leading to Your albums, and shown only on a device the house has marked as having one.
+  let b = bar(await (await fetch(base + '/library')).text()); assert(/class="tb tb-n"/.test(b) && !/<span>Find<\/span>/.test(b) && !/account\/deliveries/.test(b), 'a stranger: no Find, no maker\u2019s room');
+  assert(/<a href="\/yours\/albums" data-tb-albums hidden[^>]*>/.test(b) && /wm_al=1/.test(b), 'Albums waits, hidden, for a device that has one');
 
   // A maker's bar carries Albums, before You.
   await go('/studio/login', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'password=pw' }); await go('/account?maker=mira-kell');
-  b = bar(await (await go('/library')).text()); assert(/<nav class="tb"/.test(b), 'five across'); assert((b.match(/<span>/g) || []).length === 5, 'five tabs');
-  assert(b.indexOf('<span>Find</span>') < b.indexOf('href="/account/deliveries"') && b.indexOf('<span>Albums</span>') < b.indexOf('<span>You</span>'), 'Albums sits between Find and You');
+  b = bar(await (await go('/library')).text()); assert(/<nav class="tb tb-n"/.test(b)); assert((b.match(/<span>/g) || []).length === 4, 'four tabs: Wander, Discover, Albums, You');
+  assert(b.indexOf('<span>Discover</span>') < b.indexOf('href="/account/deliveries"') && b.indexOf('<span>Albums</span>') < b.indexOf('<span>You</span>') && !/data-tb-albums hidden/.test(b), 'a maker\u2019s Albums, shown, between Discover and You');
   // A stranger asking next is still a stranger (the bar is asked per request, never remembered).
-  b = bar(await (await fetch(base + '/library')).text()); assert(/class="tb tb-4"/.test(b) && !/Albums/.test(b), 'and a stranger after a maker');
+  b = bar(await (await fetch(base + '/library')).text()); assert(/class="tb tb-n"/.test(b) && !/account\/deliveries/.test(b) && /data-tb-albums hidden/.test(b), 'and a stranger after a maker');
 
   // A copy prepared for strangers is a stranger's, even when a maker's request makes it.
-  const V = require('../src/views'); assert(!/Albums/.test(V.REQ.run({ path: '/library', req: { preparing: true, cookies: jar } }, () => V.layout({ title: 't', body: '<p>x</p>', path: '/library' }))), 'a prepared copy never carries the maker’s tab');
+  const V = require('../src/views'); assert(!/account\/deliveries/.test(V.REQ.run({ path: '/library', req: { preparing: true, cookies: jar } }, () => V.layout({ title: 't', body: '<p>x</p>', path: '/library' }))), 'a prepared copy never carries the maker’s tab');
   // The desk's row: Albums after Add work.
   const desk = await (await go('/account')).text(); const row = (desk.match(/<nav class="dh-rooms"[^>]*>.*?<\/nav>/s) || [''])[0];
   assert(row.indexOf('>Add work</a>') > 0 && row.indexOf('>Add work</a>') < row.indexOf('<a href="/account/deliveries"') && row.indexOf('>Albums</a>') < row.indexOf('>Requests</a>'), 'the row: Add work, Albums, Requests');

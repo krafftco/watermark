@@ -218,8 +218,8 @@ function mountAnalytics(app, { db, V, C, studioOnly, isStudio = () => false, led
   // Monday's "uploaded"). 1: makers who joined (kind maker, not a peephole reader) → those with any upload. 2: makers whose
   // first upload was in the span → those with a work held and not kept back. 3: visitors who opened a work's page (each
   // day's distinct visitors, added over days) beside the collects paid in the span: two counts, not one person followed.
-  // 4: checkouts started (a priced licence that reached awaiting_payment, created in the span) → those paid (active or
-  // expired). A licence asked of a maker first is counted from the day it was asked, not the day its checkout opened.
+  // 4: checkouts started (a priced license that reached awaiting_payment, created in the span) → those paid (active or
+  // expired). A license asked of a maker first is counted from the day it was asked, not the day its checkout opened.
   const FUN = {
     joined: "SELECT COUNT(*) a, COUNT(CASE WHEN EXISTS (SELECT 1 FROM works w WHERE w.maker_id=m.id) THEN 1 END) b FROM makers m WHERE m.kind='maker' AND COALESCE(m.door,'')<>'play' AND COALESCE(m.joined_at, m.created_at)>=? AND COALESCE(m.joined_at, m.created_at)<?",
     first: "SELECT COUNT(*) a, COUNT(CASE WHEN EXISTS (SELECT 1 FROM works h WHERE h.maker_id=f.maker_id AND h.status='held' AND h.keep_back=0) THEN 1 END) b FROM (SELECT maker_id, MIN(id) id FROM works GROUP BY maker_id) f JOIN works w ON w.id=f.id JOIN makers m ON m.id=f.maker_id WHERE m.kind='maker' AND w.created_at>=? AND w.created_at<?",

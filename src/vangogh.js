@@ -2,7 +2,7 @@
 // Vincent (31 Oct, Will: "the perfect figure of the struggling artist whose work could never be shown to the world;
 // Watermark and solve what Van Gogh went through"). A room of what is free for everyone: his paintings, in
 // public-domain photographs (Wikimedia Commons; a faithful photograph of a public-domain painting carries no new
-// right), and his letters to Theo (Project Gutenberg, the 1912 translation). Every painting open (no sale, no licence),
+// right), and his letters to Theo (Project Gutenberg, the 1912 translation). Every painting open (no sale, no license),
 // credited, and pointing to where the original hangs. Nothing here claims or implies any tie to the Van Gogh Museum
 // or the Vincent van Gogh Foundation; the room says so in plain words.
 // The paintings come in under the house's own shelf for open work, the maker 'the-public-domain' (kind institution),

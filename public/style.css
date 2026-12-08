@@ -5296,6 +5296,12 @@ body:has(.yu) .rm-bar{display:none}
 .wh-5.wh-q{grid-template-columns:repeat(3,1fr);gap:40px}
 @media (max-width:760px){.wh-5.wh-q{grid-template-columns:1fr;gap:26px}}
 @media (max-width:760px) and (pointer:coarse){.tb.tb-4{grid-template-columns:repeat(4,1fr)}}
+/* (8 Dec) The quiet bar is as wide as what is on it: three, or four with Albums. */
+@media (max-width:760px) and (pointer:coarse){.tb.tb-n{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}.tb>[hidden]{display:none}}
+/* Find left the bar (8 Dec): on a phone the top bar's glass is shown again, a finger wide. */
+@media (max-width:760px) and (pointer:coarse){body:has(.tb.tb-n) header.top .nv-find{display:inline-flex;min-width:44px;min-height:44px;justify-content:center;margin-left:auto}}
+/* …and in Wander, its own glass at the top: with Find off the bar a phone had no Find there at all (caught by test/museumwander.js). */
+@media (max-width:760px) and (pointer:coarse){body:has(.tb.tb-n) main.st .st-top [data-find-open]{display:inline-flex;min-width:44px;min-height:44px;align-items:center;justify-content:center}}
 .evr{max-width:1100px;margin:0 auto;padding:72px clamp(16px,4vw,56px) 96px}
 .evr h1{font:400 clamp(36px,4.4vw,60px)/1.04 var(--serif,Georgia,serif);margin:6px 0 14px;text-transform:none}
 .evr-l{max-width:58ch;color:var(--mut);font:400 16px/1.6 var(--sans);margin:0 0 28px}
@@ -6341,6 +6347,7 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 .fct-c{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--ln);border-radius:999px;color:var(--ink);text-decoration:none;font:14px var(--sans);white-space:nowrap}
 .fct-c i{font-style:normal;color:var(--mu);font-size:12px;font-variant-numeric:tabular-nums}.fct-c:hover{border-color:var(--ink)}
 .fct-c.is-on{background:var(--ink);border-color:var(--ink);color:#fff}.fct-c.is-on i{color:rgba(255,255,255,.7)}
+.fct-c.fct-all{border-style:dashed;color:var(--mu)}.fct-c.fct-all:hover{color:var(--ink)}
 .fct-x{margin:4px 0 10px;font-size:14px}.fct-x a{color:var(--mu)}
 .fct-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:28px 20px;align-items:end}
 .fct-t{display:block;color:var(--ink);text-decoration:none}.fct-t img{display:block;width:100%;height:auto;max-height:340px;object-fit:contain;object-position:left bottom;background:var(--soft)}
@@ -6349,3 +6356,10 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 @media (max-width:640px){.fct-r{grid-template-columns:1fr}.fct-r .k{margin:0}.fct-cs{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}.fct-g{grid-template-columns:repeat(2,1fr);gap:22px 12px}}
 .fct-x a,.fct-h .k a{display:inline-block;padding:12px 0}.fct-x{margin:0 0 2px}
 .ax-all{margin:10px 0 6px;font-size:14px}.ax-all a{display:inline-block;padding:12px 0;color:var(--mu)}
+/* Seen (8 Dec): a person's own record of the originals they have stood in front of (sawit.js). The grid is the folder's. */
+.saw-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:12px 0 0}.saw-f button{min-height:44px;padding:0 18px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:500 14px var(--sans);cursor:pointer}.saw-f button:hover{background:var(--ink);border-color:var(--ink);color:#fff}.saw-f a{font-size:13px;color:inherit;opacity:.7;text-underline-offset:3px}
+.saw-v{margin:28px 0 0;padding:20px 0 0;border-top:1px solid var(--ln)}.saw-vh{margin:0 0 14px}.saw-vh h2{font-family:var(--read);font-weight:400;font-size:clamp(20px,3vw,26px);text-transform:none;letter-spacing:0;margin:0 0 2px;color:var(--ink)}.saw-vh h2 a{color:inherit;text-decoration:none}.saw-vh h2 a:hover{text-decoration:underline;text-underline-offset:4px}.saw-vh p{margin:0;color:var(--mu);font-size:14px}
+.saw-d{margin:4px 0 0}.saw-d summary{display:inline-flex;align-items:center;min-height:44px;color:var(--mu);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}.saw-d summary::-webkit-details-marker{display:none}
+.saw-df{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:4px 0 8px}.saw-df label{display:grid;gap:4px;font-size:13px;color:var(--mu)}.saw-df input{min-height:44px;padding:0 10px;border:1px solid var(--ln);border-radius:4px;font:16px var(--sans);background:#fff;color:var(--ink)}.saw-df button{min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:#fff;font:500 14px var(--sans);cursor:pointer}
+.saw .fld-grid li{scroll-margin-top:150px}
+.saw-n{margin:32px 0 0;color:var(--mu);font-size:12px;max-width:60ch}

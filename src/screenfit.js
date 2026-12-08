@@ -2,7 +2,7 @@
 // Wander; why is it so hard"). It is hard because the installed app, on some phones, is told a window shorter than the
 // screen it is drawn on, by an amount no session could measure without the phone: two repairs were guessed (1.97.2,
 // 1.98.1) and withdrawn (1.100.1), the second having pushed the bar out of reach. On 4 Dec his screenshot showed the
-// band below the bar in the page's own colour, the same height as the band above the picture; reports from others on
+// band below the bar in the page's own color, the same height as the band above the picture; reports from others on
 // the same system say the window's height falls short by exactly the status bar's. That is a likelihood, not a
 // measurement, so nothing is assumed here.
 //

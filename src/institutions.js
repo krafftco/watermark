@@ -1,7 +1,7 @@
 // Institutions (Will, 21 Oct: "every museum in the world interested in having their own profile: their own pages,
 // their own collections, their own curators; it works for their entire team; it plugs into their archives; an online
 // business and a way to show their collections"; "the Met and the Frick; Bloomberg Connects doesn't do that good a job;
-// the museum's favourite partner; more powerful because everybody uses it"). What a museum is on Watermark: a maker of
+// the museum's favorite partner; more powerful because everybody uses it"). What a museum is on Watermark: a maker of
 // kind 'institution' with a team. The team: `institution_staff` (name, email, role: director | curator | rights |
 // registrar | shop | editor), each invited by letter from /account/staff, each signing in as themselves (`admit`) and
 // then acting for the institution: `makerOf` (accounts.js) answers the institution for a signed-in person whose email

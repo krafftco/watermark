@@ -23,7 +23,7 @@ function mountGuestPlace(app, { db, C, V, buyerOf, makerOf }) {
   const keep = (buyerId, kind, tok) => { const id = idOf(kind, tok); if (!id) return; try { if (!db.prepare('SELECT 1 FROM album_opens WHERE buyer_id = ? AND delivery_id = ?').get(buyerId, id)) db.prepare('INSERT INTO album_opens (buyer_id, delivery_id, via) VALUES (?,?,?)').run(buyerId, id, kind === 's' ? 's' : 'd'); else if (kind === 'd') db.prepare("UPDATE album_opens SET via = 'd' WHERE buyer_id = ? AND delivery_id = ? AND via <> 'd'").run(buyerId, id); } catch (e) { console.error('[guest place] keep', e.message); } };
   const provenBuyer = req => { const pe = app.locals.provenEmail ? app.locals.provenEmail(req) : null; const b = pe ? buyerOf(req) : null; return b && b.email && String(b.email).toLowerCase() === pe ? b : null; };
   // (6 Dec, Will: "they're downloading stuff and it collects in their app") A photograph downloaded by a person whose
-  // address is proven is listed for them (album_saves): no licence, no file kept twice, only that they took it and from
+  // address is proven is listed for them (album_saves): no license, no file kept twice, only that they took it and from
   // which album.
   db.exec(`CREATE TABLE IF NOT EXISTS album_saves (id INTEGER PRIMARY KEY, buyer_id INTEGER NOT NULL, delivery_id INTEGER NOT NULL, work_id INTEGER NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE (buyer_id, work_id))`);
   function saved(req, d, w) { try { const pb = provenBuyer(req); if (!pb || !d || !w) return; if (!db.prepare('SELECT 1 FROM album_saves WHERE buyer_id = ? AND work_id = ?').get(pb.id, w.id)) db.prepare('INSERT INTO album_saves (buyer_id, delivery_id, work_id) VALUES (?,?,?)').run(pb.id, d.id, w.id); } catch (e) { console.error('[guest place] saved', e.message); } }
@@ -33,10 +33,14 @@ function mountGuestPlace(app, { db, C, V, buyerOf, makerOf }) {
   function remember(req, res, kind, tok) {
     if (!tok || !/^[\w-]{8,60}$/.test(tok)) return;
     const pb = provenBuyer(req); if (pb) keep(pb.id, kind, tok);
+    if (!(req.cookies && req.cookies.wm_al === '1')) mark(res); // an album opened before today's bar: the device is marked the next time it is opened
     const cur = listOf(req); if (cur.length && cur[0][0] === kind && cur[0][1] === tok) return;
     const next = [[kind, tok]].concat(cur.filter(([k, t]) => !(k === kind && t === tok))).slice(0, MOST).map(([k, t]) => k + t).join('.');
-    res.cookie(CK, next, { maxAge: 400 * 864e5, httpOnly: true, sameSite: 'lax', secure: /^https:/.test(C.base || '') }); if (req.cookies) req.cookies[CK] = next;
+    res.cookie(CK, next, { maxAge: 400 * 864e5, httpOnly: true, sameSite: 'lax', secure: /^https:/.test(C.base || '') }); if (req.cookies) req.cookies[CK] = next; mark(res);
   }
+  // (8 Dec) This device has an album: the bar shows Albums. The mark says only that; which albums is in the cookie no
+  // page can read (wm_dv) or on the person's account.
+  function mark(res) { try { res.cookie('wm_al', '1', { maxAge: 400 * 864e5, httpOnly: false, sameSite: 'lax', secure: /^https:/.test(C.base || '') }); } catch (e) { /* headers gone */ } }
   function read(req) {
     const dl = D(); const seen = new Map(); const b = buyerOf(req); const pe = app.locals.provenEmail ? app.locals.provenEmail(req) : null;
     const put = (d, href, how) => { if (!d || !dl.live(d) || seen.has(d.id)) return; seen.set(d.id, { d, href, how }); };
@@ -67,6 +71,7 @@ function mountGuestPlace(app, { db, C, V, buyerOf, makerOf }) {
     const card = a => `<a class="gpl-a" href="${esc(a.href)}">${a.cover ? `<img src="${esc(a.cover)}" alt="" loading="lazy">` : '<span class="gpl-no"></span>'}<b>${esc(a.title)}</b><span>${a.maker ? `${esc(a.maker)} · ` : ''}${Number(a.n)} ${Number(a.n) === 1 ? 'photograph' : 'photographs'}</span><small>${a.until ? `Open until ${esc(dayName(a.until))}` : 'Kept open'}</small></a>`;
     const room = a => `<a class="gpl-a" href="${esc(a.href)}">${a.cover ? `<img src="${esc(a.cover)}" alt="" loading="lazy">` : '<span class="gpl-no"></span>'}<b>${esc(a.title)}</b><span>${a.maker ? `${esc(a.maker)} · ` : ''}${Number(a.people)} inside</span><small>${Number(a.said) ? `${Number(a.said)} said on the bench` : 'A private gallery'}</small></a>`;
     const thumb = (slug, title, href) => `<a href="${esc(href)}"><img src="/img/${esc(slug)}/thumb" alt="${esc(tidy(title))}" loading="lazy"></a>`;
+    if (g.albums.length || g.rooms.length) mark(res); // signed in on a new device with albums on the account
     res.set('Cache-Control', 'private, no-store');
     res.send(V.layout({ title: 'Your albums · Watermark', path: '/yours/albums', desc: 'The albums you have been sent, and what you kept.', body: `<section class="gpl"><p class="k">Yours</p><h1>Your albums.</h1>
 <p class="gpl-l">${none ? 'When someone sends you an album on Watermark, it is kept here: the album, the photographs you keep from it, and the ones you heart.' : 'Every album you have been sent, the private galleries you are inside, and what you kept.'}</p>

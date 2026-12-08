@@ -503,7 +503,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
       r = await req(port, 'GET', `/go/${cref}`); assert.ok(r.status === 302 && new RegExp(`/${w.slug}\\?from=natora$`).test(r.headers.location), 'the click lands on the work');
       assert.equal(db.prepare('SELECT opens FROM client_licenses WHERE ref=?').get(cref).opens, 1, 'counted');
       const pg = (await req(port, 'GET', `/w/${w.slug}?from=natora`, { headers: { referer: 'https://natora.com/about' } })).body.toString();
-      assert.ok(pg.includes('class="sen"') && pg.includes('Seen on natora.com') && pg.includes('href="https://natora.com/about"') && pg.includes('Back to natora.com'), 'arriving from the site: where, the licence, the way back');
+      assert.ok(pg.includes('class="sen"') && pg.includes('Seen on natora.com') && pg.includes('href="https://natora.com/about"') && pg.includes('Back to natora.com'), 'arriving from the site: where, the license, the way back');
       assert.ok(!(await req(port, 'GET', `/w/${w.slug}?from=nobody`)).body.toString().includes('class="sen"'), 'no band for a stranger name');
       assert.ok((await req(port, 'GET', '/site.js')).body.toString().includes('wm-a'), 'the script makes the picture the link'); }
     // The year's bill (2 Nov): one amount for every photograph; the first company to pay is the founding licensee.
@@ -512,7 +512,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
       assert.equal((await req(port, 'POST', '/studio/clients/natora/bill', { body: { amount: '1' } })).status, 302, 'the Studio only');
       r = await req(port, 'POST', `/bill/${btok}/pay`); const bsid = r.headers.location.split('/').pop(); assert.ok(sessions[bsid] && sessions[bsid].metadata.client_bill, 'Checkout for the bill'); bp = (await req(port, 'GET', `/bill/${btok}?session_id=${bsid}`)).body.toString(); assert.ok(bp.includes('Pay $2,500'), 'unpaid until Stripe says paid'); sessions[bsid].payment_status = 'paid'; bp = (await req(port, 'GET', `/bill/${btok}?session_id=${bsid}`)).body.toString(); assert.ok(bp.includes('Paid') && bp.includes('founding licensee'), 'paid: the receipt, and the founding licensee');
       assert.equal(db.prepare("SELECT COUNT(*) n FROM ledger WHERE type='client.founding'").get().n, 1, 'told on the register once');
-      assert.equal(db.prepare('SELECT price_cents FROM licenses WHERE ref=?').get(cref).price_cents, 250000, 'the licence carries what was paid');
+      assert.equal(db.prepare('SELECT price_cents FROM licenses WHERE ref=?').get(cref).price_cents, 250000, 'the license carries what was paid');
       assert.ok((await req(port, 'GET', `/w/${w.slug}?from=natora`)).body.toString().includes('founding licensee'), 'said on the photograph'); }
     db.prepare('UPDATE licenses SET ends_at=? WHERE ref=?').run(new Date(Date.now() - 864e5).toISOString(), cref);
     r = await req(port, 'GET', `/p/${cref}/screen`); assert.equal(r.status, 410, 'an ended license is not served');
@@ -625,7 +625,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
   r = await req(port, 'GET', `/account?maker=${me}`, { cookie: ck }); assert.ok(r.body.toString().includes('class="ac-j"'), 'jewels lead');
 
   r = await req(port, 'GET', '/journal'); assert.ok(r.status === 200 && r.body.toString().includes('On patronage'), 'the journal');
-  r = await req(port, 'GET', '/patronage'); assert.ok(r.body.toString().includes('Watermark honours both'));
+  r = await req(port, 'GET', '/patronage'); assert.ok(r.body.toString().includes('Watermark honors both'));
   // The ladder: as an edition fills, the issue price steps up (1x, 1.5x, 2x, 3x by quarter), so early collectors hold pieces issued above what they paid.
   { const wl = await registerWork({ file: (await (async () => { const f = path.join(dir, 'inL.jpg'); await require('sharp')(SRC).resize({ width: 1700 }).rotate(180).toFile(f); return f; })()), originalName: 'l.jpg', title: 'Test Ladder' });
     db.prepare("UPDATE works SET status='held', edition_size=8 WHERE id=?").run(wl.id);
@@ -1112,7 +1112,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     r = await req(port, 'GET', '/yours?tab=gallery', { cookie: sck }); assert.ok(/\/wander\?in=mine/.test(r.body) && /data-slug=/.test(r.body), 'and the gallery opens with it');
     r = await req(port, 'GET', '/stroll/side/no-such-work'); sd = JSON.parse(r.body); assert.equal(sd.keys, '');
   console.log('ok: the stroll');
-  // The first collector (19 Oct): the house names No. 1 by hand; the honour shows on the gallery, the Galleries page and the Keys.
+  // The first collector (19 Oct): the house names No. 1 by hand; the honor shows on the gallery, the Galleries page and the Keys.
   { r = await req(port, 'GET', '/studio/founders', { cookie: ck }); assert.ok(r.status === 200 && /The Founding Collectors/.test(r.body), 'the founders desk');
     const fb = db.prepare("SELECT b.* FROM buyers b JOIN licenses l ON l.buyer_id=b.id WHERE l.collector_no IS NOT NULL AND l.status='active' ORDER BY l.id DESC LIMIT 1").get(); assert.ok(fb, 'a numbered collector to name');
     r = await req(port, 'GET', '/studio/founders?q=' + encodeURIComponent(fb.email || fb.code), { cookie: ck }); assert.ok(/Name as the first collector/.test(r.body), 'found by email or code');
@@ -1334,7 +1334,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     r = await req(port, 'POST', `/studio/works/${w.slug}/art`, { cookie: ck, body: { do: 'set', name: 'Pollock, Jackson', movement: 'Abstract Expressionism' } });
     a = db.prepare("SELECT * FROM artists WHERE sort_name='Pollock, Jackson'").get(); assert.ok(a, 'a second artist, by surname first'); db.prepare('UPDATE artists SET born=1912, died=1956 WHERE id=?').run(a.id);
     const w2 = db.prepare('SELECT * FROM works WHERE id=?').get(w.id); assert.equal(w2.artist_id, a.id);
-    assert.ok(app.locals.art.blocks(w2, 'story') && app.locals.art.blocks(w2, 'wall') && app.locals.art.blocks(w2, 'print') && !app.locals.art.blocks(w2, 'social'), 'under copyright: the licences close, the personal Collect stays');
+    assert.ok(app.locals.art.blocks(w2, 'story') && app.locals.art.blocks(w2, 'wall') && app.locals.art.blocks(w2, 'print') && !app.locals.art.blocks(w2, 'social'), 'under copyright: the licenses close, the personal Collect stays');
     r = await req(port, 'GET', `/w/${w.slug}`); assert.ok(/Under copyright: yours to collect, not to license/.test(r.body), 'said on the page');
     r = await req(port, 'GET', `/api/v1/works/${w.slug}`); const uj = JSON.parse(r.body); assert.ok(uj.uses.every(u => u.key === 'social'), 'the API lists only the Collect: ' + uj.uses.map(u => u.key).join(','));
     process.env.ART_STRICT = '1'; assert.ok(app.locals.art.blocks(w2, 'social'), 'strict closes the Collect too'); delete process.env.ART_STRICT;
@@ -1346,10 +1346,10 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     r = await req(port, 'POST', `/studio/works/${w.slug}/art`, { cookie: ck, body: { do: 'clear' } }); assert.equal(db.prepare('SELECT artist_id FROM works WHERE id=?').get(w.id).artist_id, null, 'unlinked');
     // Al's reading closes the sale by itself; the maker's word reopens it
     const hadKey = process.env.ANTHROPIC_API_KEY; process.env.ANTHROPIC_API_KEY = 'test-key'; const prevF = app.locals.__fetch;
-    app.locals.__fetch = async (u, o) => { u = String(u); if (/api\.anthropic\.com/.test(u)) return { ok: true, json: async () => ({ model: 'mock', content: [{ type: 'text', text: JSON.stringify({ art: true, artist: 'Mark Rothko', title: 'No. 14', date: '1960', medium: 'oil on canvas', movement: 'Abstract Expressionism', museum: 'SFMOMA', confidence: 0.86, note: 'Two soft-edged fields of colour.' }) }] }) }; return prevF ? prevF(u, o) : fetch(u, o); };
+    app.locals.__fetch = async (u, o) => { u = String(u); if (/api\.anthropic\.com/.test(u)) return { ok: true, json: async () => ({ model: 'mock', content: [{ type: 'text', text: JSON.stringify({ art: true, artist: 'Mark Rothko', title: 'No. 14', date: '1960', medium: 'oil on canvas', movement: 'Abstract Expressionism', museum: 'SFMOMA', confidence: 0.86, note: 'Two soft-edged fields of color.' }) }] }) }; return prevF ? prevF(u, o) : fetch(u, o); };
     r = await req(port, 'POST', `/studio/works/${w.slug}/art`, { cookie: ck, body: { do: 'ask' } }); assert.ok(/ok=asked/.test(r.headers.location));
     const w3 = db.prepare('SELECT * FROM works WHERE id=?').get(w.id); const s3 = JSON.parse(w3.attribution); assert.ok(s3.art && s3.artist === 'Mark Rothko' && s3.confidence > 0.8, 'Al’s reading kept');
-    assert.ok(app.locals.art.blocks(w3, 'story') && !app.locals.art.blocks(w3, 'social'), 'Al’s confident word closes the licences, unknown dates taken as under copyright');
+    assert.ok(app.locals.art.blocks(w3, 'story') && !app.locals.art.blocks(w3, 'social'), 'Al’s confident word closes the licenses, unknown dates taken as under copyright');
     r = await req(port, 'GET', `/studio/works/${w.slug}`, { cookie: ck }); assert.ok(/Al says:/.test(r.body) && /Mark Rothko/.test(r.body) && /Yours to collect, not to license/.test(r.body) && /The house’s say/.test(r.body), 'the record shows the reading, the verdict and the override');
     r = await req(port, 'POST', `/account/works/${w.slug}/art`, { cookie: mck, body: { do: 'dismiss' } }); assert.equal(r.status, 403, 'another maker may not'); r = await req(port, 'POST', `/studio/works/${w.slug}/art`, { cookie: ck, body: { do: 'dismiss' } }); assert.equal(r.status, 302);
     assert.ok(!app.locals.art.blocks(db.prepare('SELECT * FROM works WHERE id=?').get(w.id), 'story'), 'the maker’s word reopens it');
@@ -1418,7 +1418,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     { const pg = (await req(port, 'GET', `/account/deliveries/${dv.id}?sent=1`, { cookie: dck })).body.toString(); assert.ok(/href="sms:\+12145550199\?&amp;body=/.test(pg) && pg.includes('<span>Text</span>') && pg.includes('Copy link') && pg.includes('Preview') && pg.includes('Made. Send it'), 'the album’s page: Text from your own phone, Copy link, Preview');
       const old = await req(port, 'GET', `/account/deliveries?sent=${dtok}`, { cookie: dck }); assert.equal(old.headers.location, `/account/deliveries/${dv.id}?sent=1`, 'an old ?sent= link lands on the album');
       const list = (await req(port, 'GET', '/account/deliveries', { cookie: dck })).body.toString(); assert.ok(list.includes('class="dvd-card') && list.includes(`/account/deliveries/${dv.id}`), 'albums as cards'); }
-    const dl = db.prepare("SELECT l.* FROM licenses l JOIN delivery_works dw ON dw.ref=l.ref WHERE dw.delivery_id=?").get(dv.id); assert.ok(dl && dl.status === 'active' && dl.price_cents == null && dl.download_token, 'a free licence of use delivery');
+    const dl = db.prepare("SELECT l.* FROM licenses l JOIN delivery_works dw ON dw.ref=l.ref WHERE dw.delivery_id=?").get(dv.id); assert.ok(dl && dl.status === 'active' && dl.price_cents == null && dl.download_token, 'a free license of use delivery');
     assert.equal(db.prepare('SELECT u.key FROM uses u WHERE u.id=?').get(dl.use_id).key, 'delivery');
     r = await req(port, 'GET', `/deliver/${dtok}`); { const t = r.body.toString(); assert.ok(r.status === 200 && t.includes('Download all') && t.includes('The thirtieth') && t.includes('With love.') && t.includes(`/deliver/${dtok}/${w.slug}/file`) && t.includes(`/deliver/${dtok}/${w.slug}/file?full=1`), 'the client door: the copy, and the full file'); }
     // The copy by default (21 Oct: never 30 MB to a friend's phone): 2,400 pixels, marked within, the papers inside, no strip; the full file by ?full=1, the master's own pixels.
@@ -1446,7 +1446,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     // Keep it (23 Oct): a stranger keeps a photograph of the album with an email; a gallery opens, the piece hangs in it for good, the page is the tile; the maker is told; nothing on the public register.
     { r = await req(port, 'GET', `/deliver/${dtok}`); assert.ok(r.body.toString().includes(`data-dv-keep="${w.slug}"`) && r.body.toString().includes('Keep it'), 'Keep it under each photograph');
       r = await req(port, 'POST', `/deliver/${dtok}/${w.slug}/keep`, { body: { name: 'Nia Friend', email: 'nia@example.com' } }); assert.ok(/^\/thanks\/WM-[0-9-]+\?k=/.test(r.headers.location), 'kept: the tile'); const kck = (r.headers['set-cookie'] || []).find(c => c.startsWith('wm_b=')); assert.ok(kck, 'a gallery of her own');
-      const kl = db.prepare("SELECT * FROM licenses WHERE licensee_email='nia@example.com' AND work_id=?").get(w.id); assert.ok(kl && kl.status === 'active' && kl.price_cents == null && !kl.ends_at && /^Kept from /.test(kl.intended_use) && kl.buyer_id, 'a free licence for good, hers');
+      const kl = db.prepare("SELECT * FROM licenses WHERE licensee_email='nia@example.com' AND work_id=?").get(w.id); assert.ok(kl && kl.status === 'active' && kl.price_cents == null && !kl.ends_at && /^Kept from /.test(kl.intended_use) && kl.buyer_id, 'a free license for good, hers');
       r = await req(port, 'GET', r.headers.location); assert.ok(r.status === 200 && r.body.toString().includes('class="yx in"') && r.body.toString().includes('A gift') && r.body.toString().includes('Kept &middot;'), 'the page says it was a gift');
       r = await req(port, 'GET', '/yours?tab=gallery', { cookie: kck.split(';')[0] }); assert.ok(r.body.toString().includes(w.slug), 'it hangs in her gallery');
       { const kr = JSON.parse(kl.rights); assert.ok(kr.strip === false && ['share', 'full'].includes(kr.size), 'leaves at the album\'s size, no strip'); const f = await req(port, 'GET', `/d/${kl.download_token}?raw=1`); assert.equal(f.status, 200); const km = await require('sharp')(f.body).metadata(); assert.ok(kr.size === 'full' ? km.width >= 2400 : km.width <= 2400, 'the file at the album\'s size'); }
@@ -1476,20 +1476,20 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
         await req(port, 'POST', `/sit/${tok}`, { body: { a: 'yes' } });
         assert.ok((await req(port, 'GET', `/a/${sh}`)).body.toString().includes('With Rae Guest'), 'confirmed, she is credited on the album'); }
       console.log('ok: the album, social'); }
-    // The album, after Pic-Time (2 Nov): the cover, a heart toggled and kept per device, the favourites downloaded, the film's list, the maker's count.
+    // The album, after Pic-Time (2 Nov): the cover, a heart toggled and kept per device, the favorites downloaded, the film's list, the maker's count.
     { const pg = (await req(port, 'GET', `/deliver/${dtok}`)).body.toString(); assert.ok(pg.includes('class="dvc"') && pg.includes('Album · beta') && pg.includes('data-dvp') && pg.includes('/static/album.js') && pg.includes(`/yours/p/${dl.ref}?k=${dl.download_token}#print`), 'the cover, the film and Print it');
       let hr = await req(port, 'POST', `/deliver/${dtok}/${w.slug}/heart`, { headers: { accept: 'application/json' } }); const hck = (hr.headers['set-cookie'] || []).map(c => c.split(';')[0]).join('; '); let hj = JSON.parse(hr.body.toString()); assert.ok(hj.ok && hj.on && hj.n === 1 && /wm_dvh=/.test(hck), 'a heart given');
       assert.ok((await req(port, 'GET', `/deliver/${dtok}`, { cookie: hck })).body.toString().includes('data-hearted'), 'the heart stays with the device');
-      hr = await req(port, 'GET', `/deliver/${dtok}/all.zip?fav=1`, { cookie: hck }); assert.ok(hr.status === 200 && /zip/.test(hr.headers['content-type']), 'the favourites as one');
-      hr = await req(port, 'GET', `/deliver/${dtok}/all.zip?fav=1`); assert.equal(hr.status, 302, 'no favourites: back to the album');
+      hr = await req(port, 'GET', `/deliver/${dtok}/all.zip?fav=1`, { cookie: hck }); assert.ok(hr.status === 200 && /zip/.test(hr.headers['content-type']), 'the favorites as one');
+      hr = await req(port, 'GET', `/deliver/${dtok}/all.zip?fav=1`); assert.equal(hr.status, 302, 'no favorites: back to the album');
       assert.ok((await req(port, 'GET', `/account/deliveries?maker=${me}`, { cookie: dck })).body.toString().includes('♥ 1'), 'the maker sees the count');
       hj = JSON.parse((await req(port, 'POST', `/deliver/${dtok}/${w.slug}/heart`, { cookie: hck, headers: { accept: 'application/json' } })).body.toString()); assert.ok(hj.ok && !hj.on && hj.n === 0, 'and taken back'); }
-    // The album's own page (2 Nov): the cover chosen, a photograph added and taken out (its licence ends; it stays in the vault), the name and note edited; another maker refused.
+    // The album's own page (2 Nov): the cover chosen, a photograph added and taken out (its license ends; it stays in the vault), the name and note edited; another maker refused.
     { r = await req(port, 'POST', `/account/deliveries/${dv.id}/cover`, { cookie: dck, body: { slug: w.slug } }); assert.ok(/ok=/.test(r.headers.location) && db.prepare('SELECT cover_slug FROM deliveries WHERE id=?').get(dv.id).cover_slug === w.slug, 'the cover chosen');
       const extra = db.prepare("SELECT * FROM works WHERE maker_id=? AND status IN ('held','hidden') AND id NOT IN (SELECT work_id FROM delivery_works WHERE delivery_id=?) LIMIT 1").get(dv.maker_id, dv.id);
       if (extra) { r = await req(port, 'POST', `/account/deliveries/${dv.id}/add`, { cookie: dck, body: { works: extra.slug } }); assert.ok(/1%20added/.test(r.headers.location), 'a photograph added');
         const xr = db.prepare('SELECT ref FROM delivery_works WHERE delivery_id=? AND work_id=?').get(dv.id, extra.id); assert.ok(xr && db.prepare('SELECT status FROM licenses WHERE ref=?').get(xr.ref).status === 'active', 'licensed to them like the rest');
-        r = await req(port, 'POST', `/account/deliveries/${dv.id}/remove`, { cookie: dck, body: { slug: extra.slug } }); assert.ok(!db.prepare('SELECT 1 FROM delivery_works WHERE delivery_id=? AND work_id=?').get(dv.id, extra.id) && new Date(db.prepare('SELECT ends_at FROM licenses WHERE ref=?').get(xr.ref).ends_at) < new Date() && db.prepare('SELECT 1 FROM works WHERE id=?').get(extra.id), 'taken out: the licence ends, the work stays'); }
+        r = await req(port, 'POST', `/account/deliveries/${dv.id}/remove`, { cookie: dck, body: { slug: extra.slug } }); assert.ok(!db.prepare('SELECT 1 FROM delivery_works WHERE delivery_id=? AND work_id=?').get(dv.id, extra.id) && new Date(db.prepare('SELECT ends_at FROM licenses WHERE ref=?').get(xr.ref).ends_at) < new Date() && db.prepare('SELECT 1 FROM works WHERE id=?').get(extra.id), 'taken out: the license ends, the work stays'); }
       r = await req(port, 'POST', `/account/deliveries/${dv.id}/scenes`, { cookie: dck, body: { [`n_${w.slug}`]: 'The toast' } }); assert.equal(JSON.parse(db.prepare('SELECT scene_names FROM deliveries WHERE id=?').get(dv.id).scene_names)[w.slug], 'The toast', 'a scene named');
       r = await req(port, 'POST', `/account/deliveries/${dv.id}/edit`, { cookie: dck, body: { title: 'The thirtieth, again', note: 'With love, still.' } }); assert.equal(db.prepare('SELECT title FROM deliveries WHERE id=?').get(dv.id).title, 'The thirtieth, again', 'renamed');
       r = await req(port, 'POST', `/account/deliveries/${dv.id}/cover`, { body: { slug: w.slug } }); assert.equal(r.status, 401, 'a stranger refused'); }
@@ -1552,7 +1552,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     r = await req(port, 'POST', `/account/deliveries/${dv.id}/close`, { cookie: dck });
     r = await req(port, 'GET', `/deliver/${dtok}`); assert.equal(r.status, 410, 'closed');
     r = await req(port, 'GET', `/wander?in=delivery:${dtok}`); assert.equal(r.status, 302, 'a closed album cannot be wandered');
-    r = await req(port, 'GET', `/d/${dl.download_token}`); assert.equal(r.status, 404, 'the licence ended with it');
+    r = await req(port, 'GET', `/d/${dl.download_token}`); assert.equal(r.status, 404, 'the license ended with it');
     console.log('ok: deliveries'); }
 
   // A better file on top (Will, 21 Oct): a maker's vault takes a small version, then the full frame of the same picture, which becomes the master of the same record; a smaller one again is declined with the record named.
@@ -1946,7 +1946,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
   }
   console.log('ok: tours');
   { // The rooms, scoped and on the clock; the kids' corner; a museum's own house on its own domain.
-    r = await req(port, 'GET', '/keys'); assert.ok(/class="ck"/.test(r.body) && /your time/.test(r.body), 'the programme on the Keys');
+    r = await req(port, 'GET', '/keys'); assert.ok(/class="ck"/.test(r.body) && /your time/.test(r.body), 'the program on the Keys');
     r = await req(port, 'GET', '/keys/at/musee'); assert.equal(r.status, 200); assert.ok(/The Keys at /.test(r.body) && /The balcony/.test(r.body) && /balcony\/at\/musee/.test(r.body), 'a collection’s own rooms');
     r = await req(port, 'GET', '/kids'); assert.equal(r.status, 200); assert.ok(/kids’ corner/.test(r.body) && !/\$\d/.test(r.body.toString().replace(/[\s\S]*<main[^>]*>/, '').replace(/<footer[\s\S]*/, '')), 'the corner shows no price');
     // The balcony at a collection: a stranger at the window; one who stood before its work in the last three hours is in.
@@ -2307,7 +2307,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     app.locals.__fetch = prevSI; if (hadKey) process.env.SI_API_KEY = hadKey; else delete process.env.SI_API_KEY;
   }
   console.log('ok: Smithsonian Open Access');
-  { // Wikimedia Commons (27 Oct): a category's files with the licence per file; a PD-Art painting in, a CC BY-NC-ND photograph kept closed; paged by gcmcontinue.
+  { // Wikimedia Commons (27 Oct): a category's files with the license per file; a PD-Art painting in, a CC BY-NC-ND photograph kept closed; paged by gcmcontinue.
     const FE = app.locals.feeds; const sharp = require('sharp');
     const page = (t, lic, licUrl, mime = 'image/jpeg') => ({ title: `File:${t}.jpg`, imageinfo: [{ url: `https://upload.wikimedia.org/x/${t}.jpg`, mime, width: 3000, height: 2000, extmetadata: { ObjectName: { value: t.replace(/_/g, ' ') }, Artist: { value: '<a href="/wiki/Hilma">Hilma af Klint</a> (1862–1944)' }, DateTimeOriginal: { value: '1907' }, LicenseShortName: { value: lic }, LicenseUrl: { value: licUrl }, Credit: { value: 'Moderna Museet' }, ImageDescription: { value: '<p>A painting of <b>the ten largest</b>.</p>' } } }] });
     const items = FE.commonsItems({ query: { pages: { 1: page('The_Ten_Largest_No_7', 'Public domain', 'https://creativecommons.org/publicdomain/mark/1.0/'), 2: page('A_Snapshot', 'CC BY-NC-ND 4.0', 'https://creativecommons.org/licenses/by-nc-nd/4.0/'), 3: page('A_Scan', 'Public domain', '', 'application/pdf') } } });
@@ -2323,7 +2323,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     const jco = db.prepare('SELECT * FROM feeds WHERE id=?').get(fco); assert.ok(jco.status === 'done' && jco.taken === 4 && jco.failed === 0 && FE.kindOf(jco) === 'commons', 'two pages and a subcategory walked, four files in (2 Nov: the whole tree): ' + JSON.stringify({ s: jco.status, t: jco.taken, f: jco.failed, k: jco.skipped, l: jco.looked, n: jco.note, m: jco.missed }));
     const w1 = db.prepare("SELECT * FROM works WHERE title='The Ten Largest No 7'").get(), w2 = db.prepare("SELECT * FROM works WHERE title='A Snapshot'").get(), w3 = db.prepare("SELECT * FROM works WHERE title='A Second Page'").get();
     assert.ok(db.prepare("SELECT 1 FROM works WHERE title='A Sketch'").get(), 'the subcategory\'s file came in');
-    assert.ok(w1 && w1.open === 'pd' && w2 && w2.open === 'cc-by-nc' && w3 && w3.open === 'cc0', 'each file\u2019s own licence: ' + JSON.stringify({ a: w1 && w1.open, b: w2 && w2.open, c: w3 && w3.open }));
+    assert.ok(w1 && w1.open === 'pd' && w2 && w2.open === 'cc-by-nc' && w3 && w3.open === 'cc0', 'each file\u2019s own license: ' + JSON.stringify({ a: w1 && w1.open, b: w2 && w2.open, c: w3 && w3.open }));
     app.locals.__fetch = prevC;
   }
   console.log('ok: Wikimedia Commons');
@@ -2825,7 +2825,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     const desc = ex['0th'][require('piexifjs').ImageIFD.ImageDescription]; assert.ok(desc.includes(T.track(l.ref)) && /A photograph by/.test(desc) && !/sha256/.test(desc), 'a caption in words: ' + desc); }
   console.log('ok: the Watermark number');
   // The trade is retired (#178): its doors clear the old switch and lead to the collection; no page carries a trade
-  // panel, chip or comp link; a work's licence page still offers its uses and takes an enquiry to the house.
+  // panel, chip or comp link; a work's license page still offers its uses and takes an inquiry to the house.
   { const slug = db.prepare("SELECT w.slug FROM works w WHERE w.status='held' AND w.open IS NULL AND EXISTS (SELECT 1 FROM uses u WHERE u.maker_id=w.maker_id AND u.kind!='delivery') ORDER BY w.id LIMIT 1").get().slug;
     for (const [door, to] of [['/trade', '/collection'], ['/trade?min=24&sort=big', '/collection'], ['/trade/on', '/collection'], ['/trade/on?back=/about', '/collection'], ['/trade/off', '/collection'], ['/trade/off?back=/w/' + slug, '/w/' + slug], ['/trade/off?back=//elsewhere.example', '/collection']]) {
       const r = await req(port, 'GET', door, { headers: { cookie: 'wm_trade=1' } }); assert.equal(r.status, 302, door); assert.equal(r.headers.location, to, door);
@@ -2836,7 +2836,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
       assert.ok(!/static\/trade\.js|tr-chip|tr-spec|href="\/trade|\/comp\/|For the trade/.test(t), p + ' carries nothing of the trade, cookie or no'); }
     r = await req(port, 'GET', '/static/trade.js'); assert.equal(r.status, 200); assert.ok(!/fetch|tr-chip|innerHTML/.test(r.body.toString()), 'the old script draws nothing');
     r = await req(port, 'GET', '/license/' + slug); let t = r.body.toString();
-    assert.ok(/class="bu[ "]/.test(t) && /name="use"/.test(t) && /class="bu-p"/.test(t), 'the licence page still offers its uses, each with its price');
+    assert.ok(/class="bu[ "]/.test(t) && /name="use"/.test(t) && /class="bu-p"/.test(t), 'the license page still offers its uses, each with its price');
     assert.ok(/Ask about using this work/.test(t) && new RegExp(`href="/license/${slug}/ask"`).test(t) && /&times; [\d,]+ pixels/.test(t) && !/name="email"/.test(t), 'and the size, and the way to ask; still no field before payment');
     r = await req(port, 'GET', `/license/${slug}/ask`); assert.equal(r.status, 200); assert.ok(new RegExp(`action="/license/${slug}/ask"`).test(r.body.toString()) && /name="email"/.test(r.body.toString()), 'the letter to the house');
     r = await req(port, 'GET', '/license/no-such-work/ask'); assert.equal(r.status, 302); assert.equal(r.headers.location, '/collection');
@@ -2847,7 +2847,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     r = await req(port, 'POST', '/license/no-such-work/ask', { headers: { 'x-forwarded-for': '10.178.0.9' }, body: { email: 'desk@paper.example' } }); assert.equal(r.status, 200); assert.ok(/not here to ask about/.test(r.body.toString()) && /href="\/collection"/.test(r.body.toString()), 'a work that is gone is said, never a bare status');
     r = await req(port, 'POST', '/trade/quote', { headers: { 'x-forwarded-for': '10.178.0.9' }, body: { w: slug, email: 'desk@paper.example', company: 'The Paper', use: 'editorial', note: 'A cover' } }); assert.equal(r.status, 200); assert.ok(/Asked\./.test(r.body.toString()), 'a form left open on the old catalogue still sends, for this release');
     r = await req(port, 'POST', '/trade/quote', { headers: { 'x-forwarded-for': '10.178.0.9' }, body: { email: 'desk@paper.example' } }); assert.equal(r.status, 200); assert.ok(/not here to ask about/.test(r.body.toString()));
-    assert.equal(db.prepare("SELECT COUNT(*) n FROM ledger WHERE type='trade.quote'").get().n, n0 + 2, 'two enquiries kept, the refused ones not');
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM ledger WHERE type='trade.quote'").get().n, n0 + 2, 'two inquiries kept, the refused ones not');
     assert.ok(!JSON.stringify(require('../src/views').DOORS).includes('/trade'), 'no menu leads to the trade'); }
   console.log('ok: the trade is retired; a work is licensed on its own page, or asked about');
   // See the watermark: what the photograph carries; a taken-down photograph leads on, never to a sign.
@@ -2993,13 +2993,13 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     r = await req(port, 'POST', `/studio/peephole/${rd.id}/close`, { cookie: sck3 }); r = await req(port, 'GET', '/peephole', { cookie: rck }); assert.equal(r.status, 302, 'the keys taken back');
     assert.ok(!(await req(port, 'GET', '/ledger')).body.toString().includes('reader.invited'), 'nothing of a reader on the public register'); }
   console.log('ok: the peephole');
-  // The books (28 Oct): the month's money events, the month by class, the balances held for others, and the one-pager; Studio only; every paid licence a line with the house's part and the maker's.
+  // The books (28 Oct): the month's money events, the month by class, the balances held for others, and the one-pager; Studio only; every paid license a line with the house's part and the maker's.
   { r = await req(port, 'GET', '/studio/books'); assert.ok(r.status === 401 || r.status === 302 || r.status === 403, 'the books are the Studio’s');
     r = await req(port, 'POST', '/studio/login', { body: { password: 'pw' } }); const sck4 = r.headers['set-cookie'][0].split(';')[0];
     const ym = new Date().toISOString().slice(0, 7);
     r = await req(port, 'GET', '/studio/books', { cookie: sck4 }); assert.ok(r.status === 200 && /The books/.test(r.body.toString()) && r.body.toString().includes(ym), 'the room opens on this month');
     r = await req(port, 'GET', `/studio/books/${ym}.csv`, { cookie: sck4 }); assert.equal(r.status, 200); const lines = r.body.toString().trim().split('\n'); assert.equal(lines[0], 'date,kind,revenue_class,ref,stripe_id,gross,house,owed_to,owed_name,owed_amount,payer,work,note');
-    const paidN = db.prepare("SELECT COUNT(*) n FROM licenses WHERE status IN ('active','expired') AND price_cents > 0 AND substr(starts_at,1,7)=?").get(ym).n; assert.ok(paidN > 0 && lines.filter(l => l.split(',')[1] === 'license').length === paidN, 'every paid licence of the month is a line: ' + paidN);
+    const paidN = db.prepare("SELECT COUNT(*) n FROM licenses WHERE status IN ('active','expired') AND price_cents > 0 AND substr(starts_at,1,7)=?").get(ym).n; assert.ok(paidN > 0 && lines.filter(l => l.split(',')[1] === 'license').length === paidN, 'every paid license of the month is a line: ' + paidN);
     const lic = lines.find(l => l.split(',')[1] === 'license').split(','); assert.ok(Number(lic[5]) > 0 && Math.abs(Number(lic[5]) - Number(lic[6]) - Number(lic[9])) < 0.005 && /^maker:/.test(lic[7]), 'gross = house + owed to the maker: ' + lic.join(','));
     r = await req(port, 'GET', `/studio/books/${ym}/summary.csv`, { cookie: sck4 }); assert.ok(r.status === 200 && /TOTAL/.test(r.body.toString()) && /collect|license/.test(r.body.toString()), 'the month by class');
     r = await req(port, 'GET', `/studio/books/${ym}/balances.csv`, { cookie: sck4 }); assert.ok(r.status === 200 && /as_of,liability,owed_to/.test(r.body.toString()) && /owed to maker/.test(r.body.toString()), 'the balances name what is owed to makers');
@@ -3274,7 +3274,7 @@ function req(port, method, p, { body, headers = {}, cookie } = {}) {
     r = await req(port, 'GET', '/printers'); assert.ok(/Alder Press/.test(r.body) && />TX</.test(r.body), 'on the room by state');
     r = await req(port, 'GET', `/printers/${pm.handle}`); assert.ok(r.status === 200 && /Knox Street/.test(r.body) && /44 inches/.test(r.body), 'the shop’s page');
     // A print sold to a collector in Texas.
-    const lic = db.prepare("SELECT l.* FROM licenses l WHERE l.status='active' AND l.collector_no IS NOT NULL ORDER BY l.id DESC LIMIT 1").get(); assert.ok(lic, 'a licence to print');
+    const lic = db.prepare("SELECT l.* FROM licenses l WHERE l.status='active' AND l.collector_no IS NOT NULL ORDER BY l.id DESC LIMIT 1").get(); assert.ok(lic, 'a license to print');
     const oid = db.prepare("INSERT INTO print_orders (license_id, buyer_id, size, paper, email, status, kind, cents, paid, ship_name, address) VALUES (?,?,?,?,?,?,?,?,?,?,?)").run(lic.id, lic.buyer_id, '16 × 24', 'Hahnemühle Photo Rag', 'tex@example.com', 'asked', 'ask', 65000, 1, 'Tex Collector', '2 Elm St\nDallas, TX 75202').lastInsertRowid;
     const placed = app.locals.printShops.sweep(); assert.ok(placed >= 1, 'placed');
     const job = db.prepare('SELECT * FROM print_jobs WHERE order_id=?').get(oid); assert.ok(job && job.shop_id === sh.id && job.status === 'offered' && job.cents === 39000, 'offered to the Texas shop at 60%: ' + JSON.stringify(job));

@@ -20,7 +20,7 @@
   function draw(d) {
     var made = [esc(d.place), esc(d.year)].filter(Boolean).join(', ');
     body.innerHTML = '<p class="wye-k">The Watermark</p><h2>' + esc(d.title) + '</h2>'
-      + '<p class="wye-l">A registered work: numbered, fingerprinted, on the house\u2019s register, held under lock and key and shown in the open. Look as long as you like. To use it, in a story, a campaign, a product or on a wall, license it here: the maker is paid, and the licence travels inside the file.</p><dl>'
+      + '<p class="wye-l">A registered work: numbered, fingerprinted, on the house\u2019s register, held under lock and key and shown in the open. Look as long as you like. To use it, in a story, a campaign, a product or on a wall, license it here: the maker is paid, and the license travels inside the file.</p><dl>'
       + row('Made by', '<a href="' + esc(d.makerHref) + '">' + esc(d.maker) + '</a>' + (made ? '<br><span>' + made + '</span>' : ''))
       + row('Its number', '<span class="wye-no">' + esc(d.number) + '</span>')
       + row('Copyright', esc(d.copyright))

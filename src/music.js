@@ -7,7 +7,7 @@
 // the maker and the Studio, never to the street, never as a download. The maker's desk: /account/music (the rail's
 // More → Music): make a record (title, performer, composer, year, a line, the sleeve, a cover from their own works),
 // add sides (WAV, FLAC, AIFF, MP3, M4A; the bag check reads the bytes), put it on the turntable or take it off.
-// Rights stay the maker's ('© year name. All rights reserved.'); nothing of it is sold yet: the licence for sound is
+// Rights stay the maker's ('© year name. All rights reserved.'); nothing of it is sold yet: the license for sound is
 // counsel's. `music.registered` on the register with the fingerprint (hidden), the deed for a recording.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const MIME = { '.wav': 'audio/wav', '.flac': 'audio/flac', '.aiff': 'audio/aiff', '.aif': 'audio/aiff', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.webm': 'audio/webm' };

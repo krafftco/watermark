@@ -61,7 +61,7 @@ function mountBooks(app, { db, V, studioOnly }) {
     if (table('pocket')) for (const p of safe(() => db.prepare("SELECT p.*, b.email, b.code FROM pocket p LEFT JOIN buyers b ON b.id=p.buyer_id WHERE p.kind='topup' AND p.status='posted' AND p.at >= ? AND p.at < ? ORDER BY p.at").all(a, b))) {
       out.push([p.at, 'topup', 'liability', `pocket:${p.id}`, p.stripe_session || '', dollars(p.cents), '0.00', `collector:${p.code || p.buyer_id}`, '', dollars(p.cents), p.email || '', '', 'held in the pocket until spent']);
     }
-    // Print orders paid directly (proofs; editions are licences above): gross to the house, the lab's cost is the house's expense.
+    // Print orders paid directly (proofs; editions are licenses above): gross to the house, the lab's cost is the house's expense.
     if (table('print_orders') && has('print_orders', 'cents')) for (const o of safe(() => db.prepare("SELECT * FROM print_orders WHERE paid=1 AND cents > 0 AND kind IN ('proof','ask') AND at >= ? AND at < ? ORDER BY at").all(a, b))) {
       out.push([o.at, 'print', 'print', `print:${o.id}`, o.stripe_session || '', dollars(o.cents), dollars(o.cents), '', '', '0.00', o.ship_name || o.email || '', '', `${o.kind} · ${o.size || ''}`]);
     }
@@ -121,7 +121,7 @@ function mountBooks(app, { db, V, studioOnly }) {
     if (K) for (const { buyer: b, balance: bal, earned } of safe(() => K.balancesAll(), [])) {
       rows.push([now, 'pocket held', `collector:${b.code || b.id}`, b.name || '', dollars(bal), `earned ${dollars(earned)} (cashable) · the rest top-ups`]);
     }
-    if (table('circle')) { const c = safe(() => db.prepare("SELECT COUNT(*) n, COALESCE(SUM(cents),0) s FROM circle WHERE status IN ('active','ending')").get(), { n: 0, s: 0 }); if (c.n) rows.push([now, 'prepaid memberships', 'club', `${c.n} members`, dollars(c.s), 'paid by the year; recognise monthly']); }
+    if (table('circle')) { const c = safe(() => db.prepare("SELECT COUNT(*) n, COALESCE(SUM(cents),0) s FROM circle WHERE status IN ('active','ending')").get(), { n: 0, s: 0 }); if (c.n) rows.push([now, 'prepaid memberships', 'club', `${c.n} members`, dollars(c.s), 'paid by the year; recognize monthly']); }
     if (table('friends')) { const f = safe(() => db.prepare("SELECT COUNT(*) n, COALESCE(SUM(amount_cents),0) s FROM friends WHERE status='active' AND recurring=1").get(), { n: 0, s: 0 }); if (f.n) rows.push([now, 'recurring friends', 'friends', `${f.n} standing`, dollars(f.s), 'a month’s run rate']); }
     return rows;
   }
@@ -139,7 +139,7 @@ For the bookkeeper. ${ENTITY}. Prepared by the house on ${new Date().toISOString
 
 WHAT IT IS
 Watermark (${require('./address').host()}) is a museum for the web with an engine under it. Makers keep their work
-there; anyone can own a piece of it. Every sale is a licence to a work, recorded on the house's register.
+there; anyone can own a piece of it. Every sale is a license to a work, recorded on the house's register.
 
 WHO IS PAID, AND WHEN
 1. A collector pays a total through Stripe (Checkout, Apple Pay/Google Pay in place, or from a prepaid pocket).

@@ -1,7 +1,7 @@
 // True size (Will, 21 Oct: "image corruption" on Wander: a 2,400-pixel export stretched across a 5K screen shows every
 // artifact at twice its size; the file is sound, the stretch is the damage). The rule of the house: a picture is never
 // shown larger than its own pixels allow, as a small print hangs small. `WMTrue.cap(img)` sets the largest box an image
-// may fill: its pixels divided by the screen's density, with a quarter's grace (UP = 1.25); the rooms centre it in the
+// may fill: its pixels divided by the screen's density, with a quarter's grace (UP = 1.25); the rooms center it in the
 // dark. Nothing is laid into the picture; nothing changes for a master that has the pixels.
 (function () {
   'use strict';

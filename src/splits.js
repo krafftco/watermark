@@ -20,7 +20,7 @@ function mountSplits(app, { db, V, ledger, isStudio, makerOf, mk }) {
     for (const r of rows) for (const sp of of(r.work_id)) { const c = Math.round(FEE.makerOf(r, m.share_pct || 85) * sp.pct / 100); s += c; n++; by[sp.name] = (by[sp.name] || 0) + c; }
     return { s, n, by };
   }
-  // (#85) What each maker's paid sales owe to collaborators, for many makers in one question (the licence and each of
+  // (#85) What each maker's paid sales owe to collaborators, for many makers in one question (the license and each of
   // its work's splits, as owedOut pairs them); `pctOf(makerId)` gives each maker's share_pct as owedOut reads it.
   function owedOutBy(ids, pctOf) {
     const GR = require('./grouped'), FEE = require('./fee'); const f = GR.inList('w.maker_id', ids); const out = new Map();

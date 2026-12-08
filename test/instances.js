@@ -5,7 +5,7 @@
 //   2. a visitor's journey alternates between them: the rooms, the basket, a checkout begun on one and returned to on
 //      the other, sign-in by code asked on one and answered on the other, a passkey's challenge kept for the other;
 //   3. a payment settled at once by the webhook on one, the return on the other and the settling timer on both is
-//      granted once: one licence active, one entry on the register, one letter to the collector;
+//      granted once: one license active, one entry on the register, one letter to the collector;
 //   4. money out runs once: an owed share (market), a maker's pay and a person's Friday pay asked of both copies at
 //      the same moment make one transfer each; a balcony night settled by both pays its host once;
 //   5. an upload begun on one (the file sent through it) is taken in once, by the copy that holds the file, while the
@@ -102,7 +102,7 @@ async function twoCopies() {
   const lic = await A.sql('SELECT status, collector_no, download_token FROM licenses WHERE ref=?', [ref], 'get');
   assert.equal(lic.status, 'active', 'collected'); assert.equal(Number(lic.collector_no), 1, 'collector No. 1, once');
   const granted = (await A.sql("SELECT COUNT(*) n FROM ledger WHERE type='license.granted' AND subject=?", [ref], 'get')).n;
-  assert.equal(Number(granted), 1, 'one entry on the register for the licence, however many copies settled it');
+  assert.equal(Number(granted), 1, 'one entry on the register for the license, however many copies settled it');
   const letters = [...await A.ask('mails'), ...await B.ask('mails')].filter(m => m.to === 'cora@example.com');
   assert.equal(letters.length, 1, `one letter to the collector (${letters.map(x => x.subject).join(' | ')})`);
   assert.ok((await A.ask('ledgerOk')).ok, 'the register\'s chain is whole');
@@ -110,7 +110,7 @@ async function twoCopies() {
   console.log('instances: a payment settled by the webhook on A (twice), the return on B and the timer on both: granted once, one register entry, one letter');
 
   // The same, twelve at once: each payment's webhook delivered to both copies at the same moment (as when Stripe sends
-  // again while the first is still being answered). Each licence is granted once.
+  // again while the first is still being answered). Each license is granted once.
   const burst = [];
   for (let i = 0; i < 12; i++) { const c = i % 2 ? A : B; const rr = await post(c, `/buy/${ws[1 + (i % 2)].slug}`, { use: 'social' }); assert.equal(rr.status, 303, 'checkout ' + i);
     const id = rr.headers.get('location').split('/').pop(); const f = path.join(share, 'stripe', id + '.json'); const s0 = JSON.parse(fs.readFileSync(f));

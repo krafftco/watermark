@@ -5,6 +5,19 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.125.0 · Where the original is kept, and Seen · 9 December 2026
+
+- Seen: on a work whose original hangs in a collection, "I have seen it" keeps it under You, grouped by visit: the collection and the day. It is private to you. The day of a visit can be changed.
+- A work whose original hangs in a collection can be found by that collection: every work here whose original is kept in one place, in the order they were made, alongside the cuts by kind, movement and year. The page leads on to visiting.
+- Where an original is kept is read from the public record of the artist's work. No collection named has any part in these pages, and each page says so.
+- The count on the map says how many originals are kept in how many collections. It is a floor: only works the public record places are counted.
+- For other sites: `/api/v1/works?kept=` and the collections in `/api/v1/categories`.
+
+## 1.124.1 · Albums on the bar · 8 December 2026
+
+- "Favorites" on an album is spelled as its readers spell it.
+- On a phone, the bar at the foot carries Albums for anyone who has one, so the pictures a friend sent are one press away. Find moves into Discover and the top bar.
+
 ## 1.124.0 · Finding a work by what it is · 8 December 2026
 
 - Every work on view can be found by its kind, its movement and when it was made, in any combination and in the order the works were made: Impressionist paintings; drawings of the nineteenth century; everything by one artist.

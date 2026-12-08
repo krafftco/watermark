@@ -5,7 +5,7 @@
 //   The look (`plan`): every work of the artist on view is read from its thumbnail: pixels, aspect, colour or grey,
 //   flatness; a bad file is named (too small, a strip, blank, a detail or a copy by its title); repeats are found by the
 //   fingerprint (dhash within TIDY_HASH) and confirmed by the pairs' look (normalised correlation across crops, ≥ TIDY_SAME),
-//   gathered into groups; in each group the best copy is kept (not bad, in the catalogue, in colour when any is, the most
+//   gathered into groups; in each group the best copy is kept (not bad, in the catalogue, in color when any is, the most
 //   pixels, the sharpest) and the rest are repeats of it.
 //   The hand (`apply`): the repeats and the bad files go off view (status 'hidden', keep_back, `works.tidy` says why and
 //   of what), the artist's wall and page are redrawn; `undo` puts every tidied work of the artist back. Never deleted;
@@ -42,7 +42,7 @@ function mountTidy(app, { db, V, images, cache, originalPath, ledger, studioOnly
   const inCatalogue = w => !!catRow(w);
   const hamming = (a, b) => { if (!a || !b || a.length !== b.length) return 64; let d = 0; for (let i = 0; i < a.length; i++) { let x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { d += x & 1; x >>= 1; } } return d; };
 
-  // What the thumbnail says of a file: its colour, its flatness, its sharpness.
+  // What the thumbnail says of a file: its color, its flatness, its sharpness.
   async function read(w) {
     const f = await images.derivativeOf(() => originalPath(w), cache, w.slug, 'thumb', 'jpg');
     // The grey picture, softened a little (blur 2 at 160 px): the pairs' look was made for the same frame at two sizes, where every
@@ -79,17 +79,17 @@ function mountTidy(app, { db, V, images, cache, originalPath, ledger, studioOnly
       const holds = new Map(); // id → how many others it contains as a small part (the whole over its details)
       const margin = new Set(); // ids that carry a frame or a page around the picture
       const link = new Map();   // 'a:b' → how alike, for the check against the kept copy
-      // A page or a drawing on paper (by its title, or by its look: little colour, little contrast) joins only when it is practically the same file.
+      // A page or a drawing on paper (by its title, or by its look: little color, little contrast) joins only when it is practically the same file.
       const isPage = w => PAGE.test(`${w.title || ''}`) || (() => { const r = R.get(w.id); return !!(r && r.sat < 0.1 && r.std < 45); })();
       const parent = new Map(ws.map(w => [w.id, w.id])); const find = x => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
       const union = (x, y) => { x = find(x); y = find(y); if (x !== y) parent.set(y, x); };
       // Everything a pair needs is read once per work, never inside the pairs (3,725 Leonardos are seven million pairs):
-      // the catalogue row, the fingerprint as two numbers, and a signature of 144 (the centre of the picture on a 12 grid,
+      // the catalogue row, the fingerprint as two numbers, and a signature of 144 (the center of the picture on a 12 grid,
       // normalised), whose dot product shortlists in a few operations. The loop yields to visitors every few thousand pairs.
       const cat = new Map(ws.map(w => [w.id, catRow(w)]));
       const hs = new Map(ws.map(w => [w.id, /^[0-9a-f]{16}$/i.test(w.dhash || '') ? [parseInt(w.dhash.slice(0, 8), 16) >>> 0, parseInt(w.dhash.slice(8), 16) >>> 0] : null]));
       const pop = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
-      // Signatures at three scales of the centre (the whole, .85, .7), so a frame round the picture or a centred detail
+      // Signatures at three scales of the center (the whole, .85, .7), so a frame round the picture or a centered detail
       // still reaches the full look: A's whole against B's three, B's whole against A's two smaller.
       const sigOf = (r, sc) => { const v = pairs.sample(r.grey, 1, sc, 0.5, 0.5, 12, 12); let m = 0; for (const x of v) m += x; m /= v.length; let n2 = 0; for (let i = 0; i < v.length; i++) { v[i] -= m; n2 += v[i] * v[i]; } n2 = Math.sqrt(n2) || 1; for (let i = 0; i < v.length; i++) v[i] /= n2; return v; };
       const sig = new Map(); for (const w of ws) { const r = R.get(w.id); if (r) sig.set(w.id, [sigOf(r, 1), sigOf(r, 0.85), sigOf(r, 0.7)]); }

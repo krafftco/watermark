@@ -3,8 +3,8 @@
 // iPhone, their Duo, their MacBook; the point is more ways to live with art"; and the Samsung Frame). A work made to the
 // exact pixels of a screen: filled to the edge (cropped where the eye is least, by sharp's attention), or set whole on
 // the dark like a print in a mat. Never stretched past what the file holds: when filling would enlarge a picture more
-// than half again, it is set whole instead. The colour and the maker's name travel inside the file.
-// Who may take one: anyone, for an open work (the public domain, CC0, CC BY); the holder of any licence on a maker's
+// than half again, it is set whole instead. The color and the maker's name travel inside the file.
+// Who may take one: anyone, for an open work (the public domain, CC0, CC BY); the holder of any license on a maker's
 // work (a Collect is a personal copy; a background is the most personal use there is); the maker and the house. Anyone
 // else is shown the sizes and the way to Collect.
 const SCREENS = [

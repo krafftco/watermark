@@ -114,7 +114,8 @@ let dir;
   // Wander: still two presses from Wander.
   if (!REPORT) {
     await p.goto(base + '/wander', { waitUntil: 'load' }); await p.waitForTimeout(700);
-    await p.tap('.tb [data-find-open], .tb a[href="/find"]'); await p.waitForSelector('.fd-w, .fd-way', { timeout: 5000 });
+    // (8 Dec) Find left the bar; in Wander it is the glass at the top
+    await p.tap('.st-top [data-find-open]'); await p.waitForSelector('.fd-w, .fd-way', { timeout: 5000 });
     const f = await p.evaluate(() => { const k = document.querySelector('.fd-k'); const a = document.querySelector('a.fd-way'); const wn = a && a.parentNode.querySelector('a.fd-wn'); const first = document.querySelector('.fd-k ~ a, .fd-ways a'); return { k: k ? k.textContent.trim() : '', first: first === a || (first && first.contains && a && a.parentNode === first) || !!(a && a.closest('.fd-wr') && !a.closest('.fd-wr').previousElementSibling.matches('.fd-wr, a')), wn: wn ? wn.getAttribute('href') : '', wnName: wn ? wn.getAttribute('aria-label') : '', wnBox: wn ? (r => [Math.round(r.width), Math.round(r.height)])(wn.getBoundingClientRect()) : null, href: a ? a.getAttribute('href') : '', text: a ? a.textContent.replace(/\s+/g, ' ').trim() : '', img: a && a.querySelector('img') ? a.querySelector('img').getAttribute('src') : '' }; });
     assert.ok(f.k === 'Museums' && f.first, `Find opens with the museums (${JSON.stringify(f)})`);
     assert.ok(f.href === '/m/the-old-hall', `the museum's row goes to its page (${f.href})`);

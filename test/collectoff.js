@@ -63,10 +63,10 @@ const V = require('../src/views');
   r = await form(ben, `/buy/${wc.slug}`, { use: 'social' }); assert.ok(!/checkout\.stripe\.test/.test(r.headers.get('location') || ''), 'POST /buy with Collect does not reach payment');
   r = await form(ben, `/buy/${wp.slug}`, { use: 'social' }); assert.ok(!/checkout\.stripe\.test/.test(r.headers.get('location') || ''), 'nor on another work');
   r = await go(ben, `/pay/${wc.slug}`, { method: 'POST', headers: { accept: 'application/json' } }); assert.equal(r.status, 404, 'the express Collect is closed');
-  t = await page(ben, `/license/${wc.slug}`); { const m = t.match(/.{200}(name="use"[^>]*value="(social|reference)"|data-holds-for="(social|reference)").{100}/); assert.ok(!m, 'the licence check offers no Collect: ' + (m && m[0])); }
+  t = await page(ben, `/license/${wc.slug}`); { const m = t.match(/.{200}(name="use"[^>]*value="(social|reference)"|data-holds-for="(social|reference)").{100}/); assert.ok(!m, 'the license check offers no Collect: ' + (m && m[0])); }
   assert.equal(app.locals.collectFor(null, wp.slug), null, 'the letter and the basket find nothing to collect');
   const wj = app.locals.workJSON(wc); assert.ok(!wj.uses.some(u => u.key === 'social' || u.key === 'reference'), 'the public record lists no Collect');
-  console.log('ok: Collect is closed at /buy, /pay, the licence check, the basket and the record');
+  console.log('ok: Collect is closed at /buy, /pay, the license check, the basket and the record');
 
   // ---- the wall label ---------------------------------------------------------------------------------------------------
   const label = html => { const m = html.match(/<div class="wlb" id="label">([\s\S]*?)<\/div>/); return m ? m[1].replace(/<[^>]+>/g, ' ').replace(/&middot;/g, '·').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim() : null; };
@@ -79,14 +79,14 @@ const V = require('../src/views');
   assert.ok(t.indexOf('class="wlb"') > t.indexOf('class="plate"') && !/<figure[^>]*>[^]*?class="wlb"[^]*?<\/figure>/.test(t.slice(t.indexOf('class="plate"') - 200, t.indexOf('class="wlb"'))), 'the label hangs under the picture, not over it');
   t = await page(stranger, `/w/${wc.slug}`); L = label(t);
   assert.ok(L.includes('Edition of 10 · 1 held'), 'the Collect edition: what is held, and no new issue: ' + L);
-  assert.ok(!/\buse=(editorial|commercial|campaign)"[^>]*>[^<]*<span class="un">[^<]*<\/span><span class="up">/.test(t), 'a licence keeps its price inside the licence check');
+  assert.ok(!/\buse=(editorial|commercial|campaign)"[^>]*>[^<]*<span class="un">[^<]*<\/span><span class="up">/.test(t), 'a license keeps its price inside the license check');
   assert.ok(!t.includes('The first collector will be No.'), 'no invitation to be the first collector');
   console.log('ok: the label: ' + L);
 
   // ---- the holder: unchanged -------------------------------------------------------------------------------------------
   const after = { cert: await page(anna, `/c/${held.ref}?k=${held.download_token}`), yours: await page(anna, '/yours') };
   const now = db.prepare('SELECT * FROM licenses WHERE ref=?').get(held.ref);
-  assert.deepStrictEqual({ ...now }, { ...held }, 'the licence row is unchanged');
+  assert.deepStrictEqual({ ...now }, { ...held }, 'the license row is unchanged');
   assert.equal(db.prepare('SELECT COUNT(*) n FROM ledger').get().n, entries, 'nothing was written to the register by the switch');
   const strip = h => h.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\b(nonce|data-t|data-at)="[^"]*"/g, '');
   assert.equal(strip(after.cert), strip(before.cert), 'the certificate (the papers) renders exactly as before');

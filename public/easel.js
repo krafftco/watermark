@@ -1,7 +1,7 @@
 // The easel (20 Oct; 2 Nov, Will: "put the easel on the forefront: people use these images as reference while they paint
 // and draw; the phone or the Duo on its stand is the easel"). The work held for a study session. Pinch, drag, wheel and
 // keys move the view; Hold locks it; the teacher's tools are CSS and SVG filters on the picture, nothing sent anywhere.
-// Value (P) reads any passage's value, 0 black to 10 white, and its colour; Side by side (B) sets the colour beside the
+// Value (P) reads any passage's value, 0 black to 10 white, and its color; Side by side (B) sets the color beside the
 // values, the notan or the squint, the two moving together; On the stand puts everything away, holds the view and keeps
 // the screen awake. The tools you used are remembered on this device.
 (function () {

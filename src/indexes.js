@@ -1,6 +1,6 @@
 'use strict';
 // The indexes (9 Nov 2026; Scale 4/5). The house grew from 400 works to 62,000 with one index on `works` beyond its
-// slug: every "this maker's works", "what is held", "this work's licences" read the whole table. Each is made if it is
+// slug: every "this maker's works", "what is held", "this work's licenses" read the whole table. Each is made if it is
 // not there; one that cannot be made (a column a fresh house does not have yet) is skipped and said in the log. Made by
 // the process that runs the chores (the worker, or a house that is one process), never by the website or a scribe, so
 // the first build on a large house never holds a visitor.
@@ -77,7 +77,7 @@ const LIST = [
   ['works_title_lower', 'works (lower(title))'], // (#179) Find: the works whose title is exactly what was typed, when a common word meets the ceiling
 ];
 // On Postgres (16 Nov, #28's review) every index is built CONCURRENTLY: the build takes no lock that holds a write, so the
-// website's writes to works, makers, the register and licences never wait on the worker's first build on a large house.
+// website's writes to works, makers, the register and licenses never wait on the worker's first build on a large house.
 // It runs as a statement of its own, never inside a transaction (pgsync's exec of one statement is a simple query). A
 // concurrent build that dies half-way (a restart, a deploy, a duplicate) leaves the index INVALID, and IF NOT EXISTS
 // would then skip it for ever: so each pass first asks pg_index for any of these names not `indisvalid`, says so in the

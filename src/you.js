@@ -8,7 +8,7 @@
 // answer as before; this is the front of them.
 
 const I = require('./icons');
-const KINDS = [['collected', 'Collected'], ['reading', 'Reading'], ['walls', 'Walls'], ['folders', 'Folders'], ['albums', 'Albums'], ['work', 'My work']];
+const KINDS = [['collected', 'Collected'], ['reading', 'Reading'], ['walls', 'Walls'], ['folders', 'Folders'], ['seen', 'Seen'], ['albums', 'Albums'], ['work', 'My work']];
 
 function mountYou({ db, V, app }) {
   const { esc, money } = V;
@@ -18,7 +18,8 @@ function mountYou({ db, V, app }) {
 
   // Everything this person has, as tiles of one shape: { k, href, img, title, line, round }.
   function library(b, m, col, hand) {
-    const out = { collected: [], reading: [], walls: [], folders: [], albums: [], work: [] };
+    const out = { collected: [], reading: [], walls: [], folders: [], seen: [], albums: [], work: [] };
+    if (app.locals.sawit) { try { out.seen = app.locals.sawit.tiles(b); } catch (e) { /* the rest of You stands */ } } // (8 Dec) a tile for each visit: sawit.js
     for (const i of col.items) out.collected.push({ id: i.id, ref: i.ref || null, numbered: !!i.collector_no, active: i.status === 'active', href: i.ref ? `/yours/p/${i.ref}` : `/w/${i.slug}`, img: `/img/${i.slug}/screen`, slug: i.slug, title: i.title, at: i.starts_at, maker: i.maker, line: `${i.collector_no ? `No. ${i.collector_no}${i.edition_size ? ` of ${i.edition_size}` : ''} · ` : ''}${i.maker}${i.status === 'expired' ? ' · ended' : ''}`,
       menu: i.ref && i.status === 'active' && i.use_kind === 'print' ? [['Open it', `/yours/p/${i.ref}`], ['On your TV', '/frame'], ['Wander from here', `/wander?in=mine&at=${i.slug}`], ['The papers', `/c/${i.ref}`], ['Pass it on', '/yours?tab=files#send']] /* (#224) a bought print: no file to print from */ : i.ref && i.status === 'active' ? [['Open it', `/yours/p/${i.ref}`], ['Print it', `/yours/p/${i.ref}#print`], ['Print on Instax', `/yours/p/${i.ref}/instax?film=mini`, 'download'], ['As a background', `/w/${i.slug}#backgrounds`], ['Post that it is yours', `/w/${i.slug}/placard.jpg?ref=${encodeURIComponent(i.ref)}&dl=1`, 'download'], ['On your TV', '/frame'], ['Wander from here', `/wander?in=mine&at=${i.slug}`], ['The papers', `/c/${i.ref}`], ['Pass it on', '/yours?tab=files#send']] : null });
     for (const r of q(`SELECT r.status, r.chapter, r.chapters, r.pct, t.slug, t.title, t.author FROM reading_list r JOIN texts t ON t.id=r.text_id WHERE r.buyer_id=? AND t.public=1 ORDER BY CASE r.status WHEN 'reading' THEN 0 WHEN 'want' THEN 1 ELSE 2 END, r.updated_at DESC LIMIT 200`, b.id))
@@ -84,10 +85,11 @@ function mountYou({ db, V, app }) {
       return `<section class="yu-sec"><header><h2>${label}</h2>${more ? `<a href="/yours?k=${x}">All ${list.length}</a>` : ''}</header><div class="yu-row">${list.slice(0, 8).map(t => tile(t)).join('')}</div></section>`;
     };
     const acts = x => ({
-      collected: `<a href="/wander?in=mine">Wander them</a><a href="/yours?tab=gallery">Show it</a><a href="/yours?tab=files">Papers and licences</a>${b.public ? `<a href="/g/${esc(b.code)}">Your public gallery</a>` : ''}`,
+      collected: `<a href="/wander?in=mine">Wander them</a><a href="/yours?tab=gallery">Show it</a><a href="/yours?tab=files">Papers and licenses</a>${b.public ? `<a href="/g/${esc(b.code)}">Your public gallery</a>` : ''}`,
       reading: `<a href="/yours/reading">Your reading</a><a href="/library">The Library</a>`,
       walls: `<a href="/yours?tab=hangs">Make a wall</a>`,
       folders: '<span class="yu-hint">Private to you. In Wander, hold Save to put a work in a folder.</span>',
+      seen: '<a href="/yours/seen">What you have seen</a><a href="/art/visit">Where the originals are kept</a><span class="yu-hint">Private to you.</span>',
       albums: '',
       work: `<a href="/account">Your studio</a><a href="/account/table">The Library</a><a href="/account/upload">Add work</a>`,
     }[x] || '');
@@ -111,7 +113,7 @@ ${total ? `<div class="yu-bar"><nav class="yu-chips" aria-label="What you have">
 ${k === 'all' ? KINDS.map(section).join('') : `<div class="yu-acts">${acts(k)}${k === 'collected' && lib.collected.length > 1 ? `<span class="yu-sort">${[['yours', 'Your order'], ['new', 'Newest'], ['maker', 'By maker']].map(([v, l]) => `<a href="/yours?k=collected${v === 'yours' ? '' : `&sort=${v}`}"${v === sort ? ' aria-current="true"' : ''}>${l}</a>`).join('')}</span>` : ''}${arrange ? '<span class="yu-hint">Drag to arrange; it is kept in this order everywhere</span>' : ''}</div>${arrange ? `<div class="yu-grid" data-arrange-items="/yours/order">${list.map(t => tile(t, true)).join('')}</div><script src="/static/arrange.js?v=${V.VER}" defer></script>` : `<div class="yu-grid">${list.map(t => tile(t)).join('')}</div>`}`}
 <p class="yu-none" data-yu-none hidden>Nothing of yours by that word.</p>`
   : `<div class="yu-empty"><p>Nothing here yet. What you collect, read, hang and are given will be kept here, with its papers.</p><div class="yc-next"><a href="/wander" data-nv-wander><b>Look around</b><span>Wander the collection, one work at a time.</span></a><a href="${isMaker ? '/account' : '/join'}"><b>${isMaker ? 'Your studio' : 'Make things?'}</b><span>${isMaker ? 'Your work, your page, your prices.' : 'Open your studio: put your work in, keep it, hang the best.'}</span></a></div></div>`}
-<nav class="yu-more" aria-label="Everything else"><a href="/yours?tab=files">Papers and licences</a>${V.isQuiet && V.isQuiet() ? '' : '<a href="/yours?tab=cabinet">Your cabinet</a><a href="/yours?tab=market">The market</a>'}<a href="/yours/kept">Kept</a><a href="/yours/following">Following</a><a href="/yours/looking">Your looking</a><a href="/notices">Notices</a><a href="/yours/devices">Your devices</a><a href="/yours?tab=settings">Settings</a><a href="/everything">Every room</a></nav>
+<nav class="yu-more" aria-label="Everything else"><a href="/yours?tab=files">Papers and licenses</a>${V.isQuiet && V.isQuiet() ? '' : '<a href="/yours?tab=cabinet">Your cabinet</a><a href="/yours?tab=market">The market</a>'}<a href="/yours/kept">Kept</a><a href="/yours/following">Following</a><a href="/yours/looking">Your looking</a><a href="/notices">Notices</a><a href="/yours/devices">Your devices</a><a href="/yours?tab=settings">Settings</a><a href="/everything">Every room</a></nav>
 </section><script>(function(){var q=document.querySelector('[data-yu-q]');if(q)q.addEventListener('input',function(){var v=q.value.trim().toLowerCase(),any=false;document.querySelectorAll('.yu-tw').forEach(function(t){var on=!v||t.getAttribute('data-q').indexOf(v)>=0;t.hidden=!on;if(on)any=true});document.querySelectorAll('.yu-sec').forEach(function(s){s.hidden=!!v&&!s.querySelector('.yu-tw:not([hidden])')});document.querySelector('[data-yu-none]').hidden=any});document.addEventListener('click',function(e){document.querySelectorAll('.yu-mn[open]').forEach(function(d){if(!d.contains(e.target))d.removeAttribute('open')})})})()</script>`;
     return V.layout({ title: `${name ? `${name} · ` : ''}You · Watermark`, path: '/yours', body });
   }

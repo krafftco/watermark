@@ -2,7 +2,7 @@
 // wave goes up and down: that's our loading, a beautiful animation"; 25 Oct: "it doesn't need to go up and down"; the
 // tiled logo showed its seams). One true wave now: a sine drawn at the mark's weight and wavelength, three periods in a
 // window one logo wide, slid left by exactly one window over and over, so the crest travels and nothing ever joins or
-// bobs. `WMWave.show(where)` puts it up (fixed, top centre, unless `where` is an element to fill); `hide()` takes it
+// bobs. `WMWave.show(where)` puts it up (fixed, top center, unless `where` is an element to fill); `hide()` takes it
 // down; it never shows for less than 400 ms so it never flickers. Shown by the house: on any same-origin navigation
 // that takes more than 250 ms (a tap on a link, a form sent), while Wander fetches more, while Find searches, and by
 // any script that asks. Reduced motion: it holds still and fades instead.

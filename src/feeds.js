@@ -5,7 +5,7 @@ const ROLE = require('./role');
 // background job, resumable, with a desk that shows progress and names every miss, the way the canon run does for books.
 // A feed is read into items of one shape ({ id, label, summary, image, meta [{label, value}], artist?, kind? }: the IIIF
 // importer's shape) and each item goes through the same door as a manifest's canvas (`iiif.take`: the picture fetched,
-// the bag check, registerWork as the maker's, the licence and the year), so nothing is taken in by a second road.
+// the bag check, registerWork as the maker's, the license and the year), so nothing is taken in by a second road.
 // Readers: a CSV (by address or a file: title, image, source, place, date, medium, description, artist, kind, credit);
 // OAI-PMH Dublin Core (ListRecords with resumptionToken paging; the first identifier that is a picture, else a IIIF
 // image service); a IIIF Collection (its manifests walked, each through parseManifest); a IIIF manifest or the Met's
@@ -89,7 +89,7 @@ function siItems(rows) {
   return out;
 }
 
-// Wikimedia Commons pages (api.php, generator=categorymembers + imageinfo) → items: the original file, the licence per file
+// Wikimedia Commons pages (api.php, generator=categorymembers + imageinfo) → items: the original file, the license per file
 // (LicenseUrl, else LicenseShortName), the title from ObjectName else the file's name, the artist and date from extmetadata.
 // A scan past BIG_PX (the Google Art Project's Starry Night is 712 MP; the house's door takes 400, and a decode that size
 // fills the box) comes in as Wikimedia's own 7680-pixel rendering instead (31 Oct).
@@ -186,7 +186,7 @@ function mountFeeds(app, { db, V, C, isStudio, studioOnly, ledger, upload }) {
     }
     if (kind === 'catalogue') { const C2 = app.locals.catalogue; const qid = (String(job.url).match(/Q\d+/) || [])[0]; if (!C2 || !qid) throw new Error('an artist’s Wikidata address'); yield { items: C2.items(qid).slice(0, LIM), cursor: null }; return; }
     if (kind === 'commons') {
-      // Wikimedia Commons: a category's files with their extmetadata (the licence per file), paged by gcmcontinue.
+      // Wikimedia Commons: a category's files with their extmetadata (the license per file), paged by gcmcontinue.
       const cat = decodeURIComponent((String(job.url).match(/(Category:[^?#&]+)/) || [])[1] || '').replace(/_/g, ' '); if (!cat) throw new Error('a category address (commons.wikimedia.org/wiki/Category:…)');
       // The whole tree (2 Nov, Will: "all his notebooks"; the Codex Atlanticus keeps its pages in subcategories): the
       // category and every subcategory under it, COMMONS_DEPTH deep and COMMONS_CATS wide at most. The cursor is 'index of
@@ -380,7 +380,7 @@ ${req.query.ok ? `<p class="ok">${esc(req.query.ok)}</p>` : ''}${req.query.err ?
 <label>The address <input name="url" placeholder="https://…/oai?verb=ListRecords&metadataPrefix=oai_dc · a manifest or collection · a CSV · the Met’s search"></label>
 <label>Or a file <input type="file" name="file" accept=".csv,.txt,text/csv,text/plain"></label>
 <label>For which maker <select name="maker">${mk.all().map(m => `<option value="${m.id}">${esc(m.name)}${m.kind === 'institution' ? ' · institution' : ''}</option>`).join('')}</select></label>
-<label>Licence on arrival <select name="open"><option value="">The maker’s own terms</option><option value="pd">Public domain</option><option value="cc0">CC0</option><option value="cc-by">CC BY</option><option value="cc-by-sa">CC BY-SA</option><option value="cc-by-nc">CC BY-NC</option></select></label>
+<label>License on arrival <select name="open"><option value="">The maker’s own terms</option><option value="pd">Public domain</option><option value="cc0">CC0</option><option value="cc-by">CC BY</option><option value="cc-by-sa">CC BY-SA</option><option value="cc-by-nc">CC BY-NC</option></select></label>
 <label>At most <input name="max" type="number" min="1" max="${MAX}" placeholder="${MAX}"></label>
 <label class="chk"><input type="checkbox" name="show" value="1"> Show at once (else held back for review)</label>
 <button class="buy-btn">Bring it in</button></form>

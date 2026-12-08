@@ -104,9 +104,9 @@ async function pictures(dir) {
   await step('first screen', async () => {
     await go('/', 'first screen'); await p.waitForTimeout(900);
     const m = await look('first screen');
-    const bar = await p.evaluate(() => [].map.call(document.querySelectorAll('nav.tb > a, nav.tb > button'), e => e.innerText.trim()));
+    const bar = await p.evaluate(() => [].filter.call(document.querySelectorAll('nav.tb > a, nav.tb > button'), e => !e.hidden).map(e => e.innerText.trim()));
     notes.push(`the first screen is ${m.path}; the bar reads ${bar.join(' · ')}`);
-    if (bar.join(' ') !== 'Wander Discover Find You') hard('first screen', `the bar is not Wander · Discover · Find · You (${bar.join(' · ') || 'no bar'})`);
+    if (bar.join(' ') !== 'Wander Discover You') hard('first screen', `the bar is not Wander · Discover · You (${bar.join(' · ') || 'no bar'})`); // (8 Dec) Find is Discover's and the top bar's; Albums shows on a device that has one
     let you = await onScreen('nav.tb [data-tb-you]');
     if (!you || !you.hit || !you.shown) { // the bar is away: one touch on the picture asks for it
       const v = p.viewportSize(); await p.touchscreen.tap(v.width / 2, v.height * 0.42); touches++; await p.waitForTimeout(700);

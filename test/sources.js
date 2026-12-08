@@ -1,6 +1,6 @@
 // The sources (#170): a work from a museum's open collection is shown as theirs. Its page names them, gives their credit
 // line and their own page for the object, one tap away; the open credit is in their words (the Gallery's courtesy line);
-// the page's data and a free-and-clear file claim no copyright and no licence of the house's; the Met's attribution
+// the page's data and a free-and-clear file claim no copyright and no license of the house's; the Met's attribution
 // qualifier ('Workshop of') is kept and such a work is not hung as the master's. A maker's own work is unchanged.
 process.env.NODE_ENV = 'test';
 const assert = require('assert'); const fs = require('fs'); const path = require('path'); const os = require('os'); const sharp = require('sharp');
@@ -28,14 +28,14 @@ const { createApp } = require('../src/app');
   assert.ok(/Courtesy National Gallery of Art, Washington\. CC0/.test(html) && !/The public domain, 1665/.test(html), 'the open credit in the Gallery’s own words, the artist first, never the shelf in the artist’s place');
   assert.ok(!/partner|in partnership|official/i.test((html.match(/From the collection of[^<]*/) || [''])[0]), 'a source, never a partner');
   const ld = JSON.parse((html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) || [])[1]);
-  assert.ok(!ld.copyrightNotice && !ld.copyrightHolder && !ld.acquireLicensePage && /publicdomain\/zero/.test(ld.license) && ld.creator.name === 'Johannes Vermeer', 'the page’s data claims no copyright and no licence page: ' + JSON.stringify(ld).slice(0, 300));
+  assert.ok(!ld.copyrightNotice && !ld.copyrightHolder && !ld.acquireLicensePage && /publicdomain\/zero/.test(ld.license) && ld.creator.name === 'Johannes Vermeer', 'the page’s data claims no copyright and no license page: ' + JSON.stringify(ld).slice(0, 300));
   const take = Buffer.from(await (await fetch(`${base}/open/${w.slug}/take`)).arrayBuffer()).toString('latin1');
   assert.ok(!/All rights reserved/.test(take) && !/CopyrightOwner|LicensorName/.test(take) && /<xmpRights:Marked>False/.test(take) && !/Not for AI training/.test(take), 'a free-and-clear file claims nothing the source did not');
   assert.ok(/<photoshop:Credit>Johannes Vermeer, A Lady Writing, 1665\. Gift of Harry Waldron Havemeyer\. Courtesy National Gallery of Art, Washington\.<\/photoshop:Credit>/.test(take), 'and carries their credit');
   const api = await (await fetch(`${base}/api/v1/works/${w.slug}`)).json();
   assert.ok(!/©|Held and licensed/.test(api.credit) && /Courtesy National Gallery of Art, Washington/.test(api.credit) && api.copyright.holder === null && /nga\.gov/.test(api.copyright.source), 'the public API says the same: ' + JSON.stringify({ c: api.credit, r: api.copyright }));
   const eye = await (await fetch(`${base}/api/eye/${w.slug}`)).json();
-  assert.ok(/^CC0: no copyright is claimed here\./.test(eye.copyright) && !/©/.test(eye.copyright), 'the Watermark eye says the licence, not a ©: ' + eye.copyright);
+  assert.ok(/^CC0: no copyright is claimed here\./.test(eye.copyright) && !/©/.test(eye.copyright), 'the Watermark eye says the license, not a ©: ' + eye.copyright);
   // The Met's qualifier, through its own reader.
   const man = await I.parseMet('https://collectionapi.metmuseum.org/public/collection/v1.1/search?q=panel', fetchImpl, 5);
   const it = man.items[0]; assert.ok(it.meta.some(m => m.label === 'Attribution' && m.value === 'Workshop of Rogier van der Weyden') && !it.artist && it.hand, 'Workshop of kept, never the master’s: ' + JSON.stringify(it.meta.slice(0, 2)));
