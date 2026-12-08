@@ -1,4 +1,4 @@
-// The album (2 Nov, after Pic-Time): hearts on every photograph, the favourites shown alone and downloaded as one,
+// The album (2 Nov, after Pic-Time): hearts on every photograph, the favorites shown alone and downloaded as one,
 // and the album played as a film: two pictures cross-fading, five seconds each, quiet music made in the browser.
 (function () {
   var D = window.__DV; if (!D) return;

@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.124.1 · Albums on the bar · 8 December 2026
+
+- "Favorites" on an album is spelled as its readers spell it.
+- On a phone, the bar at the foot carries Albums for anyone who has one, so the pictures a friend sent are one press away. Find moves into Discover and the top bar.
+
 ## 1.124.0 · Finding a work by what it is · 8 December 2026
 
 - Every work on view can be found by its kind, its movement and when it was made, in any combination and in the order the works were made: Impressionist paintings; drawings of the nineteenth century; everything by one artist.
