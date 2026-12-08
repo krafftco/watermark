@@ -10,6 +10,13 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - A sign-in code to an address the house has never seen now goes only to a page that was opened first. A script typing addresses into the form is answered in words and nothing is sent.
 - There is a ceiling on codes to never-seen addresses, and an address that uses none is sent two in a day. People the house knows are never counted.
 
+## 1.124.0 · Finding a work by what it is · 8 December 2026
+
+- Every work on view can be found by its kind, its movement and when it was made, in any combination and in the order the works were made: Impressionist paintings; drawings of the nineteenth century; everything by one artist.
+- Each of those has an address of its own, and Find offers the shelf when one is typed.
+- A work is shelved by its artist's movement unless it has been placed by hand. Where the original is kept is not yet a way to cut the collection.
+- Other sites can ask the house for the same shelves, and for the list of them with their counts.
+
 ## 1.121.0 · The embed on a site of your own · 7 December 2026
 
 - One line on a site shows every picture there that the house holds from the house itself, with the mark and the card, over the site's own picture. Nothing is set per picture.
