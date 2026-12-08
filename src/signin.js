@@ -24,7 +24,8 @@ function mountSignin(app, { db, C, buyerOf, setBuyer, makerOf, setMaker, mail, l
   if (!db.prepare("SELECT 1 FROM pragma_table_info('signins') WHERE name='fresh'").get()) db.exec('ALTER TABLE signins ADD COLUMN fresh INTEGER NOT NULL DEFAULT 0');
   const T = process.env.NODE_ENV === 'test' ? 1e6 : 0; // a test house signs in a crowd in a minute; test/signindoor.js sets its own
   const NEW_HOUR = Number(process.env.SIGNIN_NEW_PER_HOUR || T || 20), NEW_DAY = Number(process.env.SIGNIN_NEW_PER_DAY || T || 60), PAIR = 2, STAMP_MIN = 2000, STAMP_LIFE = 12 * 3600e3;
-  const stampOn = () => (C.signinStamp != null ? !!C.signinStamp : process.env.NODE_ENV !== 'test'); // the tests post straight to the door; test/signindoor.js turns it on
+  const STAMP = C.signinStamp != null ? !!C.signinStamp : process.env.NODE_ENV !== 'test'; // settled as the house opens: the tests post straight to the door; test/signindoor.js turns it on
+  const stampOn = () => STAMP;
   const sign = t => crypto.createHmac('sha256', String(C.secret)).update(`signin-stamp:${t}`).digest('base64url').slice(0, 22);
   const stamp = () => { const t = Date.now(); return `${t}.${sign(t)}`; };
   const stampAge = st => { const m = /^(\d{13})\.([\w-]{22})$/.exec(String(st || '')); if (!m) return null; const want = Buffer.from(sign(m[1])), got = Buffer.from(m[2]); if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null; return Date.now() - Number(m[1]); };
