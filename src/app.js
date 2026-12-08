@@ -1162,7 +1162,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   const hosted = () => {
     if (Date.now() - HOSTED.at < 300e3) return HOSTED.m;
     const m = new Map();
-    try { for (const r of db.prepare("SELECT s.src, w.id, w.slug, w.title, w.rules, w.status, w.keep_back, w.width, w.height, w.maker_id FROM studios_imports s JOIN works w ON w.id=s.work_id WHERE w.status='held' ORDER BY s.rowid DESC LIMIT 20000").all()) { const k = imgPath(r.src); if (k && !m.has(k)) m.set(k, r); } } catch (e) { /* no imports yet */ }
+    try { for (const r of db.prepare("SELECT s.src, w.id, w.slug, w.title, w.rules, w.status, w.keep_back, w.width, w.height, w.maker_id FROM studios_imports s JOIN works w ON w.id=s.work_id WHERE w.status='held' ORDER BY s.created_at DESC, s.src LIMIT 20000").all()) { const k = imgPath(r.src); if (k && !m.has(k)) m.set(k, r); } } catch (e) { /* no imports yet */ }
     HOSTED = { at: Date.now(), m }; return m;
   };
   app.locals.hostedForget = () => { HOSTED.at = 0; };
