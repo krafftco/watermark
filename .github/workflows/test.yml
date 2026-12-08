@@ -264,7 +264,12 @@ jobs:
           path: ~/.cache/ms-playwright
           key: pw-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - id: install
-        run: timeout 600 npx playwright install --with-deps webkit || timeout 600 npx playwright install --with-deps webkit || { echo "::error title=reach-webkit::WebKit could not be installed (npx playwright install --with-deps webkit failed or stalled twice); the WebKit pass did not run"; exit 1; }
+        # (8 Dec) The runner's own package manager is sometimes at work as the job starts and holds the dpkg lock; both tries
+        # then failed within seconds of each other ("Unable to acquire the dpkg frontend lock") and the WebKit pass did not
+        # run, on every branch, for a morning. Each try now waits for the lock to be free (five minutes at most) first.
+        run: |
+          free() { for i in $(seq 1 60); do sudo fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1 || return 0; sleep 5; done; echo "the dpkg lock was still held after five minutes"; }
+          { free; timeout 600 npx playwright install --with-deps webkit; } || { sleep 20; free; timeout 600 npx playwright install --with-deps webkit; } || { echo "::error title=reach-webkit::WebKit could not be installed (npx playwright install --with-deps webkit failed or stalled twice); the WebKit pass did not run"; exit 1; }
       - run: |
           rc=0
           NODE_ENV=test REACH_JSON=/tmp/reach-webkit.json node scripts/reach-walk.js > /tmp/reach-webkit.txt 2>&1 || rc=$?
