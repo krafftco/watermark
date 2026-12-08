@@ -23,6 +23,7 @@ const { fingerprint, tidyText } = require('../src/pieces');
   let posts = [piece(),
     { slug: 'placeholder-photo-essay', title: 'Placeholder photo essay', url: 'https://studios.test/p/', published_at: '2026-12-02T09:00:00.000Z', tags: [], html: `<p>${WORDS}</p>`, plaintext: WORDS },
     { slug: 'an-early-one', title: 'An Early One', url: 'https://studios.test/e/', published_at: '2026-11-30T09:00:00.000Z', tags: [], html: `<p>${WORDS}</p>`, plaintext: WORDS },
+    { slug: 'a-stranger-writes', title: 'A Stranger Writes', url: 'https://studios.test/s/', published_at: '2026-12-04T09:00:00.000Z', tags: [], primary_author: { name: 'Nobody Here' }, html: `<p>${WORDS}</p>`, plaintext: WORDS },
     { slug: 'pictures-only', title: 'Pictures Only', url: 'https://studios.test/po/', published_at: '2026-12-03T09:00:00.000Z', tags: [], html: '<p>Three frames.</p>', plaintext: 'Three frames.' }];
   let calls = [];
   const fetchImpl = async url => { calls.push(String(url)); if (String(url).includes('/ghost/api/')) return { ok: true, json: async () => ({ posts }) }; const name = String(url).split('/').pop(); if (!imgs[name]) return { ok: false, status: 404 }; return { ok: true, arrayBuffer: async () => imgs[name] }; };
@@ -36,14 +37,14 @@ const { fingerprint, tidyText } = require('../src/pieces');
   try {
     // 1, 2
     let done = await sync.run(); assert(/include=tags,authors/.test(calls[0]) && /plaintext/.test(calls[0]), 'the feed is asked for authors and the words');
-    assert.deepStrictEqual(done.pieces, { new: 1, revised: 0, same: 0, passed: 3, withdrawn: 0 }, JSON.stringify(done));
+    assert.deepStrictEqual(done.pieces, { new: 1, revised: 0, same: 0, passed: 4, withdrawn: 0 }, JSON.stringify(done));
     const p = db.prepare('SELECT * FROM pieces WHERE slug=?').get('the-seine');
     assert(p && p.status === 'held' && p.maker_id === Number(wren), 'held under the author named');
     assert(/^WM\.2026\.T\d{4}$/.test(p.accession), 'an accession number in the house form: ' + p.accession);
     assert.strictEqual(p.sha256, fingerprint('The Seine', tidyText(`${WORDS}\n\n${SECRET}`)), 'the fingerprint is of the title and the words');
     const cover = db.prepare('SELECT slug FROM works WHERE id=?').get(p.cover_work_id); assert(cover, 'its lead picture is the work the house holds');
     const led = db.prepare("SELECT type, subject FROM ledger WHERE type LIKE 'piece.%' ORDER BY seq").all(); assert.deepStrictEqual(led.map(l => l.type), ['piece.held'], 'one line in the register');
-    assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM pieces").get().n, 1, 'the placeholder, the picture story and a piece from before the opening day are not taken');
+    assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM pieces").get().n, 1, 'the placeholder, the picture story, a piece from before the opening day and one by an author with no studio are not taken');
     // 3. the entry, and the words stay in
     let r = await get('/piece/the-seine'); assert.strictEqual(r.status, 200);
     assert(r.body.includes('The Seine') && r.body.includes('A morning on the water.') && r.body.includes(p.accession) && r.body.includes(p.sha256) && r.body.includes('Wren Hale'), 'the entry: title, standfirst, number, fingerprint, maker');
@@ -55,7 +56,7 @@ const { fingerprint, tidyText } = require('../src/pieces');
     r = await get('/piece/placeholder-photo-essay'); assert.strictEqual(r.status, 404); assert(r.body.length > 200, 'a page, not a bare status');
     r = await get('/ledger'); assert(/a written piece by Wren Hale, entered the catalogue/.test(r.body), 'the register says it in words');
     // 4. the same again, then a revision
-    done = await sync.run(); assert.deepStrictEqual(done.pieces, { new: 0, revised: 0, same: 1, passed: 3, withdrawn: 0 });
+    done = await sync.run(); assert.deepStrictEqual(done.pieces, { new: 0, revised: 0, same: 1, passed: 4, withdrawn: 0 });
     posts[0] = { ...piece(), plaintext: `${WORDS}\n\n${SECRET}\n\nA line added.`, html: `<p>${WORDS}</p><p>${SECRET}</p><p>A line added.</p>` };
     done = await sync.run(); assert.strictEqual(done.pieces.revised, 1);
     const p2 = db.prepare('SELECT * FROM pieces WHERE slug=?').get('the-seine'); assert(p2.sha256 !== p.sha256 && p2.accession === p.accession && p2.revised_at, 'a new fingerprint, the same number');
@@ -64,6 +65,8 @@ const { fingerprint, tidyText } = require('../src/pieces');
     // 6. the maker's page, from the house's own shelf
     calls = []; r = await get('/m/wren-hale'); assert.strictEqual(r.status, 200); assert(r.body.includes('href="/piece/the-seine"'), 'the piece is on its maker’s page, opening its entry');
     assert(!calls.some(u => /ghost\/api/.test(u)), 'and the magazine was not called while the visitor waited');
+    { const j = JSON.parse((await get('/api/v1/makers/wren-hale')).body); assert(j.roles.includes('Writer') && j.pieces.length === 1 && j.pieces[0].record === 'http://localhost/piece/the-seine' && j.pieces[0].read === 'https://studios.test/the-seine/' && j.pieces[0].id === p.accession, 'the makers\u2019 address gives another site the pieces: ' + JSON.stringify(j.pieces));
+      assert('portrait' in j && Array.isArray(j.links) && !JSON.stringify(j).includes(SECRET), 'and the identity, never the words'); }
     // 5. it leaves, and returns
     const keep = posts[0]; posts = posts.slice(1); done = await sync.run(); assert.strictEqual(done.pieces.withdrawn, 1);
     r = await get('/piece/the-seine'); assert.strictEqual(r.status, 404, 'the entry closes');

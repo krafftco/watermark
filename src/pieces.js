@@ -11,6 +11,8 @@
 //   - A piece that leaves the magazine is withdrawn: the entry closes, the record stays. One that returns is held again.
 //   - The register does not forget, so nothing enters it by accident: only pieces that came out on or after PIECES_SINCE
 //     (default 2026-12-20, the day No. 1 is published) are taken. Earlier pieces are brought in by setting it earlier.
+//   - A piece is filed under the maker whose name is its author's in Ghost; an author with no studio here is passed over
+//     until they have one. A post with no author named is the house maker's.
 //   - A placeholder is not a piece: a post whose slug or title says "placeholder", or that carries the tag
 //     #no-catalogue, is passed over.
 // Its own table, not `texts`: some thirty rooms read `texts` and serve the body (the Library, the reading room, the
@@ -34,7 +36,9 @@ function createPieces({ db, ledger, houseMaker, log = console.log }) {
   const makerOf = post => {
     const names = [post.primary_author, ...(post.authors || [])].filter(Boolean).map(a => String(a.name || '').trim()).filter(Boolean);
     for (const n of names) { const m = db.prepare('SELECT id, name, handle FROM makers WHERE lower(name)=lower(?) ORDER BY id LIMIT 1').get(n); if (m) return m; }
-    return houseMaker();
+    // An author the house does not know is nobody's catalogue yet: the piece waits (it is taken on a later run, once
+    // they have a studio under that name). Never filed under another maker; the register would keep the mistake.
+    return names.length ? null : houseMaker();
   };
   // The lead picture, as the sync names it: the original, not a resized copy.
   const coverOf = post => { if (!post.feature_image) return null; const r = db.prepare('SELECT work_id FROM studios_imports WHERE src=? AND work_id IS NOT NULL').get(String(post.feature_image).replace(/\/size\/w\d+(\/format\/\w+)?\//, '/')); return r ? r.work_id : null; };
@@ -47,7 +51,8 @@ function createPieces({ db, ledger, houseMaker, log = console.log }) {
     const words = tidyText(post.plaintext || strip(post.html)); if (words.length < 200) return 'passed'; // a picture story with a line of text is its photographs
     const slug = String(post.slug).slice(0, 160), title = String(post.title).trim().slice(0, 200), sha = fingerprint(title, words), n = words.split(/\s+/).length;
     const stand = String(post.custom_excerpt || '').trim().slice(0, 400) || null, day = String(post.published_at || '').slice(0, 10) || null, url = post.url || null;
-    const m = makerOf(post), cover = coverOf(post), was = db.prepare(`SELECT ${COLS} FROM pieces p WHERE p.slug=?`).get(slug);
+    const m = makerOf(post); if (!m) return 'passed';
+    const cover = coverOf(post), was = db.prepare(`SELECT ${COLS} FROM pieces p WHERE p.slug=?`).get(slug);
     if (!was) {
       const id = db.prepare("INSERT INTO pieces (slug, maker_id, title, standfirst, published_at, url, cover_work_id, sha256, words, body, status) VALUES (?,?,?,?,?,?,?,?,?,?,'held')").run(slug, m ? m.id : null, title, stand, day, url, cover, sha, n, words).lastInsertRowid;
       const acc = `WM.${(day || new Date().toISOString()).slice(0, 4)}.T${String(id).padStart(4, '0')}`; // the house's accession form; T, a text, so it never meets a picture's number
