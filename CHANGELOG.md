@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.123.2 · Who is in the house · 8 December 2026
+
+- The house counts artists, not accounts: everyone whose work is on view, the artists of the past among them. It says how many keep their own work here and how many are in the public domain.
+- It no longer says every work is held by the person who made it; that was not true of a museum's work.
+
 ## 1.121.2 · For artists · 8 December 2026
 
 - The house says who it is for in wider words: "For artists" where it said "For photographers", on the front page, the makers' page, the door to a studio, About and the menus.

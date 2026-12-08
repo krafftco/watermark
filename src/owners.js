@@ -46,7 +46,7 @@ ${on ? `<section class="dr-st"><p class="k">The schedule</p>
     if (!studio(req)) return res.redirect(302, '/about');
     const n = {
       works: db.prepare("SELECT COUNT(*) n FROM works WHERE status='held'").get().n,
-      makers: db.prepare("SELECT COUNT(DISTINCT maker_id) n FROM works WHERE status='held'").get().n,
+      ...(() => { const c = require('./census').census(db, { rights: require('./art').rights }); return { makers: c.artists, own: c.own, past: c.past }; })(), // (8 Dec) artists, counted honestly: census.js
       collectors: db.prepare("SELECT COUNT(DISTINCT buyer_id) n FROM licenses WHERE buyer_id IS NOT NULL AND collector_no IS NOT NULL AND status IN ('active','expired')").get().n,
       register: db.prepare('SELECT COUNT(*) n FROM ledger').get().n,
       since: (db.prepare('SELECT MIN(at) a FROM ledger').get().a || '').slice(0, 4),
@@ -61,7 +61,7 @@ ${on ? `<section class="dr-st"><p class="k">The schedule</p>
 <p><b>Watermark</b> holds, shows, licenses and protects works of art at the source: the maker’s own deed and vault, the collector’s gallery, the register that cannot be quietly changed, and the Keys, its members’ club. It is the largest of Krafft’s companies and the one the others feed. <a href="/about">Why it exists →</a></p>
 <p><b>Krafft Studios</b> makes the house’s media: the founding collection, the stories, the films of its nights. <b>Krafft Design</b> builds brand systems for clients; its fees fund the rest today. <b>Krafft Ventures</b> holds the brands of its own, Dallas Golf Club among them.</p></section>
 
-<section class="dr-nums"><div><b>${n.works.toLocaleString('en-US')}</b><span>works held by Watermark</span></div><div><b>${n.makers}</b><span>maker${n.makers === 1 ? '' : 's'}</span></div><div><b>${n.collectors}</b><span>collector${n.collectors === 1 ? '' : 's'}</span></div><div><b>${n.register.toLocaleString('en-US')}</b><span>entries on the register${n.since ? `, since ${esc(n.since)}` : ''}</span></div></section>
+<section class="dr-nums"><div><b>${n.works.toLocaleString('en-US')}</b><span>works held by Watermark</span></div><div><b>${Number(n.makers).toLocaleString('en-US')}</b><span>artist${n.makers === 1 ? '' : 's'}: ${n.own} keeping their own work here, ${Number(n.past).toLocaleString('en-US')} of the past</span></div><div><b>${n.collectors}</b><span>collector${n.collectors === 1 ? '' : 's'}</span></div><div><b>${n.register.toLocaleString('en-US')}</b><span>entries on the register${n.since ? `, since ${esc(n.since)}` : ''}</span></div></section>
 <p class="note ow-note">The numbers are the house’s own, counted from its register at this moment, and they are small. The letter will report them each year as they are.</p>
 
 <section class="dr-st"><p class="k">How Krafft is owned</p>
