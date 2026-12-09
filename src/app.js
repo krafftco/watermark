@@ -51,6 +51,8 @@ function createApp(cfg = {}) {
     secret: cfg.secret || process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
     signinStamp: cfg.signinStamp, // (#369) tests post straight to the sign-in door; one test turns the stamp on
     stripeKey: cfg.stripeKey !== undefined ? cfg.stripeKey : process.env.STRIPE_SECRET_KEY,
+    // (9 Dec) Statements count only real money once the house takes real cards (payouts.js); a test can ask for it.
+    realMoneyOnly: cfg.realMoneyOnly,
     // Public by design: lets the page open Apple Pay / Google Pay / Link in place.
     stripePk: cfg.stripePk !== undefined ? cfg.stripePk : process.env.STRIPE_PUBLISHABLE_KEY,
     webhookSecret: cfg.webhookSecret !== undefined ? cfg.webhookSecret : process.env.STRIPE_WEBHOOK_SECRET,
@@ -1314,7 +1316,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
       if (pb && app.locals.pocket.spend(pb, u.price_cents, 'collect', ref, `${w.title.replace(/[.\s]+$/, '')}, No. ${(edition(w) || {}).sold + 1 || ''}`.replace(/, No\. $/, ''))) {
         db.prepare('UPDATE licenses SET buyer_id=?, licensee_name=?, licensee_email=? WHERE ref=?').run(pb.id, pb.name || 'Collector', pb.email || '', ref);
         grant(ref, { paid: true, price_cents: u.price_cents });
-        ledger.append(db, 'license.paid.pocket', ref, { work: w.slug, use: u.key, amount: u.price_cents });
+        ledger.append(db, 'license.paid.pocket', ref, { work: w.slug, use: u.key, amount: u.price_cents }); db.prepare("UPDATE licenses SET money='pocket' WHERE ref=?").run(ref);
         const pl = db.prepare('SELECT collector_no, download_token FROM licenses WHERE ref=?').get(ref) || {};
         if (req.body.json) return res.json({ ok: true, no: pl.collector_no || null, thanks: `/thanks/${ref}?k=${pl.download_token || ''}` });
         return res.redirect(`/thanks/${ref}?k=${pl.download_token || ''}`);
@@ -1705,7 +1707,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const refs = items.map(x => { const ref = nextRef(); db.prepare("INSERT INTO licenses (ref,work_id,use_id,licensee_name,licensee_email,price_cents,status,conditions,set_ref,buyer_id) VALUES (?,?,?,?,?,?,'awaiting_payment',?,?,?)").run(ref, x.w.id, x.u.id, (b && b.name) || 'Collector', (b && b.email) || '', x.u.price_cents, R.conditions(R.parse(x.w.rules)) || null, setRef, b ? b.id : null); stampHouse(ref, x.u); return ref; });
     const pocket = app.locals.pocket;
     if (req.body && req.body.from === 'pocket' && b && pocket && pocket.spend(b, total, 'collect', refs[0], `The basket: ${items.length} photograph${items.length === 1 ? '' : 's'}`)) {
-      for (const [i, ref] of refs.entries()) { grant(ref, { paid: true, price_cents: items[i].u.price_cents }); ledger.append(db, 'license.paid.pocket', ref, { work: items[i].w.slug, use: 'social', amount: items[i].u.price_cents, basket: true }); }
+      for (const [i, ref] of refs.entries()) { grant(ref, { paid: true, price_cents: items[i].u.price_cents }); ledger.append(db, 'license.paid.pocket', ref, { work: items[i].w.slug, use: 'social', amount: items[i].u.price_cents, basket: true }); db.prepare("UPDATE licenses SET money='pocket' WHERE ref=?").run(ref); }
       res.cookie('wm_bk', '', { maxAge: 0, path: '/' });
       return res.redirect(`/thanks/${refs[0]}`);
     }
@@ -2267,7 +2269,9 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   // Launch: every rail Watermark needs to take real money and keep its promises, checked in one place.
   app.get('/studio/launch', studioOnly, async (req, res) => {
     const key = C.stripeKey || '', live = /^(sk|rk)_live_/.test(key);
-    const last = db.prepare('SELECT * FROM stripe_events ORDER BY at DESC LIMIT 1').get();
+    // (9 Dec) The light is for a live event: a test event from October kept it green while the live endpoint was off.
+    const lastAny = db.prepare('SELECT * FROM stripe_events ORDER BY at DESC LIMIT 1').get();
+    const last = live ? db.prepare('SELECT * FROM stripe_events WHERE livemode=1 ORDER BY at DESC LIMIT 1').get() : lastAny;
     const seen = new Set(db.prepare('SELECT DISTINCT type FROM stripe_events').all().map(r => r.type));
     // Every event the house listens for (27 Oct: the list had three; invoice.paid runs the standing orders, account.updated
     // the bank letter and Connect, checkout.session.expired the market), so Launch says when the endpoint is short one.
@@ -2286,7 +2290,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
         { ok: !!C.stripePk, name: 'Payment sheet on the page (Apple Pay, cards)', detail: C.stripePk ? 'Publishable key set' : 'STRIPE_PUBLISHABLE_KEY is not set: buyers go to Stripe Checkout instead of paying in place' },
         { ok: !!C.webhookSecret && !!endpoint && !endpoint.error, name: 'Webhook endpoint', detail: endpoint && endpoint.error ? 'Could not read from Stripe: ' + endpoint.error : endpoint ? endpoint.url : 'No endpoint at this address in Stripe' },
         { ok: !!endpoint && !missing.length, name: 'Webhook events', detail: missing.length ? 'Add in Stripe: ' + missing.join(', ') : 'All the events Watermark listens for' },
-        { ok: !!last, name: 'Webhook heard from', detail: last ? `${last.type}, ${last.at} UTC${last.livemode ? ' (live)' : ' (test)'}` : 'Nothing received yet. A test purchase will confirm it.' },
+        { ok: !!last, name: 'Webhook heard from', detail: last ? `${last.type}, ${last.at} UTC${last.livemode ? ' (live)' : ' (test)'}` : lastAny ? `No live event yet. The last heard was a test: ${lastAny.type}, ${lastAny.at} UTC. A real purchase will confirm it.` : 'Nothing received yet. A purchase will confirm it.' },
         { ok: false, manual: true, name: 'Payouts to other makers, writers and sellers', detail: 'Needs Stripe Connect, after counsel. Until then Watermark records each person\'s share and pays by hand.' } ] },
       { group: 'Email', items: [
         { ok: !!process.env.RESEND_API_KEY, name: 'Receipts, files and invitations by email', detail: process.env.RESEND_API_KEY ? `Sending as ${process.env.MAIL_FROM || 'the default address'}` : 'RESEND_API_KEY is not set: buyers get their file on the thanks page only, and no emails go out' } ] },

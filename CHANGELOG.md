@@ -7,6 +7,8 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 ## 1.126.0 · The rights desk · 10 December 2026
 
+- A maker's statement now counts only real money: a payment taken by card and not a test's, a pocket's payment, or a license the Studio has marked as paid outside Stripe. A test charge, a payment Stripe does not hold, and a license granted by hand are left out. The money check remembers what Stripe said of each license.
+- Launch: the webhook light is green only for a live event.
 - In the Studio, a desk for movements: the artists with the most works on view and no movement, each placed with one choice, and one artist's works placed by hand where they belong elsewhere.
 - A company, or anyone who has licensed work here, sees every license they hold on one page: the work, the maker, the use, where it may run, from when and until when, and the days left. What ends within thirty days comes first and can be renewed from there. The list downloads as a file for their own records.
 - It is private to the address the licenses are held at; signing in with that address opens it. The holder can show the desk to colleagues, who see it and can change nothing.

@@ -6387,3 +6387,5 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 .mvd-w{margin:24px 0 40px;padding:20px 0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}.mvd-w h2{margin:0 0 6px}
 .mvd-g{list-style:none;margin:20px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 16px}.mvd-g label{display:grid;grid-template-columns:20px 48px 1fr;align-items:center;gap:10px;min-height:56px;cursor:pointer}.mvd-g img{width:48px;height:48px;object-fit:cover;border-radius:2px;background:var(--ln)}.mvd-g span{min-width:0;font-size:13px}.mvd-g b{font-weight:500}.mvd-g i{display:block;font-style:normal;color:var(--mu);font-size:12px}
 .mvd-bar{position:sticky;bottom:0;padding:12px 0;background:var(--bg,#fff);border-top:1px solid var(--ln)}
+/* The money check: saying a hand grant was paid outside Stripe. */
+.mnc-f{display:inline;margin-left:10px}.mnc-b{min-height:32px;border:0;background:none;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
