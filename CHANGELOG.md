@@ -7,6 +7,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 ## 1.126.0 · The rights desk · 10 December 2026
 
+- **An album on a phone saves to Photos (#395).** Download on a photograph of any album opens the phone’s share sheet with the photograph (Save Image); before, the album most people are sent went to Files. Download all and favorites hand the photographs over in groups of ten, a tap a group, with the one .zip a press away. On a computer nothing changes: files go to Downloads.
 - **Demonstration.** Studio → Demonstration turns it on for the one browser signed in to the Studio, for four hours. While it is on, licensing a work from that browser takes no money: the license is granted at once, lasts a day, takes no collector’s number, is in no statement, and has a register line of its own (a demonstration by the house, nothing paid). Everyone else pays as always. A print cannot be demonstrated.
 - A maker's statement now counts only real money: a payment taken by card and not a test's, a pocket's payment, or a license the Studio has marked as paid outside Stripe. A test charge, a payment Stripe does not hold, and a license granted by hand are left out. The money check remembers what Stripe said of each license.
 - Launch: the webhook light is green only for a live event.

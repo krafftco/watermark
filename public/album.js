@@ -57,7 +57,8 @@
       var a = e.target.closest && e.target.closest('a[href]'); if (!a || !root.contains(a)) return;
       var u = a.getAttribute('href') || ''; var m = /\/([^\/?#]+)\/file(\?|$)/.exec(u); if (!m && !/\/all\.zip(\?|$)/.test(u)) return;
       if (m && took.indexOf(decodeURIComponent(m[1])) < 0) took.push(decodeURIComponent(m[1]));
-      if (!sheet) setTimeout(function () { if (!sheet && !D.mine) open(); }, 700); // the download goes first; the offer follows it
+      // the download goes first; the offer follows it (9 Dec: and waits while an album is being handed to Photos, save.js)
+      if (!sheet) setTimeout(function offer() { if (sheet || D.mine) return; if (window.__WM_SAVING) return void setTimeout(offer, 1200); open(); }, 700);
     }, true);
   })();
   var Q = root.getAttribute('data-dv-q') || ''; // (#198) the album's own address travels with each picture
