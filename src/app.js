@@ -351,8 +351,8 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
     const w = db.prepare('SELECT * FROM works WHERE id=?').get(l.work_id);
     const maker = mk(w); // the work's own maker
     const start = new Date();
-    const end = u.term_months ? new Date(start.getTime()) : null;
-    if (end) end.setUTCMonth(end.getUTCMonth() + u.term_months);
+    const end = extra.ends ? new Date(extra.ends) : u.term_months ? new Date(start.getTime()) : null;
+    if (end && !extra.ends) end.setUTCMonth(end.getUTCMonth() + u.term_months);
     const token = u.kind === 'print' ? null : nanoid(32);
     // (#123) The claim: only the call that moves the license to active goes on. Several copies of the website (and the
     // worker's settleAll) may grant one ref at the same moment: Stripe's webhook on one, the buyer's return on another.
@@ -371,7 +371,7 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
     if (extra.paid && app.locals.hangs) { try { app.locals.hangs.reward(q.lic.get(ref), w); } catch (e) { console.error('[curation]', e.message); } }
     if (extra.paid && app.locals.platform) { try { app.locals.platform.reward(q.lic.get(ref), w); } catch (e) { console.error('[platform]', e.message); } }
     if (extra.paid && app.locals.galleries) { try { app.locals.galleries.cut(q.lic.get(ref), w, maker.share_pct || 85, FEE.makerOf(q.lic.get(ref), maker.share_pct || 85)); } catch (e) { console.error('[representation]', e.message); } }
-    ledger.append(db, 'license.granted', ref, { work: w.slug, fingerprint: w.sha256, use: u.key, starts: start.toISOString(), ends: end ? end.toISOString() : null, paid: !!extra.paid, house: (q.lic.get(ref) || {}).house_cents ?? undefined });
+    ledger.append(db, extra.demo ? 'license.demonstration' : 'license.granted', ref, { work: w.slug, fingerprint: w.sha256, use: u.key, starts: start.toISOString(), ends: end ? end.toISOString() : null, paid: !!extra.paid, house: (q.lic.get(ref) || {}).house_cents ?? undefined });
     if (extra.paid && app.locals.legal) { try { app.locals.legal.accept('buyer', l.buyer_id, 'house', null, ref); } catch (e) { console.error('[legal]', e.message); } } // paying accepts the terms of the house
     if (extra.paid && app.locals.bridge) app.locals.bridge.notice(ref).catch(e => console.error('[bridge]', e.message));
     if (app.locals.onGrant) { try { app.locals.onGrant(q.lic.get(ref), extra); } catch (e) { console.error('[editions]', e.message); } } // a print edition: the number, the order, the register
@@ -1323,6 +1323,8 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
       }
       if (req.body.json) return res.json({ ok: false, why: 'Your pocket does not cover it.' });
     }
+    // (9 Dec) A demonstration by the Studio, in its own signed-in browser: no money is asked for (demo.js).
+    if (app.locals.demo) { const to = app.locals.demo.take(req, { ref, w, u, grant, buyer: buyerOf(req) }); if (to) return req.body.json ? res.json({ ok: true, thanks: to }) : res.redirect(303, to); }
     ledger.append(db, 'license.checkout', ref, { work: w.slug, use: u.key });
     try {
       const s = await stripe.checkout.sessions.create({
@@ -2520,6 +2522,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./grid').mountGrid(app, { db, V }); // (#248) a page is a header and a grid: a maker's, a museum's, an artist's
   require('./frame').mountFrame(app, { db, C, V, stripe, buyerOf, ledger, pocket: app.locals.pocket, nextRef, grant, SERIES: require('./series'), collectUse: w => { if (!w) return null; const m = mk(w); const u = q.uses.all(m.id).find(x => x.key === 'social'); return u && u.price_cents > 0 && offered(R.parse(w.rules), 'social', w) ? u : null; } });
   require('./hangs').mountHangs(app, { db, C, V, stripe, buyerOf, setBuyer, ledger, pocket: app.locals.pocket, mk, isStudio, houseMaker: () => db.prepare('SELECT * FROM makers WHERE id=?').get(maker.id) });
+  require('./demo').mountDemo(app, { db, V, C, sign, isStudio, studioOnly, ledger }); // (9 Dec) showing the house without a charge
   require('./movementdesk').mountMovementDesk(app, { db, V, studioOnly }); // (8 Dec) the Studio places artists and works on a movement, in bulk
   require('./rightsdesk').mountRightsDesk(app, { db, V, C, buyerOf }); // (8 Dec, #391) every license a company holds, in one place
   require('./sawit').mountSawIt(app, { db, V, buyerOf }); // (8 Dec) Seen: the originals a person has stood in front of, theirs alone

@@ -13,8 +13,8 @@
 // asked a few at a time and not for longer than WAIT in all.
 'use strict';
 const MOST = 200, AT_ONCE = 5, WAIT = 12000;
-const WORDS = { pocket: 'Real: paid from a pocket', outside: 'Real: paid outside Stripe', real: 'Real: paid in Stripe, live', test: 'A test charge', absent: 'Not in live Stripe', unpaid: 'In Stripe, not paid', byhand: 'No payment on record', unknown: 'Could not be checked' };
-const ORDER = ['test', 'absent', 'byhand', 'unpaid', 'unknown', 'outside', 'pocket', 'real'];
+const WORDS = { demo: 'A demonstration by the Studio', pocket: 'Real: paid from a pocket', outside: 'Real: paid outside Stripe', real: 'Real: paid in Stripe, live', test: 'A test charge', absent: 'Not in live Stripe', unpaid: 'In Stripe, not paid', byhand: 'No payment on record', unknown: 'Could not be checked' };
+const ORDER = ['test', 'absent', 'demo', 'byhand', 'unpaid', 'unknown', 'outside', 'pocket', 'real'];
 const COUNTS = new Set(['real', 'pocket', 'outside', 'unknown']); // what a statement counts (payouts.js REAL)
 
 function mountMoneyCheck(app, { db, V, stripe, isStudio }) {
@@ -22,6 +22,7 @@ function mountMoneyCheck(app, { db, V, stripe, isStudio }) {
   async function kindOf(l) {
     const id = String(l.stripe_session || '');
     if (l.money === 'outside') return 'outside';
+    if (l.money === 'demo') return 'demo';
     if (!id) return l.money === 'pocket' ? 'pocket' : 'byhand';
     if (/^cs_test_/.test(id)) return 'test';
     if (!stripe) return 'unknown';
@@ -37,7 +38,7 @@ function mountMoneyCheck(app, { db, V, stripe, isStudio }) {
     await Promise.all(Array.from({ length: AT_ONCE }, one));
     // What Stripe said is kept on the license, so the statements can leave out a test charge or a payment Stripe does
     // not hold without asking Stripe themselves. 'Could not be checked' changes nothing.
-    const keep = db.prepare('UPDATE licenses SET money=? WHERE id=? AND COALESCE(money,\'\') NOT IN (\'outside\',\'pocket\')');
+    const keep = db.prepare('UPDATE licenses SET money=? WHERE id=? AND COALESCE(money,\'\') NOT IN (\'outside\',\'pocket\',\'demo\')');
     for (const l of rows) if (['real', 'test', 'absent', 'unpaid'].includes(l.kind) && l.money !== l.kind) { try { keep.run(l.kind, l.id); } catch (e) { /* the page still says it */ } }
     const sums = {}; for (const k of ORDER) sums[k] = { n: 0, cents: 0 };
     for (const l of rows) { sums[l.kind].n++; sums[l.kind].cents += Number(l.price_cents) || 0; }
@@ -62,7 +63,7 @@ ${rows.length ? `<table class="tbl"><thead><tr><th>What</th><th>Licenses</th><th
     if (!isStudio(req)) return res.redirect('/studio/login');
     const ref = String((req.body || {}).ref || '').slice(0, 40);
     if ((req.body || {}).undo) db.prepare("UPDATE licenses SET money=NULL WHERE ref=? AND money='outside'").run(ref);
-    else db.prepare("UPDATE licenses SET money='outside' WHERE ref=? AND stripe_session IS NULL AND COALESCE(money,'')<>'pocket'").run(ref);
+    else db.prepare("UPDATE licenses SET money='outside' WHERE ref=? AND stripe_session IS NULL AND COALESCE(money,'') NOT IN ('pocket','demo')").run(ref);
     res.redirect('/studio/payouts/check');
   });
   app.locals.moneyCheck = { check, kindOf };

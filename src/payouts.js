@@ -50,7 +50,7 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
     const ids = list.length > STATEMENTS_IN ? null : [...new Set(list.map(m => Number(m.id)))];
     const pctOf = new Map(list.map(m => [Number(m.id), m.share_pct || 85]));
     const since = `-${HOLD_DAYS} days`;
-    const paid = "l.status IN ('active','expired') AND l.price_cents>0" + REAL;
+    const paid = "l.status IN ('active','expired') AND l.price_cents>0 AND COALESCE(l.money,'')<>'demo'" + REAL; // (9 Dec) a demonstration is never money, on any house
     const MK = FEE.sqlMakerBy('mk'), PCT = FEE.PCT_SQL('mk'), FON = FEE.on() ? '1' : '0';
     // one grouped question: `{F}` is where the maker filter goes (before any other ?), `col` the maker column.
     const ask = (col, sql, ...more) => { const F = GR.inList(col, ids); return GR.byId(db.prepare(sql.replace('{F}', F.sql)).all(...F.args, ...more)); };

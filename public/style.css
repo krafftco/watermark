@@ -6389,3 +6389,5 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 .mvd-bar{position:sticky;bottom:0;padding:12px 0;background:var(--bg,#fff);border-top:1px solid var(--ln)}
 /* The money check: saying a hand grant was paid outside Stripe. */
 .mnc-f{display:inline;margin-left:10px}.mnc-b{min-height:32px;border:0;background:none;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
+/* The demonstration (Studio). */
+.dmo-f{margin:16px 0}.dmo-l{margin:16px 0 32px;padding-left:20px;max-width:70ch;color:var(--mu);font-size:14px}.dmo-l li{margin:6px 0}
