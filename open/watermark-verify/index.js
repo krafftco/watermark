@@ -32,8 +32,10 @@ function register(entries, houseKey) {
   // A page of a large register (/ledger.json?after=…) has every entry's body but does not start at the genesis: each
   // entry is recomputed and linked to the one before it, from the page's first link on (page: true). Joined end to
   // end, the pages are the whole register; the last hash of one is the first link of the next.
-  const full = rows.length > 0 && rows.every(e => typeof e.data !== 'undefined' && typeof e.subject !== 'undefined');
-  const whole = full && rows[0].prev_hash === GENESIS, page = full && !whole;
+  // An extract with bodies (a .wmark's register.json: one work's entries, with gaps) is not a page; a page has no gaps.
+  const bodies = rows.length > 0 && rows.every(e => typeof e.data !== 'undefined' && typeof e.subject !== 'undefined');
+  const run = rows.every((e, i) => i === 0 || Number(e.seq) === Number(rows[i - 1].seq) + 1);
+  const whole = bodies && rows[0].prev_hash === GENESIS, page = bodies && !whole && run && rows.length > 0, full = whole || page;
   let prev = full ? rows[0].prev_hash : null, prevSeq = null, n = 0, unsigned = 0;
   for (const e of rows) {
     if (full && (e.prev_hash !== prev || digest(e) !== e.hash)) return { ok: false, broken_at: e.seq, checked: n, head: prev, ...(page ? { page: true } : {}) };

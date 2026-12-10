@@ -32,10 +32,13 @@ const mb = () => Math.round(process.memoryUsage().rss / 1048576);
     await sharp(shape).composite([{ input: grain, blend: 'soft-light' }]).jpeg({ quality: 92 }).toFile(f); pics.push({ f, size: fs.statSync(f).size, name: `m${Math.floor(i / FILES)}-f${i % FILES}.jpg` }); }
   const total = pics.reduce((a, x) => a + x.size, 0);
   // the makers, each with a sign-in of their own
-  const jarOf = async handle => { const jar = {}; const take = r => { for (const c of (r.headers.getSetCookie ? r.headers.getSetCookie() : [])) { const [kv] = c.split(';'); const i = kv.indexOf('='); jar[kv.slice(0, i)] = kv.slice(i + 1); } return r; }; const ck = () => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
-    const form = o => ({ method: 'POST', redirect: 'manual', headers: { origin: base, 'content-type': 'application/x-www-form-urlencoded', cookie: ck() }, body: new URLSearchParams(o).toString() });
-    take(await fetch(base + '/studio/login', form({ password: 'pw' }))); if (handle.make) take(await fetch(base + '/studio/accounts', form(handle.make))); const m = db.prepare('SELECT * FROM makers WHERE email=?').get(handle.email); take(await fetch(base + '/account?maker=' + m.handle, { redirect: 'manual', headers: { cookie: ck() } })); return { m, ck }; };
-  const makers = []; for (let i = 0; i < MAKERS; i++) makers.push(await jarOf({ email: `maker${i}@example.com`, make: { name: `Maker ${i}`, email: `maker${i}@example.com` } }));
+  // The Studio signs in once (its door counts tries) and opens each maker's studio; each maker then carries a jar of their own.
+  const take = (jar, r) => { for (const c of (r.headers.getSetCookie ? r.headers.getSetCookie() : [])) { const [kv] = c.split(';'); const i = kv.indexOf('='); jar[kv.slice(0, i)] = kv.slice(i + 1); } return r; };
+  const ckOf = jar => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
+  const form = (jar, o) => ({ method: 'POST', redirect: 'manual', headers: { origin: base, 'content-type': 'application/x-www-form-urlencoded', cookie: ckOf(jar) }, body: new URLSearchParams(o).toString() });
+  const studio = {}; take(studio, await fetch(base + '/studio/login', form(studio, { password: 'pw' })));
+  const makers = []; for (let i = 0; i < MAKERS; i++) { const email = `maker${i}@example.com`; await fetch(base + '/studio/accounts', form(studio, { name: `Maker ${i}`, email })); const m = db.prepare('SELECT * FROM makers WHERE email=?').get(email); if (!m) throw new Error('the Studio could not open a studio for maker ' + i);
+    const jar = { ...studio }; take(jar, await fetch(base + '/account?maker=' + m.handle, { redirect: 'manual', headers: { cookie: ckOf(jar) } })); makers.push({ m, ck: () => ckOf(jar) }); }
   const before = db.prepare('SELECT COUNT(*) n FROM works').get().n;
   const T = { start: [], body: [], done: [], state: [], pub: [] }, errs = []; let lag = 0, stop = false;
   const timed = async (k, fn, what) => { const t = Date.now(); try { const r = await fn(); T[k].push(Date.now() - t); if (r.status >= 400) errs.push(`${what}: ${r.status}`); return r; } catch (e) { errs.push(`${what}: ${e.message}`); return null; } };
