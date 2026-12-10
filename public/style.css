@@ -6403,3 +6403,5 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 }
 /* What Stripe asks of a maker (Getting paid). */
 .sta{border:1px solid var(--ln);border-radius:10px;padding:16px 18px;margin:18px 0 26px;max-width:70ch}.sta-now{border-color:var(--ink);border-width:2px}.sta h2{font:500 17px var(--sans);margin:0 0 6px}.sta p{margin:0 0 12px}.sta form{margin:0 0 8px}.sta .note{margin:0;font-size:13px}
+/* (10 Dec) What an album gives, on the maker's list and desk. */
+.dvd-kp{display:block;font-size:12px;color:var(--mu);margin-top:2px}.grp-keep{margin:12px 0}.grp-keep select{margin:0 6px}

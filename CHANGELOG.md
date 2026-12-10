@@ -9,6 +9,8 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 - **When Stripe needs something from a maker, the house says so before pay stops (#401).** Stripe holds each maker's bank and must know who they are; as sales grow it asks for more (the last four of a Social Security number, then the number, an ID). The house now reads what Stripe is asking, writes to the maker once, and shows it on Getting paid with one button that opens Stripe's own form. The house does not ask for the detail, see it or keep it.
 
+- **An album to keep gives personal use, for a time you choose (#403).** A delivery no longer licenses a photograph without end unless you choose that. When you make an album to keep, you pick how long personal use lasts: one, three or ten years, or without end. Personal use is to look at, keep, print for oneself and share with your name; a company’s or a campaign’s use is always asked for and licensed on its own. When the time ends, the files stop and the album stays open to look at and to ask from. Your list of albums says what each one gives, and you can change any of them.
+
 ## 1.127.0 · An album to look at and choose from · 10 December 2026
 
 - **A client delivery is not a gift (#400).** An album is now one of two things, chosen when it is made and changeable after: for them to look and choose, or for them to keep. To look and choose: they see every photograph, mark the ones they want with a heart, and ask to license them. No file can be downloaded, kept, printed or posted; no license is granted; nothing calls it a gift and no thank-you card is shown. To keep is the album as it was.
