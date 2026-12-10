@@ -15,6 +15,7 @@ const { layout, esc, money, date, setDeskPath } = require('./views');
 
 const FEE = require('./fee');
 function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
+  const ASKS = require('./stripeasks').mountStripeAsks(app, { db, C, mail }); // (10 Dec) what Stripe asks of a maker, said before pay stops
   if (!db.prepare("SELECT 1 FROM pragma_table_info('makers') WHERE name='stripe_account'").get()) db.exec('ALTER TABLE makers ADD COLUMN stripe_account TEXT');
   db.exec(`CREATE TABLE IF NOT EXISTS maker_payouts (id INTEGER PRIMARY KEY, maker_id INTEGER NOT NULL, amount_cents INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'paid', how TEXT NOT NULL DEFAULT 'stripe',
     stripe_transfer TEXT, note TEXT, at TEXT NOT NULL DEFAULT (datetime('now')))`);
@@ -140,8 +141,8 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
 
   app.get('/account/payouts', async (req, res) => {
     const m = makerOf(req) || (req.query.maker && isStudio(req) ? db.prepare('SELECT * FROM makers WHERE handle=?').get(String(req.query.maker)) : null); if (!m) return res.redirect('/signin?next=/account/payouts');
-    let ready = false; if (m.stripe_account && stripe) { try { const a = await stripe.accounts.retrieve(m.stripe_account); ready = !!a.payouts_enabled; } catch (e) { /* not ready */ } }
-    res.send(payoutsPage({ m, st: statement(m), ready, on: ON(), ok: req.query.ok || null, viewing: !makerOf(req), why: connectState.byMaker.get(m.id) || null }));
+    let ready = false, mm = m; if (m.stripe_account && stripe) { try { const a = await stripe.accounts.retrieve(m.stripe_account); ready = !!a.payouts_enabled; ASKS.note(m, a); mm = db.prepare('SELECT * FROM makers WHERE id=?').get(m.id) || m; } catch (e) { /* not ready */ } }
+    res.send(payoutsPage({ m: mm, st: statement(mm), ready, on: ON(), ok: req.query.ok || null, viewing: !makerOf(req), why: connectState.byMaker.get(m.id) || null, asks: ASKS.block(mm) }));
   });
   // What Stripe said the last time a bank could not be added (18 Oct: the reason was hidden behind 'could not be
   // reached'). Shown to the maker on the page and to the house on /healthz; never a key or a bank detail.
@@ -152,7 +153,11 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
     try {
       let acct = m.stripe_account;
       if (!acct) { const a = await stripe.accounts.create({ type: 'express', email: m.email || undefined, capabilities: { transfers: { requested: true } }, business_profile: { name: m.name, product_description: 'Photographs licensed through Watermark' }, metadata: { maker: m.handle } }); acct = a.id; db.prepare('UPDATE makers SET stripe_account=? WHERE id=?').run(acct, m.id); }
-      const link = await stripe.accountLinks.create({ account: acct, type: 'account_onboarding', refresh_url: `${C.base}/account/payouts`, return_url: `${C.base}/account/payouts?ok=bank` });
+      // (10 Dec) From the "Give it to Stripe" button the form gathers what will be asked later too, so pay never pauses;
+      // an older Stripe that does not know the option is asked again without it.
+      const base = { account: acct, type: 'account_onboarding', refresh_url: `${C.base}/account/payouts`, return_url: `${C.base}/account/payouts?ok=${(req.body || {}).all ? 'stripe' : 'bank'}` };
+      let link; if ((req.body || {}).all) { try { link = await stripe.accountLinks.create({ ...base, collection_options: { fields: 'eventually_due' } }); } catch (e) { link = null; } }
+      if (!link) link = await stripe.accountLinks.create(base);
       res.redirect(303, link.url);
     } catch (e) { console.error('[connect]', e.message); connectState.last = { at: new Date().toISOString(), error: String(e.message).slice(0, 300), code: e.code || null }; connectState.byMaker.set(m.id, connectState.last.error); res.redirect('/account/payouts?ok=connect'); }
   });
@@ -214,7 +219,8 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
       if (m.email && mail.on()) mail.send({ to: m.email, subject: 'Your bank is connected to Watermark', cta: { label: 'Getting paid', url: `${C.base}/account/payouts` }, text: `${m.name.split(' ')[0]},\n\nYour bank is connected: from now on Friday pay goes to ${where}.\n\nIf you did not do this, open Your devices and press Sign out everywhere, then write to the house at ${require('./address').email()}.\n\n${C.base}/yours/devices\n\nWatermark, a Krafft company` }).catch(() => {});
     } catch (e) { console.error('[payouts] bank letter', e.message); }
   }
-  app.locals.patronEvent = event => { if (prev) prev(event); if (event.type === 'account.updated' && event.data.object.payouts_enabled) { const m = db.prepare('SELECT * FROM makers WHERE stripe_account=?').get(event.data.object.id); if (m) { bankTold(m, event.data.object); pay(m, { by: 'bank' }).catch(() => {}); } } };
+  app.locals.patronEvent = event => { if (prev) prev(event); if (event.type === 'account.updated') { try { const mk = db.prepare('SELECT * FROM makers WHERE stripe_account=?').get(event.data.object.id); if (mk) ASKS.note(mk, event.data.object); } catch (e) { console.error('[stripe asks]', e.message); } }
+    if (event.type === 'account.updated' && event.data.object.payouts_enabled) { const m = db.prepare('SELECT * FROM makers WHERE stripe_account=?').get(event.data.object.id); if (m) { bankTold(m, event.data.object); pay(m, { by: 'bank' }).catch(() => {}); } } };
   db.exec('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)');
   const weekKey = () => { const d = new Date(); const day = new Intl.DateTimeFormat('en-CA', { timeZone: PAY_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); return `friday_pay_${day}`; };
   async function friday({ force = false } = {}) {
@@ -262,12 +268,12 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
   return app.locals.payouts;
 }
 
-function payoutsPage({ m, st, ready, on, ok, viewing = false, why = null }) {
+function payoutsPage({ m, st, ready, on, ok, viewing = false, why = null, asks = '' }) {
   setDeskPath('/account/payouts');
   const first = m.name.split(' ')[0];
-  const notice = { pocket: 'Into your pocket. Spend it in the house: collect the artists you admire, take a volume from the Library, send a card.', bank: `Your bank is with Stripe. Friday pay begins: every Friday, every dollar that has cleared, from a dollar up.`, paid: 'Sent. It is on its way to your bank.', off: 'Payouts through Stripe are not switched on for the house yet; what you are owed is paid by hand each week, from this statement.', nobank: 'Add your bank first.', small: 'Under a dollar is carried to next Friday.', clearing: `Nothing has cleared yet: a sale clears ${st.holdDays} days after it is paid. It goes out on ${st.friday}.`, notready: 'Stripe has not finished with your bank details yet.', failed: 'The transfer could not be made; the house has been told.', busy: 'A payment to you is already on its way; this page shows it in a minute.', err: 'Stripe could not be reached. Try again in a moment.', connect: `Stripe would not open the bank form yet${why ? `. Stripe said: “${why}”` : ''}. The house has been told.` }[ok];
+  const notice = { pocket: 'Into your pocket. Spend it in the house: collect the artists you admire, take a volume from the Library, send a card.', bank: `Your bank is with Stripe. Friday pay begins: every Friday, every dollar that has cleared, from a dollar up.`, paid: 'Sent. It is on its way to your bank.', off: 'Payouts through Stripe are not switched on for the house yet; what you are owed is paid by hand each week, from this statement.', nobank: 'Add your bank first.', stripe: 'Thank you. Stripe has what you gave it; if it asks for anything more, it is shown here.', small: 'Under a dollar is carried to next Friday.', clearing: `Nothing has cleared yet: a sale clears ${st.holdDays} days after it is paid. It goes out on ${st.friday}.`, notready: 'Stripe has not finished with your bank details yet.', failed: 'The transfer could not be made; the house has been told.', busy: 'A payment to you is already on its way; this page shows it in a minute.', err: 'Stripe could not be reached. Try again in a moment.', connect: `Stripe would not open the bank form yet${why ? `. Stripe said: “${why}”` : ''}. The house has been told.` }[ok];
   const row = (k, v, small) => `<div><dt>${k}</dt><dd>${v}${small ? `<small>${small}</small>` : ''}</dd></div>`;
-  return layout({ title: 'Getting paid · Watermark', studio: true, body: `<section class="studio-wrap hd gp">${viewing ? `<p class="ac-viewing">You are the Studio, looking at ${esc(m.name)}'s statement. <a href="/studio/accounts">Back to Accounts</a></p>` : ''}<p class="k">${viewing ? esc(m.name) : 'Your studio'}</p><h1>Getting paid.</h1>
+  return layout({ title: 'Getting paid · Watermark', studio: true, body: `<section class="studio-wrap hd gp">${viewing ? `<p class="ac-viewing">You are the Studio, looking at ${esc(m.name)}'s statement. <a href="/studio/accounts">Back to Accounts</a></p>` : ''}<p class="k">${viewing ? esc(m.name) : 'Your studio'}</p><h1>Getting paid.</h1>${viewing ? '' : asks}
 <p class="lede">Every dollar that reaches you, and where it came from. ${FEE.on() ? 'The price of every license is yours, every dollar of it; the house’s share is paid by the collector on top' : st.pct + '% of every license is yours'}; every thank-you card and tip is yours whole; every resale pays you a royalty. The house keeps the rest and pays for everything with it.</p>
 ${notice ? `<p class="${/paid|bank/.test(ok) ? 'ok' : 'note'}">${esc(notice)}</p>` : ''}
 <div class="gp-cols"><div class="gp-main">

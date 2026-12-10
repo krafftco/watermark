@@ -6401,3 +6401,5 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
   .dvd-go{position:sticky;bottom:0;z-index:5;flex-wrap:nowrap;margin:10px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--ln)}
   .dvd-go .buy-btn{margin:0;flex:1 1 auto;width:auto}.dvd-gc{white-space:nowrap}
 }
+/* What Stripe asks of a maker (Getting paid). */
+.sta{border:1px solid var(--ln);border-radius:10px;padding:16px 18px;margin:18px 0 26px;max-width:70ch}.sta-now{border-color:var(--ink);border-width:2px}.sta h2{font:500 17px var(--sans);margin:0 0 6px}.sta p{margin:0 0 12px}.sta form{margin:0 0 8px}.sta .note{margin:0;font-size:13px}
