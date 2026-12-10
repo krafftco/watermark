@@ -837,7 +837,7 @@ ${made ? `<div class="grp-made"><p><b>${esc(first(made.name))} is invited.</b>${
     if (!ref) {
       ref = nextRef();
       db.prepare("INSERT INTO licenses (ref,work_id,use_id,licensee_name,licensee_email,intended_use,price_cents,status,buyer_id,rights) VALUES (?,?,?,?,?,?,NULL,'requested',?,?)").run(ref, w.id, u.id, name || b.name || d.client_name, b.email || email || '', `Kept from ${d.title}`.slice(0, 400), b.id, JSON.stringify({ size: allowsFull(d) ? 'full' : 'share', strip: false }));
-      grant(ref, { paid: false }); { const e = licEnd(d); if (e) db.prepare('UPDATE licenses SET ends_at=? WHERE ref=?').run(e, ref); } // (10 Dec) a kept copy is personal use for the album's term, not for good
+      grant(ref, { paid: false }); { const e = keepEnd(d); if (e) db.prepare('UPDATE licenses SET ends_at=? WHERE ref=?').run(e, ref); } // (10 Dec) a kept copy is personal use for the term the maker chose; it outlives the album's own close, as it always has
       try { ledger.append(db, 'license.kept', ref, { work: w.slug, from: d.token.slice(0, 6) }); } catch (e) { /* */ }
       if (app.locals.notify) try { app.locals.notify.tell('m:' + m.id, 'kept', { title: `${tidy(w.title)} was kept`, body: `${name || b.name || 'Someone'} kept it from ${d.title}.`, url: `/w/${w.slug}` }); } catch (e) { /* */ }
     }
