@@ -102,4 +102,4 @@ jobs:
         run: bash scripts/ci-dispatch.sh test.yml "${{ steps.walk.outputs.sha }}" "test on main" 45
       - name: The walk through the edge
         if: steps.walk.outputs.sha != ''
-        run: bash scripts/ci-dispatch.sh live.yml "${{ steps.walk.outputs.sha }}" "live walk" 60 -f sha="${{ steps.walk.outputs.sha }}"
+        run: bash scripts/ci-dispatch.sh live.yml "${{ steps.walk.outputs.sha }}" "live walk" 60 -f "inputs[sha]=${{ steps.walk.outputs.sha }}"

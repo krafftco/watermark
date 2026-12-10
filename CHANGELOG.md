@@ -5,6 +5,13 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.128.1 · Ready for more people · 10 December 2026
+
+- **The open register comes a page at a time.** `/ledger.json` served every entry in one read; it now serves 1,000 and a link to the next page. A short register reads as before, and the open checker checks any page alone.
+- **Uploads are tested as a crowd.** A new load test sends many makers' files at once while visitors walk the house, and runs with every change. Thirty makers sending 240 files held with no errors.
+- **The promotion can start its own live walk again.** It had passed the commit in a form GitHub refuses.
+- **An open print order that cannot find its use answers in words** instead of an error (#404; the cause is still open).
+
 ## 1.128.0 · What Stripe asks, said in time · 10 December 2026
 
 - **When Stripe needs something from a maker, the house says so before pay stops (#401).** Stripe holds each maker's bank and must know who they are; as sales grow it asks for more (the last four of a Social Security number, then the number, an ID). The house now reads what Stripe is asking, writes to the maker once, and shows it on Getting paid with one button that opens Stripe's own form. The house does not ask for the detail, see it or keep it.

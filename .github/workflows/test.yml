@@ -57,6 +57,14 @@ jobs:
           LOAD_S: '25'
           LOAD_P95_MS: '2500'
           LOAD_GROW_MB: '450'   # the runner's caches fill from cold (sharp, the find index, V8); a leak shows as growth past this, not under it
+      # (10 Dec) The other side of the load: makers sending their work at once while visitors walk (scripts/upload-load.js).
+      - run: |
+          set -o pipefail
+          node scripts/upload-load.js 2>&1 | tee /tmp/upload.txt || { grep -q '::error title=upload load' /tmp/upload.txt || echo "::error title=upload load::$(tail -c 1400 /tmp/upload.txt | sed 's/%/%25/g' | awk 1 ORS='%0A')"; exit 1; }
+        env:
+          UP_MAKERS: '8'
+          UP_FILES: '5'
+          UP_VISITORS: '6'
   # The scale gate (#8; 9 and 13 Nov): a house of 100,000 works built from rows (seconds), every room walked once
   # as a visitor, a maker, a museum's desk and the Studio; a statement over 250 ms or 5,000 rows, a page over 1.5 s, 3 MB
   # or 300 statements fails, unless its room is in the script's ALLOW with an issue. The script raises its own faults as
