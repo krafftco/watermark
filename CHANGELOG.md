@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.126.1 · An album in the order it was shot · 10 December 2026
+
+- **Setting up an album on a phone scrolls (#398).** The photographs were a box that scrolled inside the page; on a phone the page is now the one thing that scrolls, three across, with the button and the count at the foot.
+- **An album is not cut up by the day it was made (#398).** Photographs added in several goes on one day are one; an album put together in a day has no chapters and is cut into scenes by when it was shot. A chapter without a line is named by the day its photographs were shot, not the day they went in.
+
 ## 1.126.0 · The rights desk · 10 December 2026
 
 - **An album on a phone saves to Photos (#395).** Download on a photograph of any album opens the phone’s share sheet with the photograph (Save Image); before, the album most people are sent went to Files. Download all and favorites hand the photographs over in groups of ten, a tap a group, with the one .zip a press away. On a computer nothing changes: files go to Downloads.
