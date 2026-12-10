@@ -30,14 +30,18 @@ Rules of the tiers:
 - **A seat slows when its work is not used.** If fewer than three of a seat's last ten outside drafts were sent or confirmed, the seat makes three the next week, not ten, and says so. Ten again when five of the last ten were used.
 - **The Friday page binds the CTO.** Each red on it gets, by Monday's morning line, an issue or pull request number, or "not doing" and why, written on the page's issue.
 
-## The three outcomes
-Seats are functions; the company is three outcomes. Each has one number, read weekly on the Friday page, and the seats that serve it.
+## The three outcomes, and the people who own them
+(Will, 10 Dec: "we don't want to be AI only, but a 21st century company, capable of doing more with the people (founders) that we hire.") The seats do not run the company. A few people do, each owning one outcome whole and each with the seats working for them. An owner is the one who talks to that outcome's people (its makers, its companies), decides within it, and presses send. Today Will owns all three; the table says which he hands over first, and tier C for an outcome passes to its owner when he does.
 
-| Outcome | Its number | Seats |
-|---|---|---|
-| **Makers delivering** | makers who are not Will with a work hanging; of them, how many delivered an album this week | `scout`, `concierge`, `first-ten`, `editor` |
-| **Companies licensing** | licenses paid by people who are not Will, this week and in all | `press-desk`, `counsel-clerk`, `books-clerk` (not seated) |
-| **The house standing** | days since the last red live walk; open faults older than a week | `night-watch`, `security-watch`, `stability`, `pictures`, `access`, `reach`, `reviewer` |
+Seats are functions; the company is three outcomes. Each has one number, read weekly on the Friday page.
+
+| Outcome | Its number | Owner (a person) | Seats that work for the owner |
+|---|---|---|---|
+| **Makers delivering** | makers who are not Will with a work hanging; of them, how many delivered an album this week | Will, as the first maker. The first person to hire: someone makers trust, who onboards the first hundred by hand. | `scout`, `concierge`, `first-ten`, `editor` |
+| **Companies licensing** | licenses paid by people who are not Will, this week and in all | Will, until there is a second paying company. Then a person who sells and keeps accounts. | `press-desk`, `counsel-clerk`, `books-clerk` (not seated) |
+| **The house standing** | days since the last red live walk; open faults older than a week | The CTO session today. The capital paper asks for a technical owner who is a person; until then Will is the person answerable. | `night-watch`, `security-watch`, `stability`, `pictures`, `access`, `reach`, `reviewer` |
+
+What a person is for, that no seat is: the conversation with a maker or a client; judgment on what is worth making; a name on what is sent and signed. What comes back from those conversations goes into the house the same day (a note to the owner's chat is enough; the seat files it), or the seats work from a month-old picture.
 
 The first two numbers need the agents' door (below). Until it is open the Friday page says "not readable" for them and does not guess.
 
