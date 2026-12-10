@@ -9,16 +9,36 @@
 //   - every file ends as one work of the maker who sent it: none lost, none crossed (UP_DRAIN_S, 600, to finish);
 //   - the doors the upload uses (start, body, done, state): errors, p95 (UP_P95_MS, 1500, for start/done/state);
 //   - the public doors during the uploads: errors, p95 (UP_P95_MS);
-//   - the house's memory growth (UP_GROW_MB, 500) and the longest the house's loop was held;
+//   - the house's own memory growth (UP_GROW_MB, 400) and the longest the house's loop was held;
 //   - the queue's pace (files a minute), printed: it is one at a time by design, so this is how long a crowd waits.
+// The people (the uploads and the visitors) run in a process of their own, so the house's memory and its clock are the
+// house's alone and a slow answer is the house's, not a sender waiting on itself (the first cut ran both in one process
+// and could not tell them apart at thirty makers).
 //   node scripts/upload-load.js     (exit 1 on a fault; each fault is one ::error line on CI)
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 const fs = require('fs'), os = require('os'), path = require('path'); const sharp = require('sharp');
 const MAKERS = +process.env.UP_MAKERS || 10, FILES = +process.env.UP_FILES || 6, FLIGHT = +process.env.UP_FLIGHT || 3, VISITORS = +process.env.UP_VISITORS || 8;
-const P95 = +process.env.UP_P95_MS || 1500, GROW = +process.env.UP_GROW_MB || 500, DRAIN = +process.env.UP_DRAIN_S || 600;
+const P95 = +process.env.UP_P95_MS || 1500, GROW = +process.env.UP_GROW_MB || 400, DRAIN = +process.env.UP_DRAIN_S || 600;
 const { createApp } = require('../src/app');
 const p = (a, q) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
 const mb = () => Math.round(process.memoryUsage().rss / 1048576);
+if (process.argv[2] === 'people') { // the other process: makers sending, visitors walking, until the house says the queue is empty
+  const spec = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')); const { base } = spec; const T = { start: [], body: [], done: [], pub: [] }, errs = [], sent = []; let stop = false;
+  const timed = async (k, fn, what) => { const t = Date.now(); try { const r = await fn(); T[k].push(Date.now() - t); if (r.status >= 400) errs.push(`${what}: ${r.status}`); return r; } catch (e) { errs.push(`${what}: ${e.message}`); return null; } };
+  const visit = async i => { for (let k = 0; !stop; k++) { const d = spec.doors[(i + k) % spec.doors.length]; const r = await timed('pub', () => fetch(base + d, { redirect: 'manual' }), 'visitor ' + d); if (r) await r.arrayBuffer().catch(() => {}); await new Promise(r2 => setTimeout(r2, 150)); } };
+  const send = async (mk, pic) => { const h = { origin: base, cookie: mk.ck };
+    let r = await timed('start', () => fetch(base + '/account/arrivals/start', { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ name: pic.name, size: pic.size, type: 'image/jpeg' }) }), 'start'); const j = r ? await r.json().catch(() => ({})) : {}; if (!j.id) { errs.push('start gave no id: ' + JSON.stringify(j).slice(0, 120)); return; }
+    const bytes = await fs.promises.readFile(pic.f);
+    r = await timed('body', () => fetch(base + `/account/arrivals/${j.id}/body`, { method: 'PUT', headers: { ...h, 'content-type': 'application/octet-stream' }, body: bytes }), 'body'); if (r) await r.arrayBuffer().catch(() => {});
+    r = await timed('done', () => fetch(base + `/account/arrivals/${j.id}/done`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: '{}' }), 'done'); if (r) await r.arrayBuffer().catch(() => {});
+    sent.push({ id: j.id, maker: mk.id, name: pic.name }); };
+  (async () => {
+    const visitors = Array.from({ length: spec.visitors }, (_, i) => visit(i)); const t0 = Date.now();
+    await Promise.all(spec.makers.map(async mk => { let at = 0; await Promise.all(Array.from({ length: spec.flight }, async () => { while (at < mk.files.length) await send(mk, mk.files[at++]); })); }));
+    const sentIn = (Date.now() - t0) / 1000; process.send({ sent: sent.length, sentIn });
+    process.on('message', async m => { if (m !== 'empty') return; stop = true; await Promise.all(visitors); process.send({ T, errs, sent, sentIn }); setTimeout(() => process.exit(0), 50); });
+  })();
+} else
 (async () => {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'wm-upload-'));
   const app = createApp({ dataDir: dir, base: 'http://localhost', adminPassword: 'pw', secret: 'upload-load', noTimers: true, vaultNow: true });
@@ -43,25 +63,17 @@ const mb = () => Math.round(process.memoryUsage().rss / 1048576);
   const T = { start: [], body: [], done: [], state: [], pub: [] }, errs = []; let lag = 0, stop = false;
   const timed = async (k, fn, what) => { const t = Date.now(); try { const r = await fn(); T[k].push(Date.now() - t); if (r.status >= 400) errs.push(`${what}: ${r.status}`); return r; } catch (e) { errs.push(`${what}: ${e.message}`); return null; } };
   (function beat(last) { if (stop) return; setTimeout(() => { lag = Math.max(lag, Date.now() - last - 100); beat(Date.now()); }, 100); })(Date.now());
-  const rss0 = mb(); let peak = rss0; const watch = setInterval(() => { peak = Math.max(peak, mb()); }, 500);
-  // the visitors
+  if (global.gc) global.gc(); const rss0 = mb(); let peak = rss0; const watch = setInterval(() => { peak = Math.max(peak, mb()); }, 500);
   const slug0 = (db.prepare("SELECT slug FROM works WHERE status='held' ORDER BY id LIMIT 1").get() || {}).slug; const doors = ['/', '/wander', '/api/stroll?n=8', '/collection', '/find?q=light', ...(slug0 ? [`/w/${slug0}`] : [])];
-  const visit = async i => { for (let k = 0; !stop; k++) { const d = doors[(i + k) % doors.length]; const r = await timed('pub', () => fetch(base + d, { redirect: 'manual' }), 'visitor ' + d); if (r) await r.arrayBuffer().catch(() => {}); await new Promise(r2 => setTimeout(r2, 150)); } };
-  const visitors = Array.from({ length: VISITORS }, (_, i) => visit(i));
-  // the uploads
-  const t0 = Date.now(); const sent = [];
-  const send = async (mk, pic) => { const h = { origin: base, cookie: mk.ck() };
-    let r = await timed('start', () => fetch(base + '/account/arrivals/start', { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ name: pic.name, size: pic.size, type: 'image/jpeg' }) }), 'start'); const j = r ? await r.json().catch(() => ({})) : {}; if (!j.id) { errs.push('start gave no id: ' + JSON.stringify(j).slice(0, 120)); return; }
-    r = await timed('body', () => fetch(base + `/account/arrivals/${j.id}/body`, { method: 'PUT', headers: { ...h, 'content-type': 'application/octet-stream' }, body: fs.readFileSync(pic.f) }), 'body'); if (r) await r.arrayBuffer().catch(() => {});
-    r = await timed('done', () => fetch(base + `/account/arrivals/${j.id}/done`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: '{}' }), 'done'); if (r) await r.arrayBuffer().catch(() => {});
-    sent.push({ id: j.id, maker: mk.m.id, name: pic.name }); };
-  await Promise.all(makers.map(async (mk, mi) => { const mine = pics.slice(mi * FILES, mi * FILES + FILES); let at = 0; await Promise.all(Array.from({ length: FLIGHT }, async () => { while (at < mine.length) await send(mk, mine[at++]); })); }));
-  const sentIn = (Date.now() - t0) / 1000;
+  const specFile = path.join(dir, 'people.json'); fs.writeFileSync(specFile, JSON.stringify({ base, doors, visitors: VISITORS, flight: FLIGHT, makers: makers.map((mk, mi) => ({ id: mk.m.id, ck: mk.ck(), files: pics.slice(mi * FILES, mi * FILES + FILES) })) }));
+  const t0 = Date.now(); let sentIn = 0, sent = []; const people = require('child_process').fork(__filename, ['people', specFile], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+  const told = new Promise((res, rej) => { people.on('message', m => { if (m.T) res(m); else sentIn = m.sentIn; }); people.on('exit', c => { if (c) rej(new Error('the people process ended ' + c)); }); });
   // the queue drains while visitors keep walking and makers watch their own desk
-  let left = sent.length; const dl = Date.now() + DRAIN * 1000;
-  while (Date.now() < dl) { const rows = db.prepare("SELECT status, COUNT(*) n FROM arrivals GROUP BY status").all(); left = rows.filter(x => !['done', 'failed'].includes(x.status)).reduce((a, x) => a + x.n, 0); if (!left) break;
+  let left = 1; const dl = Date.now() + DRAIN * 1000;
+  while (Date.now() < dl) { if (sentIn) { const rows = db.prepare("SELECT status, COUNT(*) n FROM arrivals GROUP BY status").all(); left = rows.filter(x => !['done', 'failed'].includes(x.status)).reduce((a, x) => a + x.n, 0); if (!left) break; }
     const mk = makers[Math.floor(Math.random() * makers.length)]; const r = await timed('state', () => fetch(base + '/account/arrivals/state', { headers: { cookie: mk.ck() } }), 'state'); if (r) await r.arrayBuffer().catch(() => {}); await new Promise(r2 => setTimeout(r2, 400)); }
-  const drained = (Date.now() - t0) / 1000; stop = true; await Promise.all(visitors); clearInterval(watch);
+  const drained = (Date.now() - t0) / 1000; people.send('empty'); const got = await told; stop = true; clearInterval(watch);
+  Object.assign(T, { start: got.T.start, body: got.T.body, done: got.T.done, pub: got.T.pub }); errs.push(...got.errs); sent = got.sent; sentIn = got.sentIn;
   // what became of them
   const arr = db.prepare('SELECT id, status, outcome, slug, maker_id, error, name FROM arrivals').all(); const faults = [];
   const bad = arr.filter(a => a.status !== 'done'); if (bad.length) faults.push(`${bad.length} of ${sent.length} files did not finish in ${DRAIN} s: ${bad.slice(0, 3).map(a => `${a.name} ${a.status} ${a.error || ''}`).join('; ')}`);
