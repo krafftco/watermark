@@ -6392,3 +6392,12 @@ html.wm-app body:has(.scf) .tb,body:has(.scf) .tb{opacity:.35}
 .mnc-f{display:inline;margin-left:10px}.mnc-b{min-height:32px;border:0;background:none;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
 /* The demonstration (Studio). */
 .dmo-f{margin:16px 0}.dmo-l{margin:16px 0 32px;padding-left:20px;max-width:70ch;color:var(--mu);font-size:14px}.dmo-l li{margin:6px 0}
+/* (10 Dec) Setting up an album on a phone: the photographs were a box 420px tall that scrolled inside the page, so a
+   thumb moved the box and the page held still. On a touch screen or a narrow one the box is gone: the page is the one
+   thing that scrolls, three across, and the button stays in reach at the foot with the count beside it. */
+.dvd-gon{margin:10px 0 0;max-width:70ch}.dvd-gc{font-weight:500;font-size:13px;color:var(--mu)}
+@media (max-width:720px),(pointer:coarse){
+  .dv-pick{max-height:none;overflow:visible;border:0;padding:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .dvd-go{position:sticky;bottom:0;z-index:5;flex-wrap:nowrap;margin:10px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--ln)}
+  .dvd-go .buy-btn{margin:0;flex:1 1 auto;width:auto}.dvd-gc{white-space:nowrap}
+}
