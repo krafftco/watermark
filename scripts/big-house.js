@@ -264,7 +264,7 @@ function build(dir) {
   })();
 }
 
-// A book of numbered notes in the shape outline.js recognises (as test/outline.js builds it, longer): contents, 22
+// A book of numbered notes in the shape outline.js recognizes (as test/outline.js builds it, longer): contents, 22
 // sections under bare roman numerals, 1,566 notes of three paragraphs each (about the size of Richter's Leonardo).
 function notesBook() {
   const roman = n => { const m = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; for (const [v, r] of m) while (n >= v) { s += r; n -= v; } return s; };

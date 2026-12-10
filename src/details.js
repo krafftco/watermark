@@ -152,7 +152,7 @@ ${rows.length ? `<div class="dtl-grid dtl-grid-l">${rows.map(r => `<a href="/w/$
     return cents;
   }
   // Save it: an open work's detail is everyone's to keep, so the house gives it whole, credited, at 2,400 pixels,
-  // better than a screenshot: no bars, no buttons, the right colour, the names in the file.
+  // better than a screenshot: no bars, no buttons, the right color, the names in the file.
   app.get('/w/:slug/d/:n/save', async (req, res) => {
     const w = q.work.get(req.params.slug); if (!mayView(req, w)) return res.sendStatus(404);
     const d = get(w, req.params.n); if (!d) return res.sendStatus(404);

@@ -79,7 +79,7 @@ This is the house's understanding, not legal advice; a lawyer who knows copyrigh
 
 **Sequence.** A photograph alone is a sentence; a sequence is an argument. Study books, not feeds: *The Americans* (Frank), *The Decisive Moment* (Cartier-Bresson), *Uncommon Places* (Shore), *Sleeping by the Mississippi* (Soth). Notice the order, the pairs across a spread, the pauses.
 
-**History, briefly.** Niépce and Daguerre (the 1820s–30s); Julia Margaret Cameron and the first portraits; Atget's Paris; Stieglitz and the argument that photography is art; the FSA (Evans, Lange); Cartier-Bresson and the moment; the New York school (Frank, Klein, Arbus, Winogrand); the New Topographics and colour (Eggleston, Shore); the Düsseldorf school (the Bechers, Gursky, Struth); and the present, which you are part of.
+**History, briefly.** Niépce and Daguerre (the 1820s–30s); Julia Margaret Cameron and the first portraits; Atget's Paris; Stieglitz and the argument that photography is art; the FSA (Evans, Lange); Cartier-Bresson and the moment; the New York school (Frank, Klein, Arbus, Winogrand); the New Topographics and color (Eggleston, Shore); the Düsseldorf school (the Bechers, Gursky, Struth); and the present, which you are part of.
 
 **Read.** Szarkowski, *Looking at Photographs* and *The Photographer's Eye*. Sontag, *On Photography*. Barthes, *Camera Lucida*. Berger, *Ways of Seeing*. The Library here holds what the house can hold; the rest is in every good bookshop.
 

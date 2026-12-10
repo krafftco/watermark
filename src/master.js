@@ -41,7 +41,7 @@ function mountMaster(app, { db, C, V, ledger, isStudio }) {
     const ids = json(o.ids) || {};
     const identifiers = { watermark: R.no(o), wikidata: o.qid || (cat && /^Q\d+$/.test(cat.qid) ? cat.qid : null), moma: momaId(o, cat), met: metId(o.source_url), accession: o.accession || null, holder_record: o.source_url || null, house_work: w ? w.slug : null,
       artist: a ? { wikidata: a.qid || null, ulan: a.ulan || null, moma: a.moma_id || null, page: `${C.base}/art/${a.slug}` } : null };
-    // What may be done with it: from the artist's dates (art.rights), an open work's licence, a held work's own terms.
+    // What may be done with it: from the artist's dates (art.rights), an open work's license, a held work's own terms.
     let rights = { state: 'unknown', why: 'Not enough is known of the artist or the date.' };
     try { if (a && app.locals.art && app.locals.art.rights) rights = app.locals.art.rights(a, w || { taken_at: o.made_year ? String(o.made_year) : null }); } catch (e) { /* */ }
     const pd = rights.state === 'pd' || (w && ['pd', 'cc0'].includes(w.open));

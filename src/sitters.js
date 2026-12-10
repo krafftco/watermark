@@ -116,7 +116,7 @@ function mountSitters(app, { db, C, V, mail, ledger, grant, nextRef, q, makerOf,
   // The block on the work's record: who is in it, and naming someone.
   function block(w, action) {
     const list = sittingsOf(w); const said = { need: 'A name and an email, please.', asked: 'Asked. They will see the photograph and say whether it is them.', linked: 'Linked: they had signed with you before, and they have been told.' };
-    return `<section class="sit-rec" id="sitters"><h2>In this picture</h2><p class="note">The people in it, by their own word: a release they signed, or their yes to your letter. The copyright is yours; their likeness is theirs. No face is ever recognised by the house.</p>
+    return `<section class="sit-rec" id="sitters"><h2>In this picture</h2><p class="note">The people in it, by their own word: a release they signed, or their yes to your letter. The copyright is yours; their likeness is theirs. No face is ever recognized by the house.</p>
 ${list.length ? `<ul class="sit-ls">${list.map(x => `<li><b>${esc(x.name || 'A sitter')}</b><span>${x.status === 'on' ? (x.release_id ? 'Signed a release' : 'Said it is them') : x.status === 'asked' ? 'Asked, not yet answered' : x.status === 'declined' ? 'Said it is not them' : 'Stepped out'}${x.status === 'on' ? ` · commercial use: ${x.commercial === 'open' ? 'yes' : x.commercial === 'closed' ? 'no' : 'ask them first'}${x.fee_cents ? ` · their fee ${money(x.fee_cents)}` : ''}${x.credit && x.scredit ? ' · credited' : ''}` : ''}</span><form method="post" action="${esc(action)}"><input type="hidden" name="do" value="remove"><input type="hidden" name="id" value="${x.id}"><button class="link">Remove</button></form>
 <form method="post" action="${esc(action)}" class="sit-share"><input type="hidden" name="do" value="share"><input type="hidden" name="id" value="${x.id}"><label>Their share of your side <select name="pct">${[0, 5, 10, 15, 20, 25].map(n => `<option value="${n}"${x.share_pct === n ? ' selected' : ''}>${n}%</option>`).join('')}</select></label><label><input type="checkbox" name="all" value="1"${x.share_all ? ' checked' : ''}> on every sale, not only a company&rsquo;s or a campaign&rsquo;s</label><button class="link">Set</button></form></li>`).join('')}</ul>
 <p class="note">A company or a campaign cannot use a likeness without the sitter&rsquo;s yes, so their share there is the price of that yes: a cost of your business, taken from your side, paid to them on Fridays. Collections and prints need nothing from them; a share there is yours to give.</p>` : ''}
@@ -135,7 +135,7 @@ ${app.locals.signRelease ? `<p class="note">Better still, a release: <a href="/a
 <p class="k">${esc(m.name)} photographed you</p><h1>Is it you?</h1>
 <p class="lede"><i>${esc(tidy(w.title))}</i>${w.place ? `, ${esc(w.place)}` : ''}. ${esc(first(m.name))} keeps the photograph; your likeness is yours. If it is you, it comes to Pictures of you: keep it, be credited by name if you like, and say what may be done with it.</p>
 ${st.status === 'asked' ? `<form method="post" action="/sit/${esc(st.token)}" class="sit-yes"><button name="a" value="yes" class="buy-btn">Yes, it is me</button><button name="a" value="no" class="link">It is not me</button></form>` : `<p class="lede">${st.status === 'on' ? 'Linked.' : 'Answered.'} <a href="/yours/sitter">Pictures of you</a></p>`}
-<p class="note">Adults only. A picture is linked to a person only by their own word; the house never recognises faces.</p></section></main>` }));
+<p class="note">Adults only. A picture is linked to a person only by their own word; the house never recognizes faces.</p></section></main>` }));
   });
   app.post('/sit/:token', (req, res) => {
     const st = db.prepare('SELECT * FROM sittings WHERE token=?').get(String(req.params.token)); if (!st) return res.sendStatus(404);
@@ -169,9 +169,9 @@ ${s ? `<form method="post" action="/yours/sitter" class="sit-word"><h2>Your word
 <label class="sit-sw"><input type="checkbox" name="credit" value="1"${s.credit ? ' checked' : ''}> <span>Credit me by name: <b>With ${esc(name || 'you')}</b>, on the photographs.</span></label>
 <fieldset><legend>For a company or a campaign</legend>${[['ask', 'Ask me first', 'The photographer is asked, and sees your fee.'], ['open', 'Yes', 'It may be licensed like the rest, under your release.'], ['closed', 'No', 'Never for a company or a campaign.']].map(([k, t, l]) => `<label><input type="radio" name="commercial" value="${k}"${s.commercial === k ? ' checked' : ''}> <b>${t}</b><span>${l}</span></label>`).join('')}</fieldset>
 <label class="sit-fee"><span>Your fee for a company or campaign</span><span class="sit-fi">$<input name="fee" inputmode="decimal" value="${s.fee_cents ? (s.fee_cents / 100) : ''}" placeholder="none"></span></label>
-<button class="buy-btn">Keep my word</button><p class="note">Showing, collecting, prints and books of the photographer&rsquo;s work need nothing from you. Licences already given stand.</p></form>` : ''}
+<button class="buy-btn">Keep my word</button><p class="note">Showing, collecting, prints and books of the photographer&rsquo;s work need nothing from you. Licenses already given stand.</p></form>` : ''}
 ${[...by.values()].map(g => `<section class="sit-by"><h2>Photographed by <a href="/m/${esc(g.handle)}">${esc(g.maker)}</a> <small>${g.list.length}</small></h2><ul class="sit-grid">${g.list.map(r => `<li class="${r.wstatus === 'held' ? '' : 'sit-kept'}"><a href="/w/${esc(r.slug)}"><img src="/img/${esc(r.slug)}/screen" alt="${esc(tidy(r.title))}" loading="lazy"></a><span><b>${esc(tidy(r.title))}</b>${r.place ? ` · ${esc(r.place)}` : ''}${r.wstatus === 'held' ? '' : ' · kept back by the photographer'}</span><p class="sit-acts">${kept.has(r.work_id) ? '<em>In your gallery</em>' : `<form method="post" action="/yours/sitter/keep/${esc(r.slug)}"><button class="bk-alt">Keep it</button></form>`}<form method="post" action="/yours/sitter/credit/${r.id}"><button class="link">${r.credit ? 'Step out of its credit' : 'Credit me on it'}</button></form><a class="link" href="/w/${esc(r.slug)}/claim">Ask for it to come down</a> <form method="post" action="/yours/sitter/again/${r.maker_id}"><button class="link">Shoot again</button></form></p></li>`).join('')}</ul></section>`).join('')}
-<p class="note sit-foot">Adults only. A photograph comes here only by your word; the house never recognises faces. <a href="/clearance">What a release allows</a>.</p></main>` }));
+<p class="note sit-foot">Adults only. A photograph comes here only by your word; the house never recognizes faces. <a href="/clearance">What a release allows</a>.</p></main>` }));
   });
   app.post('/yours/sitter', (req, res) => {
     const b = buyerOf(req); if (!b) return res.sendStatus(401); const s = sitterOf(b); if (!s) return res.sendStatus(404);
@@ -185,7 +185,7 @@ ${[...by.values()].map(g => `<section class="sit-by"><h2>Photographed by <a href
     const b = buyerOf(req); const s = sitterOf(b); if (!s) return res.sendStatus(401);
     db.prepare('UPDATE sittings SET credit=1-credit WHERE id=? AND sitter_id=?').run(+req.params.id, s.id); res.redirect(303, '/yours/sitter');
   });
-  // Keep a picture of yourself: a free licence of personal use, for good, as a friend keeps one from an album.
+  // Keep a picture of yourself: a free license of personal use, for good, as a friend keeps one from an album.
   app.post('/yours/sitter/keep/:slug', (req, res) => {
     const b = buyerOf(req); const s = sitterOf(b); if (!s) return res.sendStatus(401);
     const w = db.prepare("SELECT * FROM works WHERE slug=? AND status IN ('held','hidden')").get(String(req.params.slug)); if (!w) return res.sendStatus(404);

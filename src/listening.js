@@ -4,7 +4,7 @@
 // brought in here: recordings in the public domain (in the United States, published through 1925 under the Music
 // Modernization Act: the Great 78 Project's shellac; the Library of Congress's jukebox), CC0 and public-domain
 // releases (Musopen's commissions, the Open Goldberg Variations, the Open Well-Tempered Clavier), and CC-BY / BY-SA /
-// BY-ND releases, played whole with the credit line. Non-commercial licences are turned away at the door: a members'
+// BY-ND releases, played whole with the credit line. Non-commercial licenses are turned away at the door: a members'
 // room inside a house that sells work is not a place to argue about NC. Counsel reads the rule before it is relied on.
 // The public domain comes in from the Internet Archive by identifier (its metadata API; the files stay at the Archive
 // and are handed to <audio> as they are, as the Screening Room hands a master to <video>; nothing is proxied). A
@@ -22,19 +22,19 @@ function mountListening(app, { db, V, C, ledger, isStudio, buyerOf, makerOf, fet
   const mmss = s => { s = Math.round(+s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const first = v => Array.isArray(v) ? v[0] : v;
   const yearOf = m => { const y = String(first(m.year) || first(m.date) || '').match(/\d{4}/); return y ? y[0] : ''; };
-  // The licence at the door: what the Archive's record says, read against the three layers.
+  // The license at the door: what the Archive's record says, read against the three layers.
   function clear(meta) {
     const url = String(first(meta.licenseurl) || '').toLowerCase(); const coll = [].concat(meta.collection || []).map(String); const year = +yearOf(meta) || 0;
     if (/publicdomain\/mark|publicdomain\/zero|\/zero\//.test(url)) return { ok: true, license: /zero/.test(url) ? 'cc0' : 'pd', url };
     // 'licenses/publicdomain' and 'choose/publicdomain' are the uploader's word, not a mark: in, but marked so the house looks before it plays.
     if (/publicdomain/.test(url)) return { ok: true, license: 'pd', url, trust: 'uploader', note: 'said to be public domain by its uploader; the house checks before it plays' };
-    if (/\/by-nc|\/nc\b|noncommercial/.test(url)) return { ok: false, why: 'a non-commercial licence (NC): not played in a house that sells work' };
+    if (/\/by-nc|\/nc\b|noncommercial/.test(url)) return { ok: false, why: 'a non-commercial license (NC): not played in a house that sells work' };
     if (/\/by-sa\//.test(url)) return { ok: true, license: 'cc-by-sa', url };
     if (/\/by-nd\//.test(url)) return { ok: true, license: 'cc-by-nd', url };
     if (/\/by\//.test(url)) return { ok: true, license: 'cc-by', url };
     if (coll.includes('georgeblood') || coll.includes('78rpm')) { if (year && year <= PD_RECORDING_YEAR) return { ok: true, license: 'pd', url: 'https://www.loc.gov/programs/national-recording-preservation-board/' , note: `a recording published in ${year}, public domain in the United States` }; return { ok: false, why: `a 78 from ${year || 'an unknown year'}: recordings published after ${PD_RECORDING_YEAR} are not yet public domain in the United States` }; }
     if (year && year <= PD_RECORDING_YEAR && /78|shellac|cylinder/i.test(`${coll.join(' ')} ${first(meta.description) || ''}`)) return { ok: true, license: 'pd', note: `a recording published in ${year}` };
-    return { ok: false, why: 'no licence the house can read on the record (the Archive carries no licence line and it is not an early recording)' };
+    return { ok: false, why: 'no license the house can read on the record (the Archive carries no license line and it is not an early recording)' };
   }
   // The files: the audio in a playable form, in the item's order, with the lengths the Archive measured.
   function tracks(id, files) {
@@ -85,7 +85,7 @@ function mountListening(app, { db, V, C, ledger, isStudio, buyerOf, makerOf, fet
   // every record has a face, so the shelf, the rows, the bar and the lock screen never show a blank.
   const cover = r => r.cover_slug ? `/img/${encodeURIComponent(r.cover_slug)}/screen` : r.cover_url || `/listening/${encodeURIComponent(r.slug)}/label.svg`;
   // The house's record label (Will, 24 Oct: what to show for a record with no picture, at least for now): drawn here,
-  // after the paper labels of the period: a disc with a coloured label, a gold ring, the composer in small capitals,
+  // after the paper labels of the period: a disc with a colored label, a gold ring, the composer in small capitals,
   // the title in the serif, the performer beneath, the year; the shellac dark and oxblood or deep blue, the open
   // repertoire on cream. SVG so it is sharp at every size; PNG for the lock screen's artwork.
   const LABELS = [['#5e0b14', '#e6c875'], ['#1f2f55', '#e6c875'], ['#1e3a2f', '#e6c875'], ['#2a2420', '#e6c875'], ['#5a3a16', '#f0dca8']];
@@ -168,7 +168,7 @@ ${r.line ? `<p class="lede">${esc(r.line)}</p>` : ''}
 <ol class="lr-tracks" data-lr-tracks>${list.map((t, i) => `<li><button type="button" data-lr-track="${i}"><span class="lr-n">${i + 1}</span><span class="lr-tt">${esc(t.title)}</span><span class="lr-tl">${t.seconds ? mmss(t.seconds) : ''}</span></button></li>`).join('')}</ol>
 </div></section>
 ${r.body || r.why ? `<section class="lr-notes"><p class="k">The sleeve</p>${r.why ? `<p class="lr-why">${esc(r.why)}</p>` : ''}${r.body ? (r.source === 'archive' && !r.why ? `<details class="lr-arch"><summary>From the Archive’s record</summary><p>${esc(unmoji(r.body))}</p></details>` : `<p>${esc(unmoji(r.body))}</p>`) : ''}</section>` : ''}
-<p class="lr-credit">${esc(r.credit || '')}${r.license_url ? ` <a href="${esc(r.license_url)}" rel="license">The licence</a>.` : ''}${r.ia_id ? ` <a href="https://archive.org/details/${esc(r.ia_id)}">The record at the Archive</a>.` : ''}</p>
+<p class="lr-credit">${esc(r.credit || '')}${r.license_url ? ` <a href="${esc(r.license_url)}" rel="license">The license</a>.` : ''}${r.ia_id ? ` <a href="https://archive.org/details/${esc(r.ia_id)}">The record at the Archive</a>.` : ''}</p>
 </section>`;
   }
   app.get('/listening', (req, res, next) => (app.locals.minute ? app.locals.minute((q, r) => shell(q, r, null)) : (q, r) => shell(q, r, null))(req, res, next)); // a stranger's shelf once a minute (28 Oct)
@@ -179,7 +179,7 @@ ${r.body || r.why ? `<section class="lr-notes"><p class="k">The sleeve</p>${r.wh
     const q = String(req.query.q || '').trim(); const found = q ? await search(q) : null;
     const rows = db.prepare('SELECT * FROM recordings ORDER BY id DESC').all();
     const works = db.prepare("SELECT slug, title FROM works WHERE status='held' ORDER BY stars DESC, id DESC LIMIT 200").all();
-    res.send(V.layout({ title: 'The Listening Room · Studio', path: '/studio/listening', studio: true, body: `<section class="desk"><header class="dk-h"><p class="k">Programme</p><h1>The Listening Room.</h1><p class="lede">Records brought in from the Internet Archive, cleared at the door (public domain through ${PD_RECORDING_YEAR}, CC0, CC BY / BY-SA / BY-ND; never NC), the sleeve written here, set playing. The files stay at the Archive.</p>${req.query.ok ? `<p class="ok">${esc(req.query.ok)}</p>` : ''}</header>
+    res.send(V.layout({ title: 'The Listening Room · Studio', path: '/studio/listening', studio: true, body: `<section class="desk"><header class="dk-h"><p class="k">Program</p><h1>The Listening Room.</h1><p class="lede">Records brought in from the Internet Archive, cleared at the door (public domain through ${PD_RECORDING_YEAR}, CC0, CC BY / BY-SA / BY-ND; never NC), the sleeve written here, set playing. The files stay at the Archive.</p>${req.query.ok ? `<p class="ok">${esc(req.query.ok)}</p>` : ''}</header>
 <form method="get" class="rq-f" action="/studio/listening"><label>Search the Archive<input name="q" value="${esc(q)}" placeholder="Caruso 1920 · Musopen Chopin · Open Goldberg"></label><button class="buy-btn">Search</button></form>
 <form method="post" class="rq-f" action="/studio/listening/bring"><label>Or an identifier or address<input name="id" placeholder="78_…  or https://archive.org/details/…"></label><button class="buy-btn">Bring it in</button></form>
 ${found ? found.error ? `<p class="note">${esc(found.error)}</p>` : `<table class="tbl lr-found"><thead><tr><th>Record</th><th>Who</th><th>Year</th><th>At the door</th><th></th></tr></thead><tbody>${found.docs.map(d => `<tr><td><a href="https://archive.org/details/${esc(d.id)}">${esc(d.title || d.id)}</a><br><small>${esc(d.id)}</small></td><td>${esc(d.creator || '')}</td><td>${esc(d.year || '')}</td><td>${d.door.ok ? `<b>${esc(LICENSES[d.door.license])}</b>${d.door.trust === 'uploader' ? '<br><small>the uploader’s word: check it</small>' : ''}` : `<small>${esc(d.door.why)}</small>`}</td><td>${d.door.ok ? `<form method="post" action="/studio/listening/bring"><input type="hidden" name="id" value="${esc(d.id)}"><button class="buy-btn small">Bring in</button></form>` : ''}</td></tr>`).join('')}</tbody></table>` : ''}

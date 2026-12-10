@@ -1,6 +1,6 @@
 // The door, swept (Will, 3 Dec: "we need to clear all these fake maker accounts made by bots"). The open door (/record,
 // own.js) makes a maker from a name and an address typed by anyone, proven by nothing; a form-filler that gets past the
-// door's small checks leaves an account behind each time. Such an account is recognised by what it never did:
+// door's small checks leaves an account behind each time. Such an account is recognized by what it never did:
 //   - it was opened at the open door (`door_at` is stamped there alone) and has not been invited since (door 'record');
 //   - its address was never proven (`email_ok` 0: nobody ever signed in to it with a code);
 //   - nothing was ever brought in, sent, asked or written under it (no row in any table in SIGNS), and nothing was

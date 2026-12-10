@@ -47,6 +47,9 @@ function mountRegister(app, { db, V, ledger }) {
       case 'text.illustrated': return { ...k, kind: 'birth', work: null, text: `The ${d.pictures === 1 ? 'picture' : `${d.pictures} pictures`} of <a href="/read/${esc(e.subject)}">${esc(d.title || e.subject)}</a> ${d.pictures === 1 ? 'is' : 'are'} in the reading room, set where ${d.pictures === 1 ? 'it' : 'they'} fell in the text.` };
       case 'edition.made': return { ...k, kind: 'birth', work: null, text: `<a href="/library/${esc(e.subject)}">${esc(d.title || e.subject)}</a> is an edition of the house, No. ${+d.no || ''}: given everything.` };
       case 'edition.read': return { ...k, kind: 'birth', work: null, text: `<a href="/listening/reading-${esc(e.subject)}">${esc(d.title || e.subject)}</a> is being read aloud in the house voice, a chapter at a time.` };
+      case 'piece.held': return { ...k, kind: 'birth', work: null, text: `<a href="/piece/${esc(e.subject)}">${esc(d.title || e.subject)}</a>, a written piece${d.maker ? ` by ${esc(d.maker)}` : ''}, ${d.again ? 'is held again' : 'entered the catalogue'}${d.accession ? `, ${esc(d.accession)}` : ''}.` };
+      case 'piece.revised': return { ...k, kind: 'birth', work: null, text: `<a href="/piece/${esc(e.subject)}">${esc(d.title || e.subject)}</a> was revised; the earlier words are kept with their fingerprint.` };
+      case 'piece.withdrawn': return { ...k, kind: 'birth', work: null, text: `${esc(d.title || e.subject)}, a written piece, left the magazine; its record is kept.` };
       case 'text.shelved': return { ...k, kind: 'birth', work: null, text: `<a href="/library/${esc(e.subject)}">${esc(d.title || e.subject)}</a> was shelved in the Library.` };
       case 'text.taken': return { ...k, kind: 'sale', work: null, text: `A copy of <a href="/library/${esc(e.subject)}">${esc(e.subject.replace(/-/g, ' '))}</a> was taken from the Library.` };
       case 'archive.issued': return { ...k, work: w, text: `The archival master of ${T(w)} was issued, with its papers.` };
@@ -61,6 +64,7 @@ function mountRegister(app, { db, V, ledger }) {
         if (d.set) return { ...k, kind: 'collect', work: w, text: `A set of ${d.works ? d.works.length : 'several'} photographs was collected together.` };
         const u = USE[d.use || (w && w.use_key)] || 'licensed';
         return { ...k, kind: 'collect', work: w, text: `${T(w)}${by(w)} was ${u}${no(w, d)}.` }; }
+      case 'license.demonstration': return { ...k, work: w, text: `${T(w)} was shown in a demonstration by the house. Nothing was paid.` };
       case 'license.requested': return { ...k, work: w, text: `A license was asked for ${T(w)}.` };
       case 'license.quoted': return { ...k, work: w, text: `Terms were offered for ${T(w)}.` };
       case 'license.declined': return { ...k, work: w, text: `A request for ${T(w)} was declined by its maker.` };
@@ -81,7 +85,7 @@ function mountRegister(app, { db, V, ledger }) {
       case 'market.withdrawn': return { ...k, kind: 'trade', work: w, text: `${T(w)}${no(w, d)} was taken off the market.` };
       case 'market.bid': case 'market.offer': return { ...k, kind: 'trade', work: w, text: `An offer was made for ${T(w)}${no(w, d)}.` };
       case 'market.accepted': return { ...k, kind: 'trade', work: w, text: `An offer for ${T(w)}${no(w, d)} was accepted.` };
-      case 'market.traded': return { ...k, kind: 'trade', work: w, text: `${T(w)}${no(w, d)} sold on the market; the photographer received a royalty.` }; // (#165) no price on the public page: no tape
+      case 'market.traded': return { ...k, kind: 'trade', work: w, text: `${T(w)}${no(w, d)} sold on the market; the maker received a royalty.` }; // (#165) no price on the public page: no tape
       case 'swap.offered': { const a = workBySlug.get(d.give), b = workBySlug.get(d.want); return { ...k, kind: 'trade', work: b || w, text: `A trade was offered: ${T(a)}, No.&nbsp;${d.give_no || '?'}, for ${T(b)}, No.&nbsp;${d.want_no || '?'}.` }; }
       case 'swap.declined': return { ...k, kind: 'trade', text: 'A trade was declined.' };
       case 'swap.traded': { const a = workBySlug.get(d.give), b = workBySlug.get(d.want); return { ...k, kind: 'trade', work: a || w, text: `${T(a)}, No.&nbsp;${d.give_no || '?'}, and ${T(b)}, No.&nbsp;${d.want_no || '?'}, changed hands in a trade.` }; }

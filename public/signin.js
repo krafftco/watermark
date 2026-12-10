@@ -13,13 +13,20 @@
     if (name === 'code') setTimeout(function () { boxes[0].focus(); }, 60);
     if (name === 'email') setTimeout(function () { emailIn.focus(); }, 60);
   }
+  // (#369) The stamp: fetched when the page opens, sent with the email; a new address needs it. If it has gone stale the
+  // form fetches another, waits the moment the house asks for, and sends again, so a person never sees it.
+  var st = '', wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  function stampNow() { return fetch('/signin/stamp', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { st = j.st || ''; }, function () { /* the door says so in words */ }); }
+  stampNow();
   async function post(u, body) { var r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }); return { ok: r.ok, j: await r.json().catch(function () { return {}; }) }; }
 
   async function send(again) {
     var v = emailIn.value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) { msg(steps.email, 'That does not look like an email address.', true); emailIn.focus(); shake(emailIn.parentNode); return; }
     email = v; busy(emailForm, true); msg(steps.email, '');
-    var r = await post('/signin/code', { email: email }); busy(emailForm, false);
+    var r = await post('/signin/code', { email: email, st: st });
+    if (!r.ok && r.j.stamp) { await stampNow(); await wait(2200); r = await post('/signin/code', { email: email, st: st }); }
+    busy(emailForm, false);
     if (!r.ok) { msg(again ? steps.code : steps.email, r.j.why || 'Not sent. Try again in a moment.', true); return; }
     root.querySelector('[data-si-to]').textContent = r.j.to;
     if (r.j.sent === false) { var off = steps.code.querySelector('[data-si-off]'); if (off) off.hidden = false; }

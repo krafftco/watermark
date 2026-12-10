@@ -3,8 +3,8 @@
 // iPhone, their Duo, their MacBook; the point is more ways to live with art"; and the Samsung Frame). A work made to the
 // exact pixels of a screen: filled to the edge (cropped where the eye is least, by sharp's attention), or set whole on
 // the dark like a print in a mat. Never stretched past what the file holds: when filling would enlarge a picture more
-// than half again, it is set whole instead. The colour and the maker's name travel inside the file.
-// Who may take one: anyone, for an open work (the public domain, CC0, CC BY); the holder of any licence on a maker's
+// than half again, it is set whole instead. The color and the maker's name travel inside the file.
+// Who may take one: anyone, for an open work (the public domain, CC0, CC BY); the holder of any license on a maker's
 // work (a Collect is a personal copy; a background is the most personal use there is); the maker and the house. Anyone
 // else is shown the sizes and the way to Collect.
 const SCREENS = [
@@ -77,7 +77,7 @@ function mountBackgrounds(app, { db, V, C, images, originalPath, buyerOf, makerO
   function block(w, req) {
     const ok = may(req, w); const m = db.prepare('SELECT * FROM makers WHERE id=?').get(w.maker_id);
     const ws = w.width || 0, hs = w.height || 0;
-    if (!ok) return `<section class="bgx bgx-min" id="backgrounds"><p class="bgx-l"><b>As a background.</b> Made to the exact pixels of your phone, your Mac or your television, for those who hold it.${require('./collect').on() ? ` <a href="/license/${esc(w.slug)}">Collect it</a> and every size is yours.` : '' /* (#208, #224) the Collect is retired: no link that leads nowhere */}</p></section>`; // 3 Nov: a stranger gets one line, not eight empty screens
+    if (!ok) return ''; // (#358, a first visitor, 7 Dec: "not sure what 'as a background' is doing for you") it is for those who hold the work, and is shown to them
     return `<section class="bgx" id="backgrounds"><p class="k">Live with it</p><h2>As a background.</h2><p class="bgx-l">${ok ? 'Made to the exact pixels of your screen. Filled to the edge, or set whole on the dark like a print in its mat.' : `Made to the exact pixels of your screen, for those who hold it. <a href="/license/${esc(w.slug)}">Collect it</a> and every size is yours.`}</p>
 <div class="bgx-g">${SCREENS.map(([k, n, W, H, line]) => { const tight = ws && hs && Math.max(W / ws, H / hs) > MAX_UP; return `<div class="bgx-s"><span class="bgx-shape" style="aspect-ratio:${W}/${H}"></span><b>${esc(n)}</b><i>${W} × ${H}${tight ? ' · set whole: the file is smaller than the screen' : ''}</i><small>${esc(line)}</small>${ok ? `<span class="bgx-a"><a href="/w/${esc(w.slug)}/background/${k}" download rel="nofollow">Fill</a><a href="/w/${esc(w.slug)}/background/${k}?mode=whole" download rel="nofollow">Whole</a><a href="/w/${esc(w.slug)}/background/${k}?see=1" target="_blank" rel="noopener nofollow">See it</a></span>` : ''}</div>`; }).join('')}</div>
 ${ok ? `<p class="bgx-n">On an iPhone: open it, Share, Use as Wallpaper. On a Mac: right-click the desktop, Change Wallpaper, add the file. On the Frame: the SmartThings app, Art Mode, My Photos, add it. ${open(w) ? 'Free: the work belongs to everyone.' : `${esc(m ? m.name : 'The maker')}’s name and the copyright are written inside the file.`}</p>` : ''}</section>`;

@@ -58,10 +58,12 @@ function mountPatronage(app, { db, C, stripe, maker, slugify, buyerOf, setBuyer,
         const n = works.length < cap ? works.length : Number(db.prepare("SELECT COUNT(*) n FROM works WHERE maker_id=? AND status='held'").get(m.id).n); // a museum's count is read from the index (works_maker_best), once a minute for strangers
         const top = works.find(w => w.curated) || works[0];
         grid = G.head({ kind: 'maker', id: m.id, slug: slugOf(m), name: m.name, n, img: m.portrait ? `/portrait/${m.handle}` : `/img/${top.slug}/thumb`, round: !!m.portrait, follow: app.locals.museums ? app.locals.museums.button('maker:' + m.id) : '',
-          line: V.esc([m.kind === 'institution' ? null : m.kind === 'gallery' ? 'Gallery' : m.estate_at ? 'Estate' : 'Photographer', m.place].filter(Boolean).join(' · ')) });
+          line: V.esc([m.kind === 'institution' ? null : m.kind === 'gallery' ? 'Gallery' : m.estate_at ? 'Estate' : 'Artist', m.place].filter(Boolean).join(' · ')),
+          // (4 Dec) A living maker's page, on a phone: one photograph whole under the name, one sentence of theirs, and the work in its own proportions.
+          ...((!m.kind || m.kind === 'maker') ? { whole: true, lead: (app.locals.makerForm && app.locals.makerForm.leadOf(m)) || true, say: app.locals.makerForm ? app.locals.makerForm.lineOf(m) : '', commission: `/commission?to=${encodeURIComponent(m.handle)}`, second: 'Catalogue' } : {}) });
       }
     } catch (e) { console.error('[maker grid]', e.message); grid = ''; }
-    res.send(V.makerPage({ grid, onview: app.locals.onview ? app.locals.onview.strip(m, req) : '', rowsHtml, follow: app.locals.museums ? app.locals.museums.button('maker:' + m.id) : '', press: app.locals.press ? app.locals.press.block(m) : '', museum: (app.locals.institutions ? app.locals.institutions.museumStrip(m) : '') + (app.locals.companies ? app.locals.companies.strip(m) : '') + (app.locals.sitting ? app.locals.sitting.section(m, req) : ''), keys: app.locals.keys ? app.locals.keys.ofMaker(m) : [], rep: (() => { const G = app.locals.galleries; if (!G) return null; if (m.kind === 'gallery') { const b = G.galleryBuyer(m); return { artists: G.artists(m).filter(a => a.status === 'on'), shows: G.shows(m).filter(h => h.public).map(h => ({ ...h, href: `/g/${b.code}/hang/${h.slug}` })) }; } const r = G.galleryOf(m.id); return r ? { by: { name: r.gallery, handle: r.gallery_handle } } : null; })(), edit: require('./regard').editCounts(db, m.id), /* (#76) the page says only "shows n of held": two counts, not every work's regard */ introduced: app.locals.introductions ? app.locals.introductions.whoIntroduced(m.introduced_by) : null, m, slug: slugOf(m), works, collectors, patrons: count(m), wall: wall(m), series, levels: LEVELS, once: ONCE, open: open(m), mine: of(buyerOf(req)).filter(p => p.maker_id === m.id), stories, lines, applause: ap, years, collects }));
+    res.send(V.makerPage({ form: app.locals.makerForm ? app.locals.makerForm.sheet(m, { slug: slugOf(m), n: works.length }) : '', grid, onview: app.locals.onview ? app.locals.onview.strip(m, req) : '', rowsHtml, follow: app.locals.museums ? app.locals.museums.button('maker:' + m.id) : '', press: app.locals.press ? app.locals.press.block(m) : '', museum: (app.locals.institutions ? app.locals.institutions.museumStrip(m) : '') + (app.locals.companies ? app.locals.companies.strip(m) : '') + (app.locals.sitting ? app.locals.sitting.section(m, req) : ''), keys: app.locals.keys ? app.locals.keys.ofMaker(m) : [], rep: (() => { const G = app.locals.galleries; if (!G) return null; if (m.kind === 'gallery') { const b = G.galleryBuyer(m); return { artists: G.artists(m).filter(a => a.status === 'on'), shows: G.shows(m).filter(h => h.public).map(h => ({ ...h, href: `/g/${b.code}/hang/${h.slug}` })) }; } const r = G.galleryOf(m.id); return r ? { by: { name: r.gallery, handle: r.gallery_handle } } : null; })(), edit: require('./regard').editCounts(db, m.id), /* (#76) the page says only "shows n of held": two counts, not every work's regard */ introduced: app.locals.introductions ? app.locals.introductions.whoIntroduced(m.introduced_by) : null, m, slug: slugOf(m), works, collectors, patrons: count(m), wall: wall(m), series, levels: LEVELS, once: ONCE, open: open(m), mine: of(buyerOf(req)).filter(p => p.maker_id === m.id), stories, lines, applause: ap, years, collects }));
   };
   app.get('/m/:slug', (req, res, next) => { try { const m0 = makerBySlug(req.params.slug); if (m0 && app.locals.walk) app.locals.walk.set(res, `maker:${m0.handle}`); } catch (e) { /* the walk is a nicety */ } return (app.locals.minute && !req.query.ok ? app.locals.minute(makerPageH) : makerPageH)(req, res, next); });
 
@@ -90,6 +92,13 @@ function mountPatronage(app, { db, C, stripe, maker, slugify, buyerOf, setBuyer,
     } catch (e) { console.error('[patron]', e.message); db.prepare("DELETE FROM patrons WHERE id=? AND status='pending'").run(id); res.redirect(`/m/${slugOf(m)}?unavailable=1#patron`); }
   });
 
+  // (6 Dec) A monthly patron is let into the maker's patrons' album (deliveries.js); let out when the last patronage they
+  // hold with that maker has ended.
+  const albums = () => app.locals.deliveries && app.locals.deliveries.patronsAlbum;
+  function inAlbum(p) { try { const A = albums(); if (!A || !p || p.status !== 'active' || !p.email) return; const m = db.prepare('SELECT * FROM makers WHERE id=?').get(p.maker_id); if (m) A.admit(m, { name: p.name, email: p.email }); } catch (e) { console.error('[patron] album', e.message); } }
+  function outOfAlbum(p) { try { const A = albums(); if (!A || !p || !p.email) return; const m = db.prepare('SELECT * FROM makers WHERE id=?').get(p.maker_id); if (!m) return; const still = db.prepare("SELECT 1 FROM patrons WHERE maker_id=? AND lower(email)=? AND status IN ('active','ending') AND id<>?").get(p.maker_id, String(p.email).toLowerCase(), p.id); A.release(m, p.email, !!still); } catch (e) { console.error('[patron] album', e.message); } }
+  // Patrons who joined before the album existed are let in once the house is up (each is invited once; invite() knows).
+  setImmediate(() => { try { if (!albums()) return; for (const p of db.prepare("SELECT * FROM patrons WHERE status IN ('active','ending') AND recurring = 1 AND email IS NOT NULL ORDER BY id LIMIT 500").all()) { const A = albums(); const m = db.prepare('SELECT * FROM makers WHERE id=?').get(p.maker_id); const d = m && A.of(m); if (d && db.prepare("SELECT 1 FROM delivery_members WHERE delivery_id=? AND lower(email)=? AND status='in'").get(d.id, String(p.email).toLowerCase())) continue; inAlbum({ ...p, status: 'active' }); } } catch (e) { console.error('[patron] album catch-up', e.message); } });
   function activate(id, s) {
     const p = db.prepare('SELECT * FROM patrons WHERE id=?').get(id); if (!p || p.status !== 'pending' || p.stripe_session !== s.id) return p;
     if (s.status !== 'complete' && s.payment_status !== 'paid') return p;
@@ -97,12 +106,13 @@ function mountPatronage(app, { db, C, stripe, maker, slugify, buyerOf, setBuyer,
     if (!db.prepare("UPDATE patrons SET status=?, stripe_sub=?, email=COALESCE(?, email), name=COALESCE(name, ?), started_at=datetime('now') WHERE id=? AND status='pending'")
       .run(p.recurring ? 'active' : 'given', s.subscription || null, d.email || null, d.name || null, id).changes) return db.prepare('SELECT * FROM patrons WHERE id=?').get(id); // (#123) the claim: once, whichever copy of the website comes first
     ledger.append(db, p.recurring ? 'patron.joined' : 'patron.gave', `patron-${id}`, { maker: db.prepare('SELECT handle FROM makers WHERE id=?').get(p.maker_id).handle, level: p.level });
-    return db.prepare('SELECT * FROM patrons WHERE id=?').get(id);
+    const fresh = db.prepare('SELECT * FROM patrons WHERE id=?').get(id); inAlbum(fresh); return fresh;
   }
+  app.locals.patronAlbum = { inAlbum, outOfAlbum };
   app.locals.patronEvent = event => {
     const o = event.data.object;
     if (event.type === 'checkout.session.completed' && o.metadata && o.metadata.patron) activate(Number(o.metadata.patron), o);
-    if (event.type === 'customer.subscription.deleted' && o.metadata && o.metadata.patron) db.prepare("UPDATE patrons SET status='ended', ended_at=datetime('now') WHERE id=?").run(Number(o.metadata.patron));
+    if (event.type === 'customer.subscription.deleted' && o.metadata && o.metadata.patron) { const pid = Number(o.metadata.patron); db.prepare("UPDATE patrons SET status='ended', ended_at=datetime('now') WHERE id=?").run(pid); outOfAlbum(db.prepare('SELECT * FROM patrons WHERE id=?').get(pid)); }
   };
 
   app.get('/patron/:id/thanks', async (req, res) => {

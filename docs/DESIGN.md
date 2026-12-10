@@ -60,3 +60,19 @@ never used as a tool's button where a plain verb exists.
 - No pill buttons in blue, no generic SaaS chrome: the house's own buttons, the gold kept for the one act that
   costs money.
 - Every new class prefix is checked against style.css (test/classes.js).
+
+## The word that elevates the maker (Will, 4 Dec 2026)
+- The house chooses the word that makes the maker an artist someone seeks out, not a service someone books: "Commission", never "hire" or "book"; never a line that names the work by the occasion it was made at.
+- Show what the artist said and what is on record. Withhold what the house would have to guess or interpret. Where the artist has said nothing, the page says nothing.
+- An artist's page has the same parts in the same order for everyone; a part left empty is not shown, and the house never fills it.
+
+## The words of the house (6 Dec 2026)
+Will, 6 Dec: "we want to make this a platform that isn't just for business… the next social media platform that puts people's work and ownership at the center… rewire people's thinking of how work gets paid for and distributed and who gets ownership over what." What people read follows these:
+- **Four roles, one account.** Maker, collector, curator, guest. One person can be all four. Nobody is a user, a customer or a client in anything a person reads.
+- **Work, not content.** What someone made and owns is their work. "Content" is what a platform calls what it does not pay for.
+- **Send and album, not deliver and delivery.** A maker sends an album; it is how a friend shares pictures, not how a vendor hands over a job. A commission from a company is still a maker's work sent to someone.
+- **Ownership said one way:** credited to the person who made it, kept by the people it was made for.
+- **Legal papers keep legal words.** The licence agreement's "licensee" and its title are the terms of a contract; changing them is for counsel, not a copy edit.
+- **Money said plainly.** "Getting paid" stays.
+These words are drafts until Will confirms them on the page.
+

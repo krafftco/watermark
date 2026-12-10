@@ -37,6 +37,8 @@ function mountDigest(app, { db, C, mail, ledger }) {
     lines.push(`  ${n(cur.collects)} collected for ${money(cur.cents || 0)} · ${n(cur.firstTimers)} first-time collectors · ${n(cur.signins)} sign-ins · ${n(cur.newMakers)} new makers · ${n(cur.asked)} asked`);
     if (yesterday) lines.push(`  yesterday: ${n(yesterday.visitors)} visitors, ${n(yesterday.views)} pages`);
     lines.push('');
+    try { for (const l of require('./hostnumbers').lines(db, { days: 7 })) lines.push(l); } catch (e) { lines.push('ON OTHER SITES', '  not read: ' + e.message); }
+    lines.push('');
     lines.push('WHAT WENT WRONG');
     const errs = (R && R.errs) || [];
     const five = errs.filter(e => e.status >= 500).reduce((a, e) => a + e.n, 0), four = errs.filter(e => e.status === 404).reduce((a, e) => a + e.n, 0);
@@ -65,7 +67,7 @@ function mountDigest(app, { db, C, mail, ledger }) {
     lines.push('NEEDS THE HOUSE');
     const W = H.waiting || {};
     const needs = [];
-    if (W.requests) needs.push(`${W.requests} licence request${W.requests === 1 ? '' : 's'} waiting`);
+    if (W.requests) needs.push(`${W.requests} license request${W.requests === 1 ? '' : 's'} waiting`);
     if (W.unpaid) needs.push(`${W.unpaid} licence${W.unpaid === 1 ? '' : 's'} awaiting payment (three days)`);
     const asks = t(() => db.prepare("SELECT COUNT(*) n FROM house_asks WHERE answered_at IS NULL").get().n); if (asks) needs.push(`${asks} asking to hang`);
     const apps = t(() => db.prepare("SELECT COUNT(*) n FROM applications WHERE status='new'").get().n); if (apps) needs.push(`${apps} application${apps === 1 ? '' : 's'}`);
@@ -105,10 +107,16 @@ function mountDigest(app, { db, C, mail, ledger }) {
   async function alarm({ force } = {}) {
     const w = wrongs(); if (!w.length && !force) return null;
     const last = +get('alarm_at') || 0; if (!force && Date.now() - last < 3600e3) return null;
+    // (#362; Will, 7 Dec: "how do we make it where I don't get spammed") The same faults were told every hour for as
+    // long as they stood: one standing fault was 24 letters a day. The same set is told once a day; a set that has
+    // changed (a new fault, or one gone and another come) is still told within the hour.
+    const sig = require('crypto').createHash('sha256').update(w.join('\n').replace(/\d+/g, '#')).digest('hex').slice(0, 16);
+    if (!force && get('alarm_sig') === sig && Date.now() - last < 24 * 3600e3) return null;
+    set('alarm_sig', sig);
     set('alarm_at', Date.now());
     const text = `Something is wrong at the house:\n\n${w.map(x => '  · ' + x).join('\n') || '  (nothing, a test)'}\n\nHealth: ${C.base}/healthz\n\nWatermark`;
     ledger.append(db, 'house.alarm', 'house', { n: w.length });
-    if (mail.on()) await mail.send({ to: TO, subject: `Watermark: ${w.length ? w[0] : 'the alarm, a test'}`, text }).catch(e => console.error('[digest] alarm', e.message));
+    if (mail.on()) await mail.send({ to: require('./address').alerts(), subject: `Watermark: ${w.length ? w[0] : 'the alarm, a test'}`, text }).catch(e => console.error('[digest] alarm', e.message));
     else console.log('[digest] alarm\n' + text);
     return w;
   }

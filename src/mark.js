@@ -19,7 +19,7 @@ const DELTA = 3;                 // the shift, in 8-bit levels: below what the e
 function rng(seed) { let x = seed.readUInt32LE(0) || 1, y = seed.readUInt32LE(4) || 2, z = seed.readUInt32LE(8) || 3, w = seed.readUInt32LE(12) || 4; return () => { const t = x ^ (x << 11); x = y; y = z; z = w; w = (w ^ (w >>> 19)) ^ (t ^ (t >>> 8)); return (w >>> 0) / 4294967296; }; }
 const seedOf = key => crypto.createHmac('sha256', String(key)).update('watermark-mark-v1').digest();
 const check = p => ((p ^ (p >>> 8) ^ (p >>> 16) ^ (p >>> 24)) & 0xff);
-// Whitening (19 Oct): the reader sees each block against its neighbours, so a payload of mostly one bit (a small
+// Whitening (19 Oct): the reader sees each block against its neighbors, so a payload of mostly one bit (a small
 // id, a rendition) would cancel itself out. The bits are XORed with a key-derived balanced pattern before they are
 // laid down, and again when read; files marked before this are read as before (the check byte tells which).
 const whiteBits = key => { const h = crypto.createHmac('sha256', String(key)).update('watermark-mark-whiten').digest(); const out = []; for (let i = 0; i < BITS; i++) out.push((h[i >> 3] >> (7 - (i & 7))) & 1); return out; };
@@ -68,7 +68,7 @@ async function read(input, key) {
   const { data, info } = await sharp(input).rotate().greyscale().raw().toBuffer({ resolveWithObject: true });
   const { width: W, height: H } = info; const bw = Math.floor(W / 8), bh = Math.floor(H / 8);
   if (bw * bh < BITS * 8) return null;
-  // Block means, then each block less the mean of its neighbours: the picture falls away, the shifts stay.
+  // Block means, then each block less the mean of its neighbors: the picture falls away, the shifts stay.
   const m = new Float32Array(bw * bh);
   for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) { let s = 0; for (let y = by * 8; y < by * 8 + 8; y++) { let p = y * W + bx * 8; for (let x = 0; x < 8; x++, p++) s += data[p]; } m[by * bw + bx] = s / 64; }
   const d = new Float32Array(bw * bh);

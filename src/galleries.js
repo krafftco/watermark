@@ -1,4 +1,4 @@
-// Galleries and the eye (Will, 17 Oct): curation is a badge of honour first and a living second, and the first
+// Galleries and the eye (Will, 17 Oct): curation is a badge of honor first and a living second, and the first
 // curators are real galleries. A gallery is a maker of kind 'gallery': it represents photographers (a share of the
 // maker's side, agreed between them; the house's 15% is untouched), mounts shows (hangs with an opening and a
 // close, at a venue) and sells its artists' work here with provenance. Every curator's standing is told in one
@@ -117,7 +117,7 @@ ${offered.length ? `<h3>Offered, awaiting their answer</h3><ul class="gy-off">${
 <h3>Represent a maker in the house</h3>
 <form method="post" action="/account/gallery/offer" class="form gy-offer"><label>Their handle<input name="handle" placeholder="as in watermark…/m/handle" required></label><label>Gallery's share of their side<input name="pct" type="number" min="10" max="70" value="${DEFAULT_PCT}">%</label><label>A note with the offer <small>optional</small><input name="note" maxlength="600"></label><button class="jewel">Offer representation</button></form>
 <p class="note">The split is between you and the artist, on the artist's side of each sale; the house's share does not change. A draft until counsel has read it.</p>
-${intro ? `<h3>Bring a photographer in</h3><p>Your introduction opens a studio for them at once, represented by you from the first day:</p><p class="gy-link"><code>${esc(base)}${esc(intro)}</code></p>` : ''}
+${intro ? `<h3>Bring a maker in</h3><p>Your introduction opens a studio for them at once, represented by you from the first day:</p><p class="gy-link"><code>${esc(base)}${esc(intro)}</code></p>` : ''}
 </div>
 <div><h2>Shows</h2>
 ${shows.length ? `<div class="rq-list">${shows.map(s => `<a class="rq" href="/g/${esc(b.code)}/hang/${esc(s.slug)}"><span class="rq-t" style="grid-column:1/3"><b>${esc(s.title)}</b><small>${s.n} photograph${s.n === 1 ? '' : 's'}${s.opens_at ? ` · opens ${date(s.opens_at)}` : ''}${s.closes_at ? ` · closes ${date(s.closes_at)}` : ''}${s.venue ? ` · ${esc(s.venue)}` : ''}</small></span><span class="rq-m">${s.sales ? `${s.sales} placed` : ''}</span><span class="rq-s ${s.public ? 's-active' : ''}">${s.public ? 'Showing' : 'Private'}</span><span class="rq-d"></span></a>`).join('')}</div>` : '<p class="note">No show is hung yet.</p>'}

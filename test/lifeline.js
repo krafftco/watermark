@@ -22,7 +22,7 @@ const { createApp } = require('../src/app');
   db.prepare("INSERT INTO settings (k, v) VALUES (?, '1')").run(`bank_told_${m.id}_acct_1`);
   app.locals.lifeline.forget(m.id);
   t = await (await go(`/m/${m.handle}`)).text(); assert.ok(t.includes('(b. 1991)') && t.includes('Verified'), 'the year shown by choice, and Verified');
-  t = await (await go(`/w/${w.slug}`)).text(); assert.ok(t.includes('(b. 1991)'), 'beside the name on the work');
+  t = await (await go(`/w/${w.slug}`)).text(); assert.ok(!t.includes('(b. 1991)') && !t.includes('class="lfl"'), 'not on the work: the line is on the maker\'s own page (#358, a first visitor, 7 Dec)');
   const j = await (await go(`/api/stroll?n=3`)).json(); const it = (j.items || j).find(x => x.slug === w.slug);
   assert.ok(it && it.life && it.life.years === 'b. 1991' && it.life.atWork && it.life.verified, 'Wander carries it: ' + JSON.stringify(it && it.life));
   db.prepare("UPDATE makers SET born_show=0 WHERE id=?").run(m.id); app.locals.lifeline.forget(m.id);

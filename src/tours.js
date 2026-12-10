@@ -70,7 +70,7 @@ function mountTours(app, { db, C, V, store, buyerOf, ledger, isStudio = () => fa
     const v = db.prepare('SELECT * FROM tour_voices WHERE hang_id=? AND work_id=?').get(h.id, wid); if (v) { try { if (store.del) await store.del(v.file); } catch (e) { /* */ } db.prepare('DELETE FROM tour_voices WHERE id=?').run(v.id); }
     res.set('Cache-Control', 'private, no-store'); res.json({ ok: true });
   });
-  // The recording, to anyone the wall admits (public, or its own curator); ranges honoured so a phone can seek.
+  // The recording, to anyone the wall admits (public, or its own curator); ranges honored so a phone can seek.
   app.get('/tour/:id/voice/:vid', async (req, res) => {
     const h = H().byId(req.params.id); if (!h) return res.sendStatus(404); if (!h.public && !own(req, h)) return res.sendStatus(403);
     const v = db.prepare('SELECT * FROM tour_voices WHERE id=? AND hang_id=?').get(+req.params.vid, h.id); if (!v) return res.sendStatus(404);

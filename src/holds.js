@@ -9,8 +9,8 @@
 //   SCL    the Standard Content License as assembled for the order (src/contract.js: 1, 2.1, 2.3, 2.4, 7.1, 9.3)
 //   terms  the terms of the house (src/legal.js: "Collecting and licensing", "The market, trades and gifts")
 //   trade  the market's own rules (src/market.js ROYALTY and FEE; src/rules-of-trade.js holdDays; all drafts)
-//   open   the open licences as the house states them (src/open.js; docs/SOURCES.md)
-// Where a page and the licence disagree, or the licence is silent, the clause is left out and the question is in
+//   open   the open licenses as the house states them (src/open.js; docs/SOURCES.md)
+// Where a page and the license disagree, or the license is silent, the clause is left out and the question is in
 // docs/COUNSEL.md (44 to 48). We say what the house built; we do not give legal advice.
 const K = require('./contract');
 const TR = require('./rules-of-trade');
@@ -21,8 +21,8 @@ const list = a => (a.length <= 1 ? a.join('') : a.length === 2 ? a.join(' and ')
 const dur = m => (m % 12 === 0 ? `${m / 12} year${m === 12 ? '' : 's'}` : `${m} months`);
 const pct = x => `${Math.round(x * 100)}%`;
 
-// The terms of an order, whole: a stored licence's own (licenses.rights) where it has them, else as the contract
-// would assemble them for the use. The licence decides; nothing is judged here.
+// The terms of an order, whole: a stored license's own (licenses.rights) where it has them, else as the contract
+// would assemble them for the use. The license decides; nothing is judged here.
 function termsOf(use, t) {
   const base = K.terms({ use, never: (t && t.never) || [], add: (t && t.added) || [], extras: (t && t.extras) || [] });
   if (!t) return base;
@@ -37,10 +37,13 @@ function within(tt) {
   const n = many ? many.n.toLocaleString('en-US') : '';
   const parts = [where ? `in one territory (${where.name})` : null,
     many ? (many.of === 'copies' ? `in no more than ${n} copies` : many.of === 'circulation' ? `with a circulation of no more than ${n}` : `before an audience of no more than ${n} people`) : null].filter(Boolean);
+  const chan = K.channelsOf(tt.channels);
+  if (chan && chan.on.length) parts.push(`online only on ${K.channelNames(chan)}`);
+  if (chan && !chan.paid) parts.push('never as paid advertising');
   return parts.length ? `, ${parts.join(' and ')}` : '';
 }
 // Which kind of holding this is: an open print (an object made from a free picture), a print, a collected personal
-// piece, or a licence for a use.
+// piece, or a license for a use.
 function kindOf(use, t, open) {
   if (open) return 'open';
   if (use && use.kind === 'print') return 'print';
@@ -56,7 +59,7 @@ function marketLine(maker) {
 
 // statement({ use, t, maker, open, no, of, edition, will }) → { kind, hold, may, stays, pass, text }
 //   use      the use's row (key, kind, name, term_months)
-//   t        the terms of the order (optional: a stored licence's `rights`)
+//   t        the terms of the order (optional: a stored license's `rights`)
 //   maker    the maker's name
 //   open     for a print of an open work: its key (pd, cc0, cc-by, cc-by-sa)
 //   no, of   a collected piece's number and its edition's size, when known

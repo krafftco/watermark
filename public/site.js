@@ -6,9 +6,9 @@
    the number anyone can check. data-wm-keep keeps the site's own image file; data-wm-credit="below" sets the credit
    beneath instead of on the picture; "none" leaves it to the site. When a license has ended, the photograph is
    no longer shown.
-   A click on the photograph opens it on Watermark (2 Nov): its maker, its licence, its record, the original. A new tab
+   A click on the photograph opens it on Watermark (2 Nov): its maker, its license, its record, the original. A new tab
    by default so the site stays open; data-wm-link="self" opens it in place, "none" leaves the picture unlinked. A
-   photograph already inside a link keeps that link, and the credit still opens the licence. data-wm also works on an
+   photograph already inside a link keeps that link, and the credit still opens the license. data-wm also works on an
    element with a background image (a Webflow div): it becomes the link. */
 (function () {
   var BASE = '__WM_BASE__';

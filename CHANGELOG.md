@@ -5,6 +5,228 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.126.0 · The rights desk · 10 December 2026
+
+- **An album on a phone saves to Photos (#395).** Download on a photograph of any album opens the phone’s share sheet with the photograph (Save Image); before, the album most people are sent went to Files. Download all and favorites hand the photographs over in groups of ten, a tap a group, with the one .zip a press away. On a computer nothing changes: files go to Downloads.
+- **Demonstration.** Studio → Demonstration turns it on for the one browser signed in to the Studio, for four hours. While it is on, licensing a work from that browser takes no money: the license is granted at once, lasts a day, takes no collector’s number, is in no statement, and has a register line of its own (a demonstration by the house, nothing paid). Everyone else pays as always. A print cannot be demonstrated.
+- A maker's statement now counts only real money: a payment taken by card and not a test's, a pocket's payment, or a license the Studio has marked as paid outside Stripe. A test charge, a payment Stripe does not hold, and a license granted by hand are left out. The money check remembers what Stripe said of each license.
+- Launch: the webhook light is green only for a live event.
+- In the Studio, a desk for movements: the artists with the most works on view and no movement, each placed with one choice, and one artist's works placed by hand where they belong elsewhere.
+- A company, or anyone who has licensed work here, sees every license they hold on one page: the work, the maker, the use, where it may run, from when and until when, and the days left. What ends within thirty days comes first and can be renewed from there. The list downloads as a file for their own records.
+- It is private to the address the licenses are held at; signing in with that address opens it. The holder can show the desk to colleagues, who see it and can change nothing.
+- A license can now say which online channels a work may run on, and that it may not be paid for as advertising. Either one is agreed with the maker, who replies with the fee; a license that names neither reads as it always has.
+
+## 1.125.0 · Where the original is kept, and Seen · 9 December 2026
+
+- Seen: on a work whose original hangs in a collection, "I have seen it" keeps it under You, grouped by visit: the collection and the day. It is private to you. The day of a visit can be changed.
+- A work whose original hangs in a collection can be found by that collection: every work here whose original is kept in one place, in the order they were made, alongside the cuts by kind, movement and year. The page leads on to visiting.
+- Where an original is kept is read from the public record of the artist's work. No collection named has any part in these pages, and each page says so.
+- The count on the map says how many originals are kept in how many collections. It is a floor: only works the public record places are counted.
+- For other sites: `/api/v1/works?kept=` and the collections in `/api/v1/categories`.
+
+## 1.124.1 · Albums on the bar · 8 December 2026
+
+- "Favorites" on an album is spelled as its readers spell it.
+- On a phone, the bar at the foot carries Albums for anyone who has one, so the pictures a friend sent are one press away. Find moves into Discover and the top bar.
+
+## 1.124.0 · Finding a work by what it is · 8 December 2026
+
+- Every work on view can be found by its kind, its movement and when it was made, in any combination and in the order the works were made: Impressionist paintings; drawings of the nineteenth century; everything by one artist.
+- Each of those has an address of its own, and Find offers the shelf when one is typed.
+- A work is shelved by its artist's movement unless it has been placed by hand. Where the original is kept is not yet a way to cut the collection.
+- Other sites can ask the house for the same shelves, and for the list of them with their counts.
+- Released together with 1.122.0, 1.123.0, 1.123.1, 1.123.2 and 1.123.3 below, as one release.
+
+## 1.123.3 · A site's numbers · 8 December 2026
+
+- A site that carries the house's line can be told what its placements did in a week: how often they were seen, how often the mark was pressed, how many readers went through to the work, and how many reached a licence page.
+- The bar the Krafft sites share can now be loaded without holding up the page.
+
+## 1.123.2 · Who is in the house · 8 December 2026
+
+- The house counts artists, not accounts: everyone whose work is on view, the artists of the past among them. It says how many keep their own work here and how many are in the public domain.
+- It no longer says every work is held by the person who made it; that was not true of a museum's work.
+
+## 1.123.1 · The guests' door · 8 December 2026
+
+- Adding photographs to someone's album is checked before any file is taken, and one album can have the house write to only so many new addresses a day.
+
+## 1.123.0 · A check before a site publishes · 8 December 2026
+
+- A site that carries the house's line can check a page before it is published: open it with ?wm=check and every picture is listed as held or not, with the reason for each that is not.
+- The house's own copy of a work is known by its name the moment it is on a page, so a story's pictures carry the mark as soon as it is out.
+
+## 1.122.0 · One catalogue across media · 8 December 2026
+
+- A written piece published on Krafft Studios is now a work in its maker's catalogue, beside the photographs: its own entry, its own accession number, its fingerprint, and its line in the register.
+- The piece is read on Studios. The house keeps the words so the record is of something, and does not show them.
+- A revised piece keeps its earlier words and fingerprint. A piece that leaves the magazine keeps its record.
+- A maker's page shows their pieces from the house's own shelf.
+- Under a story on a site that carries the house's line, the closing line now leads to the record of the piece.
+- It begins with pieces published from 20 December 2026; earlier ones are brought in on the maker's word.
+
+## 1.121.2 · For artists · 8 December 2026
+
+- The house says who it is for in wider words: "For artists" where it said "For photographers", on the front page, the makers' page, the door to a studio, About and the menus.
+- A maker whose page names no role reads "Artist" where it read "Photographer".
+- Where the house said "the photographer" and meant whoever made the work (who is paid, who signs a print, who answers a request), it says "the maker". Lines about a photograph as such are unchanged.
+
+## 1.121.1 · The sign-in door and strangers' addresses · 8 December 2026
+
+- A sign-in code to an address the house has never seen now goes only to a page that was opened first. A script typing addresses into the form is answered in words and nothing is sent.
+- There is a ceiling on codes to never-seen addresses, and an address that uses none is sent two in a day. People the house knows are never counted.
+
+## 1.121.0 · The embed on a site of your own · 7 December 2026
+
+- One line on a site shows every picture there that the house holds from the house itself, with the mark and the card, over the site's own picture. Nothing is set per picture.
+- A maker can take the house's copy of a work for their site, so a master is never uploaded anywhere else.
+- A placement on another site is now counted; before, a browser refused the count.
+## 1.120.1 · A part replaced · 7 December 2026
+
+- A part the house is built with was found wanting by its makers; the house now uses their repaired version.
+
+## 1.120.0 · The embed · 7 December 2026
+
+- A work's page offers one line to place it on another site, shown from the house with the maker's name and the way to a license.
+- The line holds the picture's place while it loads, and leaves a plain credited link if the script never arrives.
+- A maker can say a work is not for other sites: its terms have a switch.
+- Inside a link, the picture follows the link; the mark opens the card.
+
+## 1.119.3 · Fewer alarms · 7 December 2026
+
+- The house tells of the same fault once a day, not once an hour. A new fault is still told within the hour.
+- Alarms can go to their own address, apart from the letters a person must answer.
+## 1.119.2 · Letters from watermark.world · 7 December 2026
+
+- The house's letters now come from house@watermark.world.
+
+## 1.119.1 · A first visitor's walk · 7 December 2026
+
+- A work's page says less. "Use this work" is a heading you can read, and what each use is, is no longer cut off.
+- The line about a maker's years is on the maker's own page, not on every work.
+- "As a background" is shown to the people who hold the work, not to everyone.
+- The hat says what it is. Frame a detail is a plain line after the buttons.
+- In Wander, the switch at the bottom left: the half you are on does nothing; the other opens the Watermark.
+- The way in for makers reads "For artists".
+
+## 1.119.0 · The patrons' album · 6 December 2026
+
+- A maker's monthly patrons now have an album of their own, by invitation. A patron is let in with their own link and a letter the moment their patronage begins, and let out when it ends.
+- Whatever the maker adds to it, chapter by chapter, reaches them by email, as with any album.
+- A one-time gift is thanked as before; the album is for the people who stay.
+
+## 1.118.1 · An album no longer waits to scroll · 6 December 2026
+
+- In the installed app, every scroll waited on the swipe-back gesture's touch handler before moving; on a long album that wait was felt as a page that would not move and then caught up. The handler now only watches.
+- Pages without marks on their photographs, albums among them, are no longer restyled at the start and end of every scroll.
+
+## 1.118.0 · Albums that grow · 6 December 2026
+
+- An album can be added to for as long as it is open. Each addition is a chapter, dated, with a line if the maker writes one ("Friday night"), and goes in at the top; everything sent before is below it.
+- The people an album was sent to are told once, by email, when a chapter is added.
+- After an upload, the new-album page first offers the albums already shared, most recent first, so new photographs can go into an album that is already there.
+
+## 1.117.2 · The words of an album · 6 December 2026
+
+- An album says it was sent, not delivered: "Sent with Watermark", "This album has closed", and "Start your own album" at its foot.
+- The maker's Albums room speaks of sending photographs to the people in them, or to anyone, not to a client; the new-album form asks who it is for.
+- The house's words are written down in the design guide: four roles on one account (maker, collector, curator, guest), work rather than content, ownership said one way.
+
+## 1.117.1 · A work's page, in the order of use · 6 December 2026
+
+- On a work's page, what a person can do with it now comes straight after its name: collecting it, the uses, a print. Each use is one row.
+- The paragraph explaining hats and bravos is gone; the hat says what it is on the button.
+- The medium and pixel size are in the "Provenance and record" fold.
+
+## 1.117.0 · Keep it · 6 December 2026
+
+- The first time someone who is not signed in downloads from an album, the download starts as always and the house offers to keep it for them: their email, a six-digit code, and the album and what they download are theirs in one place.
+- "Not now" closes the offer; the house then does not ask again for a week.
+- What a signed-in person downloads from an album is listed under "Downloaded" in Your albums, each picture leading back to its album.
+
+## 1.116.0 · Albums follow the person · 6 December 2026
+
+- An album opened by someone who is signed in is kept on their account, and is in "Your albums" on any device.
+- Albums a phone or computer opened before its person signed in are added to the account when they sign in.
+- Signed in, "Your albums" leads to the rest of the account: the gallery of what is owned and licensed, "Pictures of you" for a person's say on how pictures of them are used, and Settings.
+- Signed out, the foot of an album offers sign-in to keep it.
+
+## 1.115.1 · An album scrolls freely · 5 December 2026
+
+- An album's page scrolls without catching. Each picture in the grid now loads at the size its place needs, the heart on each picture no longer blurs what is behind it, and pictures far off the screen are not drawn until they come near.
+
+## 1.115.0 · Your albums · 5 December 2026
+
+- A person who is sent an album now has a place to come back to: "Your albums", under You. It holds the albums they were sent, the private galleries they are inside, and the photographs they kept and hearted.
+- Without signing in, a device remembers the albums it has opened. Signing in with an email shows what was sent to that address on any device.
+- What was sent to an address opens only once that address has been proven with a sign-in code. An address that was only typed opens nothing.
+- Every album's foot leads to "Your albums", and the room offers the way to send an album of one's own.
+- A new album asks how long it stays open at the top of the form. It stays open unless a closing day is chosen.
+## 1.114.1 · Albums in reach · 5 December 2026
+
+- Albums is on the studio's row, after Add work.
+- On a phone, a maker's bar carries Albums between Find and You.
+- When an upload is in, the page offers to send those photographs as an album, already selected.
+
+## 1.114.0 · The money, checked against Stripe · 5 December 2026
+
+- The Studio can read every priced licence against Stripe and see which were really paid, which were test charges, and which have no payment on record, with a sum for each.
+- The page only reads. Nothing is changed and nothing is paid.
+
+## 1.113.1 · Wander's right side, shorter · 5 December 2026
+
+- The right side of a work in Wander now says the facts, who made it and the record. The house's own paragraph on the picture and "What to look for" are no longer there; they remain in the work's study.
+- Where the maker wrote a caption, it is the only prose on the side.
+- The record's opening line is one sentence.
+## 1.113.0 · Who follows you · 5 December 2026
+
+- A maker can read their own following: how many follow, how many began in the last thirty days, month by month, how many have collected the work and how many of those follow.
+- A follower is named only where their own page is already public; otherwise the house says only that a collector follows. No address is ever shown.
+- Nothing of this is on the public page, which still shows no count of followers.
+## 1.112.0 · The tear sheet and the checklist · 5 December 2026
+
+- A maker can set a work on paper the way a gallery asks for it: a tear sheet (PDF), with the picture, then artist, title and year, medium, edition and place, its number on the register and where to enquire.
+- Several works selected in the Library, or a whole series, make a checklist (PDF): numbered, a small picture and the caption for each, up to 60 works.
+- Only what is on the work's record is written; nothing is filled in, and no price is named.
+
+## 1.111.0 · The artist's page, one form · 4 December 2026
+
+- A living artist's page now has the form the house gives an artist from history: one photograph whole, the name, their sentence, their statement and record, then the work in order, year by year, each piece with its title, place and number.
+- On a phone the page has two views: Works, the familiar squares, and Catalogue, the work in order.
+- Wander, Follow and Commission sit together under the name, and the page says what following gives: new work reaches you as it goes on view.
+- Patrons, the guest books and the house's notes are kept, folded under "More".
+
+## 1.110.0 · The artist's form · 4 December 2026
+
+- An artist's page can now carry what the artist says about themselves: one sentence under the name, a statement in their own words with its date, where they are based and since when they have worked, and their exhibitions, publications and collections.
+- The artist chooses the photograph that opens the page, from the Library's menu.
+- Commission is a door on the page. What an artist leaves empty is not shown, and the house writes nothing in its place.
+## 1.109.1 · Commission the photographer · 4 December 2026
+
+- In an album, the line under the photographer's name now reads "Commission" and their first name, whatever the occasion was.
+
+## 1.109.0 · A maker's page, on a phone · 4 December 2026
+
+- A maker's page now opens with their name, one sentence in their own words, and one photograph shown whole.
+- The work beneath it is set in rows at each picture's own proportions; nothing is cut to a square.
+
+## 1.108.4 · Fit this screen, from the phone's own numbers · 4 December 2026
+
+- The band under the bar on a folding phone is now understood from the phone's own report: the window is the whole screen, but a pinned bar stops short of its foot. Fit this screen now shows one gold strip in the band; a tap on it lets Wander and the bar reach the foot of the screen.
+
+## 1.108.3 · Fit this screen · 4 December 2026
+
+- On some phones the installed app leaves a dark band under the bar. A new page, Fit this screen (Find: "screen"), lets the person holding the phone show the house how far it can reach; Wander and the bar then sit at the foot of the screen. It is kept on the device and can be undone.
+
+## 1.108.2 · Lighter counting · 3 December 2026
+
+- The house's visitor counts over a week and a month, which had grown slow to work out, are now worked out at most every half hour. Today's figures stay current.
+
+## 1.108.1 · A steadier house · 3 December 2026
+
+- The house had grown slow, and saving a photograph on a phone could fail with "could not be fetched". The house's own counting was taking too much of the database; it now paces itself.
+- Saving on a phone waits out a busy moment and asks again by itself. If it still cannot, the button asks again on a tap.
+
 ## 1.108.0 · Series · 3 December 2026
 
 - A maker can now gather work into a series: a named body of work, in chapters, in an order. Select photographs in the Library and add them to a series from the menu, or begin one under Library → Series.

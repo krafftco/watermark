@@ -80,7 +80,7 @@ function mountObject(app, { db, V, ledger, studioOnly, isStudio, makerOf, mk }) 
 <dl class="ob-dl">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
 <h2>What the house attests</h2>
 <p>The house holds the photograph of record of this ${kindWord(w).toLowerCase()}, byte for byte, with its fingerprint <code>${esc(w.sha256.slice(0, 16))}…</code>${reg ? ` entered on the register as No. ${reg.seq} on ${esc(String(reg.at).slice(0, 10))}` : ''}; the maker's <a href="/w/${esc(w.slug)}/deed">deed of authorship</a>${pub ? `, attested at publication on ${esc(String(pub.at).slice(0, 10))}` : ''}; and this record, written by the maker${w.obj_condition ? ' with its condition' : ''}. Anyone with a copy of the photograph can <a href="/verify">check it against the register</a>.</p>
-<p>The house does not hold the object itself and does not say where it is. Title to the object passes outside the house; a licence or a Collect here is a licence to the photograph of record, not a sale of the object, unless the maker's terms say otherwise.</p>
+<p>The house does not hold the object itself and does not say where it is. Title to the object passes outside the house; a license or a Collect here is a license to the photograph of record, not a sale of the object, unless the maker's terms say otherwise.</p>
 <p class="note"><a href="/w/${esc(w.slug)}">The work</a> · <a href="/w/${esc(w.slug)}/deed">The deed</a> · <a href="/w/${esc(w.slug)}/life">Its life</a>${own ? ` · <a href="/account/works/${esc(w.slug)}#the-object">Edit the record</a>` : ''}</p></article>` }));
   });
 

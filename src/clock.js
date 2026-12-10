@@ -1,7 +1,7 @@
 // The clock (Will, 21 Oct: "a museum that's open 24/7, 365, but we use smart programming to do that; somebody doesn't
 // have to constantly be manning the chat room"; "if you go during the day you get different content; late night,
 // different content"; "fill the rooms with not only people but things; entertainment and education; a kids' corner, an
-// all-day thing"). The programme: what the house offers at this hour, in the visitor's own time (the `wm_tz` cookie,
+// all-day thing"). The program: what the house offers at this hour, in the visitor's own time (the `wm_tz` cookie,
 // set by the layout from the browser's zone; else New York). Five slots a day, each drawn from what the house already
 // holds, so it plays by itself: a person adds to it, nobody carries it. Nothing here is a feed; each slot is a few
 // things chosen for the hour. `programme(req, { maker })` scopes to one collection when a maker is given (the Met's

@@ -1,7 +1,7 @@
 // For the trade, retired (Will, 20 Nov, #178: "the house is not a stock library"). There was a working side here: a
 // priced catalogue at /trade with megapixel filters, comps and a quote for a set, turned on by a cookie (`wm_trade`).
-// It is gone. Licensing stays where it belongs: on each work's own licence page (/license/:slug: its uses, each with
-// its price or Ask) and by enquiry to the house from that page ('Ask about using this work'). What is left here:
+// It is gone. Licensing stays where it belongs: on each work's own license page (/license/:slug: its uses, each with
+// its price or Ask) and by inquiry to the house from that page ('Ask about using this work'). What is left here:
 // the old doors, which clear the cookie and lead to the collection, and the enquiry.
 const ORIENT = { landscape: 'Landscape', portrait: 'Portrait', square: 'Square', pano: 'Panoramic' };
 const orient = w => { if (!w.width || !w.height) return null; const r = w.width / w.height; return r >= 2 ? 'pano' : r > 1.08 ? 'landscape' : r < 0.93 ? 'portrait' : 'square'; };
@@ -17,7 +17,7 @@ function mountTrade(app, { db, C, V, mk, mail, ledger }) {
   app.get(['/trade', '/trade/on'], (req, res) => { clear(res); res.redirect('/collection'); });
   app.get('/trade/off', (req, res) => { clear(res); res.redirect(safe(req.query.back) || '/collection'); });
 
-  // 'Ask about using this work', from a work's licence page: the file's size there, and a short letter to the house.
+  // 'Ask about using this work', from a work's license page: the file's size there, and a short letter to the house.
   const form = (w, v = {}, err = '') => `<form method="post" action="/license/${esc(w.slug)}/ask" class="tr-ask-f">
 ${err ? `<p class="err">${esc(err)}</p>` : ''}<p>A use that is not listed, several works for one job, a price for a run or a territory: say what you need and the house answers in writing, within one working day.</p>
 <label><span>Your email</span><input type="email" name="email" required maxlength="160" autocomplete="email" value="${esc(v.email || '')}"></label>
@@ -27,7 +27,7 @@ ${err ? `<p class="err">${esc(err)}</p>` : ''}<p>A use that is not listed, sever
 <button class="buy-btn">Send to the house</button></form>`;
   app.locals.askAbout = w => `<aside class="tr-ask" id="ask">${w.width && w.height ? `<p class="tr-ask-size">The file: ${Number(w.width).toLocaleString('en-US')} &times; ${Number(w.height).toLocaleString('en-US')} pixels.</p>` : ''}
 <p><a href="/license/${esc(w.slug)}/ask">Ask about using this work</a></p></aside>`;
-  // The letter has its own leaf, so the licence page itself stays free of fields: paying there asks for nothing.
+  // The letter has its own leaf, so the license page itself stays free of fields: paying there asks for nothing.
   const leaf = (w, v, err) => `<section class="narrow"><p class="k">Using a work</p><h1>Ask about using this work.</h1><p class="lede">${esc(tidy(w.title))}, by ${esc(mk(w).name)}.</p><div class="tr-ask">${form(w, v, err)}</div><p><a class="link" href="/license/${esc(w.slug)}">Back to the work</a></p></section>`;
   app.get('/license/:slug/ask', (req, res) => {
     const w = db.prepare("SELECT * FROM works WHERE slug=? AND status='held'").get(String(req.params.slug));
@@ -35,7 +35,7 @@ ${err ? `<p class="err">${esc(err)}</p>` : ''}<p>A use that is not listed, sever
     res.send(V.layout({ title: `Ask about using ${tidy(w.title)} · Watermark`, desc: 'Ask the house about using this work.', body: leaf(w) }));
   });
 
-  // The enquiry: one letter to the house and to each maker, with the works, the use and the job. /license/:slug/ask
+  // The inquiry: one letter to the house and to each maker, with the works, the use and the job. /license/:slug/ask
   // is its door now; /trade/quote (the retired catalogue's form, which could carry a set) answers for one more
   // release so a page left open still sends, and then goes.
   app.post(['/license/:slug/ask', '/trade/quote'], (req, res) => {
@@ -53,11 +53,11 @@ ${err ? `<p class="err">${esc(err)}</p>` : ''}<p>A use that is not listed, sever
     const text = `Someone asks about using ${works.length === 1 ? 'a work' : `${works.length} works`}.\n\nFrom: ${email}${company ? `, ${company}` : ''}\nUse: ${use || 'not said'}\nThe job: ${note || 'not said'}\n\n${lines}\n\nAnswer from the Studio, or reply to ${email}.`;
     ledger.append(db, 'trade.quote', `quote-${Date.now().toString(36)}`, { n: works.length, use });
     if (mail.on()) {
-      mail.send({ to: HOUSE(), subject: `An enquiry about ${works.length === 1 ? 'a work' : `${works.length} works`}${company ? `, ${company}` : ''}`, text, replyTo: email });
+      mail.send({ to: HOUSE(), subject: `An inquiry about ${works.length === 1 ? 'a work' : `${works.length} works`}${company ? `, ${company}` : ''}`, text, replyTo: email });
       for (const mid of [...new Set(works.map(w => w.maker_id))]) { const m = db.prepare('SELECT * FROM makers WHERE id=?').get(mid); if (m && m.email) mail.send({ to: m.email, subject: `Someone asks about using your work${company ? `, ${company}` : ''}`, text }); }
-      mail.send({ to: email, subject: 'Your enquiry to Watermark', text: `Thank you. The house has your enquiry about ${works.length === 1 ? 'this work' : `these ${works.length} works`} and will answer within one working day.\n\n${lines}\n\nWatermark` });
+      mail.send({ to: email, subject: 'Your inquiry to Watermark', text: `Thank you. The house has your inquiry about ${works.length === 1 ? 'this work' : `these ${works.length} works`} and will answer within one working day.\n\n${lines}\n\nWatermark` });
     }
-    for (const mid of [...new Set(works.map(w => w.maker_id))]) if (app.locals.notify) app.locals.notify.tell({ maker_id: mid, kind: 'requested', slug: works.find(w => w.maker_id === mid).slug, href: '/account/requests', title: `An enquiry about using your work${company ? `, from ${company}` : ''}`, body: `${works.filter(w => w.maker_id === mid).length} of your works${use ? `, for ${use}` : ''}.` }).catch(() => {});
+    for (const mid of [...new Set(works.map(w => w.maker_id))]) if (app.locals.notify) app.locals.notify.tell({ maker_id: mid, kind: 'requested', slug: works.find(w => w.maker_id === mid).slug, href: '/account/requests', title: `An inquiry about using your work${company ? `, from ${company}` : ''}`, body: `${works.filter(w => w.maker_id === mid).length} of your works${use ? `, for ${use}` : ''}.` }).catch(() => {});
     said('Asked', 'Asked.', `<p class="lede">The house answers within one working day${mail.on() ? `, to ${esc(email)}` : ''}.</p><p><a class="buy-btn" href="${esc(back)}">Back to the work</a></p>`);
   });
 }

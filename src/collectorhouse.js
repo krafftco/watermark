@@ -47,7 +47,7 @@ ${door(`/yours/p/${esc(best.ref || '')}/instax?film=mini`, 'Instax', 'The exact 
 ${door(`/yours/p/${esc(best.ref || '')}`, 'The holder’s room', 'Every piece has a room: the file, the papers, the ways to live with it.')}
 </div></section>
 <section class="ch-row"><h2>Keep the record</h2><div class="ch-ds">
-${door('/yours?tab=files', 'The papers', 'Every licence, certificate and agreement, and the Watermark number anyone can check.')}
+${door('/yours?tab=files', 'The papers', 'Every license, certificate and agreement, and the Watermark number anyone can check.')}
 ${door('/yours?tab=cabinet', 'The cabinet', `The works you own that are not on Watermark: photographed, catalogued, insured value, provenance${o.cabinetN ? ` · ${o.cabinetN} kept` : ''}.`)}
 ${door('/yours/cabinet/book', 'The catalogue', 'Your collection as a registrar’s book: acquired, from whom, paid, value, where it hangs. Yours to export.')}
 ${o.pf ? door('/yours?tab=market', 'What it is worth', `${money(o.pf.value)} today, ${money(o.pf.paid)} paid. Numbered pieces can be sold on through the market.`) : door('/yours?tab=market', 'The market', 'Numbered pieces can be offered and sold on; the maker is paid a royalty on every trade.')}

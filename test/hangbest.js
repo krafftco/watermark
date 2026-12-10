@@ -1,5 +1,5 @@
 // Hang your best and child safety (29 Oct): graded work sorted into what hangs now and what wants a look (people,
-// children, a doubtful file, a burst twin); kept back is honoured by every publish; a held work is shown to no one;
+// children, a doubtful file, a burst twin); kept back is honored by every publish; a held work is shown to no one;
 // the house releases or reports; the doors that open an account ask for eighteen; the kids' corner keeps no one.
 process.env.NODE_ENV = 'test'; process.env.HANG_MIN_MP = '1';
 const assert = require('assert');

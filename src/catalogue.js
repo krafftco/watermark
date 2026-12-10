@@ -116,6 +116,7 @@ function mountCatalogue(app, { db, V, C, ledger, studioOnly }) {
     db.prepare("UPDATE artists SET qid=?, catalogue_at=datetime('now') WHERE id=?").run(qid, a.id);
     try { A().uncache(a.slug); } catch (e) { /* */ }
     try { ledger.append(db, 'artist.catalogued', a.slug, { qid, n: items.length, pictures: items.filter(o => o.image).length }); } catch (e) { /* */ }
+    if (app.locals.facets) app.locals.facets.again.artist(a.id); // their works learn where the originals are kept (facets.js)
     return { qid, n: items.length, pictures: items.filter(o => o.image).length };
   }
   // The house's own photographs of an artist's work take Wikidata's English title and the medium as a label says it
@@ -147,7 +148,7 @@ function mountCatalogue(app, { db, V, C, ledger, studioOnly }) {
   function inPerson(w) {
     const r = rowOfWork(w); if (!r || !r.collection) return '';
     const k = keeper(r.collection_qid); const where = [k && k.city, k && k.country].filter(Boolean).join(', ');
-    return `<aside class="ipn"><p class="k">See it in person</p><p class="ipn-w"><b>${esc(r.collection)}</b>${where ? `<span>${esc(where)}</span>` : ''}</p><p class="ipn-a">${k && k.site ? `<a href="${esc(k.site)}" rel="noopener" target="_blank">Plan a visit</a>` : ''}${r.object_url ? `<a href="${esc(r.object_url)}" rel="noopener" target="_blank">The museum’s page for it</a>` : ''}${r.collection_qid ? `<a href="/art/visit/${esc(r.collection_qid)}">More you can see there</a>` : ''}</p><p class="ipn-n">The original is kept there${r.inventory ? `, no. ${esc(r.inventory)}` : ''}. Works travel and rest: check before you go.</p></aside>`;
+    return `<aside class="ipn"><p class="k">See it in person</p><p class="ipn-w"><b>${esc(r.collection)}</b>${where ? `<span>${esc(where)}</span>` : ''}</p><p class="ipn-a">${k && k.site ? `<a href="${esc(k.site)}" rel="noopener" target="_blank">Plan a visit</a>` : ''}${r.object_url ? `<a href="${esc(r.object_url)}" rel="noopener" target="_blank">The museum’s page for it</a>` : ''}${r.collection_qid ? `<a href="/art/visit/${esc(r.collection_qid)}">More you can see there</a>` : ''}</p><p class="ipn-n">The original is kept there${r.inventory ? `, no. ${esc(r.inventory)}` : ''}. Works travel and rest: check before you go.</p>${app.locals.sawit ? app.locals.sawit.door(w) : ''}</aside>`;
   }
   // The houses that keep the work, by city; nearest first when the visitor allows it.
   function keepersAll() {

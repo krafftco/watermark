@@ -99,7 +99,7 @@ const OWN = sel => `(() => { const b = document.querySelector(${JSON.stringify(s
       ['/release/model.pdf', '', 'share'], // a PDF
       ['/hang/1/sales.csv', '', 'outside'], // a table: only another program opens it
     ];
-    // An album's file is made from its licence row, which this house does not set up: its answer is stood in for (what is
+    // An album's file is made from its license row, which this house does not set up: its answer is stood in for (what is
     // under test is the press in the app, not the album's file, which test/smoke.js proves).
     const JPEG = await sharp({ create: { width: 40, height: 30, channels: 3, background: '#357' } }).jpeg().toBuffer();
     await ctx.route(/\/deliver\/wbtok\/[^/]+\/file/, route => route.fulfill({ status: 200, headers: { 'content-type': 'image/jpeg', 'content-disposition': `attachment; filename="Frame 0, Mira Kell.jpg"` }, body: JPEG }));
@@ -123,7 +123,8 @@ const OWN = sel => `(() => { const b = document.querySelector(${JSON.stringify(s
       ok(p2.url() === before && sh.length === 1 && /\.jpe?g$/i.test(sh[0][0].name), `album photograph: Download → share sheet, a named file (${JSON.stringify(sh)})`);
       await p2.close();
       const [p3] = await open(ctx, '/deliver/wbtok'); const b3 = p3.url(); const z = p3.locator('a[href$="/all.zip"]').first();
-      if (await z.count()) { await z.click(); await p3.waitForTimeout(300); const op = await p3.evaluate(() => window.__opened); ok(p3.url() === b3 && op.length === 1, `album: all.zip opened outside (${JSON.stringify(op)})`); } else ok(false, 'album: an all.zip link');
+      // (9 Dec) On a phone the whole album goes to Photos in groups (test/savealbum.js); elsewhere the .zip opens outside the app.
+      if (await z.count()) { await z.click(); await p3.waitForTimeout(300); const op = await p3.evaluate(() => window.__opened); const toPhotos = await p3.locator('.sv [data-sv-zip]:not([hidden])').count(); ok(p3.url() === b3 && (op.length === 1 || (toPhotos === 1 && op.length === 0)), `album: all.zip opened outside, or the album offered to Photos (${JSON.stringify(op)})`); } else ok(false, 'album: an all.zip link');
       await p3.close();
     }
     // The heavy door's "one moment": waited on, said quietly, tried again; pressed twice, fetched once.

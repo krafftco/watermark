@@ -22,7 +22,7 @@ function mountPrices(app, { db, V, makerOf, isStudio, ledger }) {
   const open = m => { if (!m) return false; const r = m.id ? db.prepare('SELECT price_record FROM makers WHERE id=?').get(m.id) : null; return (r ? r.price_record : m.price_record) !== 0; }; // read fresh: the maker record may be cached
 
   // One work's record, oldest first.
-  // `only`: a Set of licence ids (a holder's own pieces), or null for the whole work (its maker, the Studio).
+  // `only`: a Set of license ids (a holder's own pieces), or null for the whole work (its maker, the Studio).
   function record(w, only = null) {
     const sales = db.prepare(`SELECT l.id, l.price_cents, COALESCE(l.starts_at, l.created_at) at, l.collector_no, u.key FROM licenses l JOIN uses u ON u.id=l.use_id WHERE l.work_id=? AND ${PAID} AND u.key IN (${IN}) ORDER BY at, l.id`).all(w.id, ...PERSONAL)
       .filter(s => !only || only.has(s.id)).map(s => ({ at: s.at, cents: s.price_cents, what: WORD[s.key] + (s.collector_no ? `, No. ${s.collector_no}` : ''), kind: 'sale' }));
@@ -82,7 +82,7 @@ ${spark(r.events)}${n ? `<ol class="prc-ev">${r.events.slice(-12).reverse().map(
 ${bars(ix.months)}
 ${ix.top.length ? `<h2>Most collected</h2><ol class="prc-top">${ix.top.map(t => { const mk = nameOf(t.maker_id); return `<li><a href="/w/${esc(t.slug)}#price"><img src="/img/${esc(t.slug)}/thumb" alt="" loading="lazy"><b>${esc(tidy(t.title))}</b><small>${m ? '' : esc(mk.name) + ' · '}${t.n} sale${t.n === 1 ? '' : 's'} · last ${money(t.last)}</small></a></li>`; }).join('')}</ol>` : '<p class="note">Nothing sold yet.</p>'}
 ${ix.latest.length ? `<h2>Lately</h2><ol class="prc-ev">${ix.latest.map(e => `<li><span>${esc(day(e.at))}</span><b><a href="/w/${esc(e.slug)}#price">${esc(tidy(e.title))}</a>${m ? '' : ` · ${esc(nameOf(e.maker_id).name)}`}</b><em>${money(e.c)}</em></li>`).join('')}</ol>` : ''}
-<p class="note">${NOTE} Licences for a story, a company or a campaign are negotiated and kept private, so they are not here. ${m ? '' : 'A maker may keep their sales out of this index.'} Shown only to ${m ? 'the maker and the house' : 'the house'}.</p></section>` }));
+<p class="note">${NOTE} Licenses for a story, a company or a campaign are negotiated and kept private, so they are not here. ${m ? '' : 'A maker may keep their sales out of this index.'} Shown only to ${m ? 'the maker and the house' : 'the house'}.</p></section>` }));
   }
   // (#165) What a stranger, or a maker at the house's index, is told: that the record is kept, and for whom.
   function kept(req, res) {

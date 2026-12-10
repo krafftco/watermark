@@ -112,6 +112,7 @@ let dir;
     if (who === 'maker') assert.ok(/©\s*Mira Kell/.test(a.text), 'a living maker’s copyright is in the record: ' + a.dts.join(' | ') + ' :: ' + a.text.slice(-700));
     assert.ok(!/blockchain/i.test(a.text), 'the register is the register');
     const html1 = await p.evaluate(() => document.querySelector('[data-st-side="keys"] [data-sd-body]').innerHTML);
+    assert.ok(!/What to look for|Look closer/.test(html1) && !/wka-l\b/.test(html1), 'the side teaches no looking: the facts, the maker and the record (5 Dec)'); assert.ok(!/fingerprinted/.test(html1) && /A registered work|In the public domain/.test(html1), 'the record’s line is short');
     await shot(`${who}-about`);
     // A step back closes it (the same finger, the other way), and so does the shade.
     await p.evaluate(async () => { const el = document.querySelector('[data-st-side="keys"]'); const T = x => new Touch({ identifier: 8, target: el, clientX: x, clientY: 300 }); el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [T(120)], changedTouches: [T(120)], targetTouches: [T(120)] })); el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [T(300)], targetTouches: [] })); await new Promise(r => setTimeout(r, 600)); });

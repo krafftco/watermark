@@ -6,7 +6,7 @@
 // src/payouts.js's (a print taken by hand clears HOLD_DAYS after it is paid; any other print when it is sent).
 const rightsOf = l => { try { return l && l.rights ? JSON.parse(l.rights) : null; } catch (e) { return null; } };
 
-// The print of a licence row: null unless the order was for a print.
+// The print of a license row: null unless the order was for a print.
 function printOf(l) { const t = rightsOf(l); return t && t.print ? t.print : null; }
 // Its number in its edition: the order's own (the maker may write another when they sign it), else the papers'.
 function numberOf(l, o) {
@@ -14,7 +14,7 @@ function numberOf(l, o) {
   const no = (o && o.edition_no) || p.no || null, of = p.edition_n || null;
   return { no, of, text: no ? `No. ${no}${of ? ` of ${of}` : ''}` : '' };
 }
-// The order a print licence was paid with (the newest, if the house ever wrote two).
+// The order a print license was paid with (the newest, if the house ever wrote two).
 function orderOf(db, l) {
   try { return db.prepare("SELECT id, kind, size, paper, framed, pickup, by_maker, edition_no, status, at FROM print_orders WHERE license_id=? AND kind IN ('edition','open') ORDER BY id DESC LIMIT 1").get(l.id) || null; } catch (e) { return null; }
 }

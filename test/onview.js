@@ -46,22 +46,22 @@ const { createApp } = require('../src/app');
   r = await go(`/account/works/${b}/onview`, form({ do: 'save', venue: 'Galerie Lumen', street: '8 rue de Seine', city: 'Paris', country: 'France', url: 'https://lumen.example', enquire: 'https://lumen.example/enquire', until_on: later, represents: '1', afterwards: 'history', hang: String(hid) }), me);
   assert.ok(/ov=ok-2/.test(r.headers.get('location')), 'saved for the whole hang: ' + r.headers.get('location'));
   assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM onview_works sw JOIN onview_places s ON s.id=sw.showing_id WHERE s.venue=?').get('Galerie Lumen').n, 2, 'both works of the hang, one place');
-  // 3. Represented: the way to buy is the gallery's; the house's Collect is not beside it, nor a licence or prints (default off).
+  // 3. Represented: the way to buy is the gallery's; the house's Collect is not beside it, nor a license or prints (default off).
   t = await page(`/w/${c}`);
   assert.ok(t.includes('On view at <a href="https://lumen.example"') && t.includes('8 rue de Seine, Paris, France'), 'the line abroad');
-  assert.ok(t.includes('href="https://lumen.example/enquire"') && t.includes('Enquire with Galerie Lumen') && /Galerie Lumen represents this work/.test(t), 'enquire with the gallery');
+  assert.ok(t.includes('href="https://lumen.example/enquire"') && t.includes('Inquire with Galerie Lumen') && /Galerie Lumen represents this work/.test(t), 'enquire with the gallery');
   assert.ok(!/action="\/buy\//.test(t) && !/data-collect-now/.test(t), 'no Collect from the house beside it');
-  assert.ok(!/href="\/license\/[^"]+\?use=/.test(t), 'no licence offered (default off)');
+  assert.ok(!/href="\/license\/[^"]+\?use=/.test(t), 'no license offered (default off)');
   r = await go(`/buy/${c}`, form({ use: 'social' }), {}); assert.ok(r.status === 302 && !/stripe|checkout/i.test(r.headers.get('location') || ''), 'the buy door refuses it too');
   r = await go(`/license/${c}`, {}, {}); assert.ok(r.status === 302, 'nothing to license: back to the page');
   assert.ok(OV.blocks(W(c), 'social') && OV.blocks(W(c), 'print') && OV.blocks(W(c), 'editorial'), 'the gate');
-  // The maker keeps a licence: offered under "Also from the house"; Collect still not.
+  // The maker keeps a license: offered under "Also from the house"; Collect still not.
   await go(`/account/works/${c}/onview`, form({ do: 'save', place: String(db.prepare("SELECT id FROM onview_places WHERE venue='Galerie Lumen'").get().id), venue: 'Galerie Lumen', street: '8 rue de Seine', city: 'Paris', country: 'France', url: 'https://lumen.example', enquire: 'https://lumen.example/enquire', until_on: later, represents: '1', licence: '1', afterwards: 'history' }), me);
-  t = await page(`/w/${c}`); assert.ok(/Also from the house/.test(t) && /href="\/license\/[^"]+\?use=editorial/.test(t) && !/action="\/buy\//.test(t), 'a licence kept, Collect not');
+  t = await page(`/w/${c}`); assert.ok(/Also from the house/.test(t) && /href="\/license\/[^"]+\?use=editorial/.test(t) && !/action="\/buy\//.test(t), 'a license kept, Collect not');
   assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM onview_places WHERE venue='Galerie Lumen'").get().n, 1, 'stored once, reused');
   // 4. The maker's page and Wander's plate.
   t = await page('/m/ph'); assert.ok(/Where the work can be seen/.test(t) && /Galerie Lumen/.test(t) && /Galerie Nord/.test(t) && /Stated by the maker/.test(t), 'the maker\'s page');
-  t = JSON.stringify(Object.values(JSON.parse(await page(`/stroll/side/${c}`))).join(' ')); t = JSON.parse(t); assert.ok(/ovw-wk/.test(t) && /On view at <a href="https:\/\/lumen.example"/.test(t) && /Enquire with Galerie Lumen/.test(t), 'Wander\'s plate: ' + t.slice(0, 200));
+  t = JSON.stringify(Object.values(JSON.parse(await page(`/stroll/side/${c}`))).join(' ')); t = JSON.parse(t); assert.ok(/ovw-wk/.test(t) && /On view at <a href="https:\/\/lumen.example"/.test(t) && /Inquire with Galerie Lumen/.test(t), 'Wander\'s plate: ' + t.slice(0, 200));
   // The register names the work (so a kept copy of the page is remade), privately.
   assert.ok(db.prepare("SELECT 1 FROM ledger WHERE type='onview.stated' AND subject=?").get(c), 'the register names the work');
 
@@ -88,11 +88,11 @@ const { createApp } = require('../src/app');
   // The Studio states a line: said as Watermark's.
   await go(`/studio/works/${d}/onview`, form({ do: 'save', venue: 'Haus am See', city: 'Zürich', country: 'Switzerland', afterwards: 'history' }), me);
   t = await page(`/w/${d}`); assert.ok(/On view at Haus am See, Zürich, Switzerland\./.test(t) && /Stated by Watermark\./.test(t), 'the Studio\'s line');
-  // 7. A stranger cannot state one; a represented work needs a way to enquire; bad dates are told.
+  // 7. A stranger cannot state one; a represented work needs a way to inquire; bad dates are told.
   r = await go(`/account/works/${d}/onview`, form({ do: 'save', venue: 'X', city: 'Y', country: 'Z' }), {}); assert.ok(/signin/.test(r.headers.get('location')), 'only its maker');
   r = await go(`/account/works/${d}/onview`, form({ do: 'save', venue: 'Somewhere', city: 'Oslo', country: 'Norway', represents: '1' }), me); assert.ok(/ov=how/.test(r.headers.get('location')), 'represented needs a way to enquire');
   r = await go(`/account/works/${d}/onview`, form({ do: 'save', venue: 'Somewhere', city: 'Oslo', country: 'Norway', opens_on: later, until_on: past }), me); assert.ok(/ov=dates/.test(r.headers.get('location')), 'dates');
-  t = await page(`/account/works/${d}?ov=how`, me); assert.ok(/A represented work needs a way to enquire/.test(t), 'told in words');
+  t = await page(`/account/works/${d}?ov=how`, me); assert.ok(/A represented work needs a way to inquire/.test(t), 'told in words');
 
   // 8. Prepared copies (#139): a stranger's copy of a work's page follows the line on the worker's next round, and a copy
   // made before the change is never served after it (it is told at once, as when the picture copies are told).
@@ -111,7 +111,7 @@ const { createApp } = require('../src/app');
     const pid = db.prepare("SELECT id FROM onview_places WHERE venue='Galerie Est'").get().id;
     await go(`/account/works/${e}/onview`, form({ do: 'save', place: String(pid), venue: 'Galerie Est', street: '3 Bowery', city: 'New York', country: 'United States', url: 'https://est.example', enquire: 'desk@est.example', until_on: later, represents: '1', afterwards: 'history' }), me);
     x = await stranger(e); assert.ok(!/action="\/buy\//.test(x.body) && !/data-collect-now/.test(x.body), 'before the round: no Collect from any copy');
-    await turn(); x = await stranger(e); assert.ok(x.copy && !/action="\/buy\//.test(x.body) && !/data-collect-now/.test(x.body) && /Enquire with Galerie Est/.test(x.body), 'the copy enquires, no Collect');
+    await turn(); x = await stranger(e); assert.ok(x.copy && !/action="\/buy\//.test(x.body) && !/data-collect-now/.test(x.body) && /Inquire with Galerie Est/.test(x.body), 'the copy enquires, no Collect');
     // 3. Removed by the Studio: the copy loses the line after one round.
     await go(`/studio/works/${e}/onview`, form({ do: 'remove' }), me);
     x = await stranger(e); assert.ok(!/Galerie Est/.test(x.body), 'before the round: the line is not served');
@@ -123,7 +123,7 @@ const { createApp } = require('../src/app');
     await go(`/account/works/${f}/onview`, form({ do: 'save', venue: 'Galerie West', city: 'Berlin', country: 'Germany', url: 'https://west.example', until_on: later, represents: '1', afterwards: 'history', hang: String(h2) }), me);
     for (const s of [f, g]) assert.ok(db.prepare("SELECT 1 FROM ledger WHERE type='onview.stated' AND subject=?").get(s), 'the register names ' + s);
     await turn();
-    for (const s of [f, g]) { x = await stranger(s); assert.ok(x.copy && /Enquire with Galerie West/.test(x.body) && !/action="\/buy\//.test(x.body), 'each copy of the hang, after one round: ' + s); }
+    for (const s of [f, g]) { x = await stranger(s); assert.ok(x.copy && /Inquire with Galerie West/.test(x.body) && !/action="\/buy\//.test(x.body), 'each copy of the hang, after one round: ' + s); }
   }
 
   console.log('onview: all hold'); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); process.exit(0);

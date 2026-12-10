@@ -13,8 +13,8 @@ const LEVELS = [
 // Above the Medici there is no price on the page: a room, a series, an acquisition fund are arranged by letter.
 const LETTER = [
   { name: 'Found a room', what: 'A named room in the collection, kept in your name for good, and the acquisitions that fill it.' },
-  { name: 'Commission a series', what: 'A photographer sent somewhere, for a season, with the series carrying your name as its patron.' },
-  { name: 'Endow an estate', what: 'An acquisition fund that brings a photographer\u2019s estate into the archive, registered and kept.' },
+  { name: 'Commission a series', what: 'A maker sent somewhere, for a season, with the series carrying your name as its patron.' },
+  { name: 'Endow an estate', what: 'An acquisition fund that brings a maker\u2019s estate into the archive, registered and kept.' },
 ];
 const ONCE = [2500, 10000, 50000];
 const HOUSES = { watermark: 'Watermark', krafft: 'Krafft' };

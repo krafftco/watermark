@@ -47,6 +47,13 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   const col = (t, c) => !!db.prepare(`SELECT 1 FROM pragma_table_info('${t}') WHERE name=?`).get(c);
   if (!col('briefs', 'kind')) db.exec("ALTER TABLE briefs ADD COLUMN kind TEXT NOT NULL DEFAULT 'brand'"); // brand | personal (a collector's own commission)
   if (!col('briefs', 'buyer_id')) db.exec('ALTER TABLE briefs ADD COLUMN buyer_id INTEGER');
+  // (#391) Where online the work may run, said in the brief so it is in the agreement from the start: the channels
+  // (keys from contract.js CHANNELS, comma-separated; empty for any) and whether it may be paid for as advertising.
+  if (!col('briefs', 'channels')) db.exec('ALTER TABLE briefs ADD COLUMN channels TEXT');
+  if (!col('briefs', 'organic')) db.exec('ALTER TABLE briefs ADD COLUMN organic INTEGER NOT NULL DEFAULT 0');
+  const KC = require('./contract');
+  const chanOf = b => KC.channelsOf({ on: String(b.channels || '').split(',').filter(Boolean), paid: b.organic ? 'no' : '' });
+  const chanSays = b => { const c = b.kind === 'personal' ? null : chanOf(b); return c ? `${c.on.length ? `, online only on ${KC.channelNames(c)}` : ''}${c.paid ? '' : ', never as paid advertising'}` : ''; };
   const DIR = path.join(C.dataDir, 'briefs'); try { fs.mkdirSync(DIR, { recursive: true }); } catch (e) { console.error('[briefs]', e.message); }
   const MAX_MB = Number(process.env.BRIEF_MAX_MB || 4096);
   const APPROVE_DAYS = Number(process.env.BRIEF_APPROVE_DAYS || 14);
@@ -59,7 +66,7 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   const first = n => String(n || '').split(/\s+/)[0];
   const lbl = (list, k) => (list.find(x => x[0] === String(k)) || [k, k])[1];
   const usesOf = b => String(b.uses || '').split(',').filter(Boolean);
-  const said = b => b.kind === 'personal' ? 'for you to keep, print and hang at home, and to share with credit; not for any company’s use' : `${usesOf(b).map(k => lbl(USES, k)).join(' and ') || 'For a company'}, ${b.territory === 'world' ? 'worldwide' : 'in the United States'}, ${+b.term ? `for ${+b.term === 12 ? 'a year' : +b.term / 12 + ' years'}` : 'for good'}${b.exclusive ? ', exclusively' : ', not exclusively'}`;
+  const said = b => b.kind === 'personal' ? 'for you to keep, print and hang at home, and to share with credit; not for any company’s use' : `${usesOf(b).map(k => lbl(USES, k)).join(' and ') || 'For a company'}, ${b.territory === 'world' ? 'worldwide' : 'in the United States'}, ${+b.term ? `for ${+b.term === 12 ? 'a year' : +b.term / 12 + ' years'}` : 'for good'}${b.exclusive ? ', exclusively' : ', not exclusively'}${chanSays(b)}`;
   const page = (title, inner, cls = 'brf') => V.layout({ title: `${title} · Watermark`, path: '/brands', body: `<section class="narrow ${cls}">${inner}</section>` });
   const nextRef = () => { const y = new Date().getFullYear(); const n = db.prepare("SELECT COUNT(*) n FROM briefs WHERE ref LIKE ?").get(`BR-${y}-%`).n + 1; return `BR-${y}-${String(n).padStart(4, '0')}`; };
   const sha = f => new Promise((res, rej) => { const h = crypto.createHash('sha256'); fs.createReadStream(f).on('data', d => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej); });
@@ -75,7 +82,7 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
       `1. The work. The Artist makes and delivers: ${b.title}. ${b.body || ''} (${b.n || 1} ${String(b.kinds || 'photographs').split(',').map(k => lbl(KINDS, k).toLowerCase()).join(', ')}${b.due ? `, by ${b.due}` : ''}).`,
       `2. The fee. ${fee} to the Artist${FEE.on() ? `, and the House's share on top: the Brand pays ${tot}` : ''}. The ${P} pays when it chooses the Artist; the House holds it until approval.`,
       `3. Delivery and approval. The Artist delivers through the House. The ${P} approves, or asks once for a change with a reason, within ${APPROVE_DAYS} days of delivery; after that the delivery is approved.`,
-      `4. The licence. On approval the ${P} may use what was delivered ${said(b)}, from the day of approval. Every other right stays with the Artist. The Artist keeps the copyright and may show the work as their own, in their portfolio and on Watermark${b.exclusive ? ', but grants no other company a licence to it while this licence runs' : ''}.`,
+      `4. The license. On approval the ${P} may use what was delivered ${said(b)}, from the day of approval. Every other right stays with the Artist. The Artist keeps the copyright and may show the work as their own, in their portfolio and on Watermark${b.exclusive ? ', but grants no other company a license to it while this license runs' : ''}.`,
       `5. Credit. Where the ${P} can, it credits the work "${m.name} / Watermark".`,
       b.kind === 'personal' ? '6. People. The Artist makes no use of anyone recognisable beyond what this commission needs, and asks before showing a likeness of the Collector or their home in public.' : `6. People and property. The Artist warrants that anyone recognisable in what is delivered has signed a release, and that prominent private property or marks are released or cleared.`,
       `7. Ending early. If the ${P} ends the commission after choosing the Artist and before delivery, ${KILL}% of the fee is the Artist's; the rest is returned.`,
@@ -90,14 +97,16 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   app.get('/brands', (req, res) => {
     const to = req.query.to ? db.prepare("SELECT * FROM makers WHERE handle=?").get(String(req.query.to)) : null;
     res.send(page('Work with an artist', `<p class="k">For brands</p><h1>${to ? `Commission ${esc(to.name)}.` : 'Work with an artist.'}</h1>
-<p class="lede">Say once what you need. ${to ? esc(first(to.name)) + ' answers' : 'Artists answer'} with a fee and work of theirs to judge by. Choose, pay once, and the house carries the rest: the agreement, the money held until you approve, the delivery of photographs and films, the licence in writing, and the artist paid.</p>
-<ol class="brf-how"><li><b>The brief.</b> Two minutes, below.</li><li><b>Answers.</b> A fee, a line, and their work.</li><li><b>Choose and pay.</b> The agreement is written from your brief; the money is held.</li><li><b>Delivery.</b> Photographs, reels, films, straight to your desk.</li><li><b>Approve.</b> The licence starts; the artist is paid on Friday.</li></ol>
+<p class="lede">Say once what you need. ${to ? esc(first(to.name)) + ' answers' : 'Artists answer'} with a fee and work of theirs to judge by. Choose, pay once, and the house carries the rest: the agreement, the money held until you approve, the delivery of photographs and films, the license in writing, and the artist paid.</p>
+<p class="brf-held">Already hold licenses here? <a href="/yours/licenses">See what you may use, and until when</a>.</p>
+<ol class="brf-how"><li><b>The brief.</b> Two minutes, below.</li><li><b>Answers.</b> A fee, a line, and their work.</li><li><b>Choose and pay.</b> The agreement is written from your brief; the money is held.</li><li><b>Delivery.</b> Photographs, reels, films, straight to your desk.</li><li><b>Approve.</b> The license starts; the artist is paid on Friday.</li></ol>
 <form method="post" action="/brands/brief" class="brf-f">${to ? `<input type="hidden" name="to" value="${esc(to.handle)}">` : ''}
 <label>Your company<input name="company" required maxlength="120"></label><label>Your name<input name="contact" maxlength="80"></label><label>Your email<input name="email" type="email" required maxlength="160"></label>
 <label>What it is<input name="title" required maxlength="140" placeholder="Portraits of our founders for the spring launch"></label>
 <label>The brief<textarea name="body" rows="6" maxlength="4000" placeholder="What you want made, the mood, where it will appear, anything the artist should know."></textarea></label>
 <fieldset><legend>What is delivered</legend>${opts(KINDS, 'kinds', 'checkbox', ['photographs'])}<label class="brf-n">How many<input name="n" type="number" min="1" max="200" value="10"></label></fieldset>
-<fieldset><legend>How you will use it</legend>${opts(USES, 'uses', 'checkbox', ['commercial'])}<label class="brf-o"><input type="checkbox" name="exclusive" value="1"><span><b>Exclusively</b><small>no other company may license what is made, while your licence runs</small></span></label></fieldset>
+<fieldset><legend>How you will use it</legend>${opts(USES, 'uses', 'checkbox', ['commercial'])}<label class="brf-o"><input type="checkbox" name="exclusive" value="1"><span><b>Exclusively</b><small>no other company may license what is made, while your license runs</small></span></label></fieldset>
+<fieldset><legend>Which channels</legend><p class="brf-h">Leave all unticked for any channel.</p><div class="brf-row brf-ch">${KC.CHANNELS.map(([k, n]) => `<label class="brf-o"><input type="checkbox" name="ch" value="${k}"><span><b>${esc(n[0].toUpperCase() + n.slice(1))}</b></span></label>`).join('')}</div><label class="brf-o"><input type="checkbox" name="organic" value="1"><span><b>Posted only</b><small>never paid for as advertising</small></span></label></fieldset>
 <fieldset><legend>Where, and for how long</legend><div class="brf-row">${opts(WHERE, 'territory', 'radio', ['us'])}</div><div class="brf-row">${opts(TERMS, 'term', 'radio', ['12'])}</div></fieldset>
 <label>Your budget, in dollars<input name="budget" type="number" min="0" step="50" placeholder="2500"></label><label>Needed by<input name="due" type="date"></label>
 <button class="buy-btn">Send the brief</button>
@@ -112,9 +121,9 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
     const token = crypto.randomBytes(18).toString('base64url'); const ref = nextRef();
     const uses = list(x.uses).filter(k => USES.some(u => u[0] === k)); const kinds = list(x.kinds).filter(k => KINDS.some(u => u[0] === k));
     const buyer = app.locals.buyerOf ? app.locals.buyerOf(req) : null;
-    db.prepare(`INSERT INTO briefs (ref, token, company, contact, email, title, body, kinds, n, uses, territory, term, exclusive, budget_cents, due, to_maker, kind, buyer_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    db.prepare(`INSERT INTO briefs (ref, token, company, contact, email, title, body, kinds, n, uses, territory, term, exclusive, budget_cents, due, to_maker, kind, buyer_id, channels, organic) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
       .run(ref, token, t(x.company, 120), t(x.contact, 80), email, t(x.title, 140), t(x.body, 4000), (kinds.length ? kinds : ['photographs']).join(','), Math.max(1, Math.min(200, +x.n || 1)), personal ? 'personal' : (uses.length ? uses : ['commercial']).join(','),
-        personal ? 'us' : x.territory === 'world' ? 'world' : 'us', personal ? 0 : [0, 12, 24].includes(+x.term) ? +x.term : 12, !personal && x.exclusive === '1' ? 1 : 0, +x.budget > 0 ? Math.round(+x.budget * 100) : null, t(x.due, 10) || null, to ? to.id : null, personal ? 'personal' : 'brand', buyer ? buyer.id : null);
+        personal ? 'us' : x.territory === 'world' ? 'world' : 'us', personal ? 0 : [0, 12, 24].includes(+x.term) ? +x.term : 12, !personal && x.exclusive === '1' ? 1 : 0, +x.budget > 0 ? Math.round(+x.budget * 100) : null, t(x.due, 10) || null, to ? to.id : null, personal ? 'personal' : 'brand', buyer ? buyer.id : null, personal ? null : (list(x.ch).filter(k => KC.CHANNELS.some(c => c[0] === k)).join(',') || null), !personal && x.organic === '1' ? 1 : 0);
     send(email, `Your brief, ${ref}`, `Your brief "${t(x.title, 140)}" is with ${to ? to.name : 'the house’s artists'}. Answers come to your desk:\n\n${base}/b/${token}\n\nKeep this letter: the link is your desk.`);
     if (to) { send(to.email, `A brief for you: ${t(x.title, 140)}`, `${first(to.name)},\n\n${t(x.company, 120)} would like to commission you: ${t(x.title, 140)}.\n\nRead it, talk it through with them, and answer: ${base}/account/briefs/${ref}`); tell(to, `A brief from ${t(x.company, 120)}`, `/account/briefs/${ref}`); }
     res.redirect(`/b/${token}?ok=sent`);
@@ -127,16 +136,16 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
     const answers = db.prepare("SELECT a.*, m.name, m.handle FROM brief_answers a JOIN makers m ON m.id=a.maker_id WHERE a.brief_id=? AND a.status<>'withdrawn' ORDER BY a.id").all(b.id);
     const files = db.prepare('SELECT * FROM brief_files WHERE brief_id=? ORDER BY id').all(b.id);
     const chosen = b.proposal_id ? answers.find(a => a.id === b.proposal_id) : null;
-    const state = { open: 'Waiting for answers', chosen: 'Chosen: waiting for payment', commissioned: 'Commissioned: the artist is at work', delivered: 'Delivered: yours to approve', done: 'Approved: the licence runs', ended: 'Ended' }[b.status] || b.status;
+    const state = { open: 'Waiting for answers', chosen: 'Chosen: waiting for payment', commissioned: 'Commissioned: the artist is at work', delivered: 'Delivered: yours to approve', done: 'Approved: the license runs', ended: 'Ended' }[b.status] || b.status;
     return page(b.title, `<p class="k">Your brief · ${esc(b.ref)}</p><h1>${esc(b.title)}</h1><p class="lede">${esc(b.company)} · ${esc(said(b))}</p><p class="brf-state">${esc(state)}</p>
-${ok ? `<p class="ok">${esc({ sent: 'Your brief is sent. Keep this page’s address: it is your desk.', paid: 'Paid and held. The artist is told.', approved: 'Approved. The licence runs from today; your files are below.', change: 'Your note is with the artist.' }[ok] || ok)}</p>` : ''}
+${ok ? `<p class="ok">${esc({ sent: 'Your brief is sent. Keep this page’s address: it is your desk.', paid: 'Paid and held. The artist is told.', approved: 'Approved. The license runs from today; your files are below.', change: 'Your note is with the artist.' }[ok] || ok)}</p>` : ''}
 ${b.status === 'open' || b.status === 'chosen' ? `<h2>Answers · ${answers.length}</h2>${answers.length ? `<ul class="brf-ans">${answers.map(a => { const refs = JSON.parse(a.refs || '[]').map(s => db.prepare('SELECT slug FROM works WHERE slug=?').get(s)).filter(Boolean); return `<li><div class="brf-refs">${refs.map(tile).join('')}</div><p><b><a href="/m/${esc(a.handle)}" target="_blank">${esc(a.name)}</a></b> · ${money(a.fee_cents)}${FEE.on() ? ` <small>(${money(FEE.total(a.fee_cents))} with the house’s share)</small>` : ''}</p><p>${esc(a.line || '')}</p><form method="post" action="/b/${esc(b.token)}/choose"><input type="hidden" name="answer" value="${a.id}"><button class="buy-btn">Choose ${esc(first(a.name))}</button></form></li>`; }).join('')}</ul>` : '<p class="muted">None yet. You will be written to as each arrives.</p>'}` : ''}
 ${chosen && b.status !== 'open' ? `<h2>The agreement</h2><pre class="brf-ag">${esc(agreement(b, chosen, { name: chosen.name }))}</pre>${b.agreement_hash ? `<p class="muted">Fingerprint ${esc(b.agreement_hash.slice(0, 16))}…</p>` : ''}` : ''}
 ${b.status === 'chosen' ? `<form method="post" action="/b/${esc(b.token)}/pay"><button class="buy-btn">Pay ${money(FEE.on() ? FEE.total(chosen.fee_cents) : chosen.fee_cents)} and begin</button> <span class="muted">Held by the house until you approve.</span></form>` : ''}
 ${files.length ? `<h2>Delivered · ${files.length}</h2><ul class="brf-files">${files.map(f => fileRow(b, f)).join('')}</ul>` : ''}
-${b.status === 'delivered' ? `<form method="post" action="/b/${esc(b.token)}/approve" class="brf-ap"><button class="buy-btn">Approve: the licence starts today</button></form><form method="post" action="/b/${esc(b.token)}/change" class="brf-ap"><label>Or ask for a change<input name="note" maxlength="600" required></label><button class="btn ghost">Ask</button></form><p class="muted">Approved by itself ${APPROVE_DAYS} days after delivery.</p>` : ''}
+${b.status === 'delivered' ? `<form method="post" action="/b/${esc(b.token)}/approve" class="brf-ap"><button class="buy-btn">Approve: the license starts today</button></form><form method="post" action="/b/${esc(b.token)}/change" class="brf-ap"><label>Or ask for a change<input name="note" maxlength="600" required></label><button class="btn ghost">Ask</button></form><p class="muted">Approved by itself ${APPROVE_DAYS} days after delivery.</p>` : ''}
 ${app.locals.commission ? app.locals.commission.client(b, answers) : ''}
-${b.status === 'done' ? `<p>The licence: ${esc(said(b))}, from ${esc(String(b.approved_at).slice(0, 10))}. Credit: “${esc(chosen ? chosen.name : '')} / Watermark”.</p>` : ''}`);
+${b.status === 'done' ? `<p>The license: ${esc(said(b))}, from ${esc(String(b.approved_at).slice(0, 10))}. Credit: “${esc(chosen ? chosen.name : '')} / Watermark”.</p>` : ''}`);
   }
   app.get('/b/:token', (req, res) => { const b = byToken(req.params.token); if (!b) return res.sendStatus(404); res.set('Cache-Control', 'private, no-store').set('X-Robots-Tag', 'noindex'); res.send(desk(b, req.query.ok)); });
   app.post('/b/:token/choose', (req, res) => {
@@ -175,7 +184,7 @@ ${b.status === 'done' ? `<p>The licence: ${esc(said(b))}, from ${esc(String(b.ap
     db.prepare("UPDATE briefs SET status='done', approved_at=datetime('now') WHERE id=?").run(b.id);
     const a = db.prepare('SELECT * FROM brief_answers WHERE id=?').get(b.proposal_id); const m = a && maker(a.maker_id);
     if (m) { send(m.email, `Approved: ${b.title}`, `${first(m.name)},\n\n${b.company} approved what you delivered. ${money(a.fee_cents)} is yours, paid on the first Friday after it clears.\n\n${base}/account/payouts`); tell(m, `Approved by ${b.company}`, `/account/briefs/${b.ref}`); }
-    send(b.email, `Approved: ${b.title} (${b.ref})`, `The licence runs from today: ${said(b)}. Your files and the agreement stay at your desk:\n\n${base}/b/${b.token}`);
+    send(b.email, `Approved: ${b.title} (${b.ref})`, `The license runs from today: ${said(b)}. Your files and the agreement stay at your desk:\n\n${base}/b/${b.token}`);
     ledger.append(db, 'commission.approved', b.ref, { maker: m ? m.handle : null, how, files: db.prepare('SELECT sha256 FROM brief_files WHERE brief_id=?').all(b.id).map(f => f.sha256) });
     return true;
   }

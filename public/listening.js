@@ -81,7 +81,7 @@
       '<div class="lr-fi"><button type="button" class="lr-fib lr-gold" data-lr-playrec>' + ic('play') + '<span>Play it through</span></button><button type="button" class="lr-fib" data-lr-fi aria-pressed="false"><span class="lr-fidot"></span><span data-lr-fit>Light</span></button><button type="button" class="lr-fib" data-lr-wander>' + ic('wave') + '<span>Wander with it</span></button></div>' +
       '<ol class="lr-tracks" data-lr-tracks>' + tr + '</ol></div></section>' +
       (r.body || r.why ? '<section class="lr-notes"><p class="k">The sleeve</p>' + (r.why ? '<p class="lr-why">' + esc(r.why) + '</p>' : '') + (r.body ? (r.source === 'archive' && !r.why ? '<details class="lr-arch"><summary>From the Archive’s record</summary><p>' + esc(r.body) + '</p></details>' : '<p>' + esc(r.body) + '</p>') : '') + '</section>' : '') +
-      '<p class="lr-credit">' + esc(r.credit) + (r.license_url ? ' <a href="' + esc(r.license_url) + '" rel="license">The licence</a>.' : '') + (r.ia ? ' <a href="https://archive.org/details/' + esc(r.ia) + '">The record at the Archive</a>.' : '') + '</p>';
+      '<p class="lr-credit">' + esc(r.credit) + (r.license_url ? ' <a href="' + esc(r.license_url) + '" rel="license">The license</a>.' : '') + (r.ia ? ' <a href="https://archive.org/details/' + esc(r.ia) + '">The record at the Archive</a>.' : '') + '</p>';
   }
   function showRecord(slug, push) {
     var r = byslug[slug]; if (!r) return false;

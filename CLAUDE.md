@@ -43,12 +43,12 @@ Watermark is a Krafft company that takes art and copyright seriously: a gallery 
 
 ## The map
 - `src/app.js` routes and the core (works, licences, grant, images route); `src/views.js` public pages, layout, `DOORS`, `ROOMS`; `src/studio-views.js`, `src/account-views.js` the desks.
-- Looking: `src/stroll.js` + `public/stroll.js` (Wander), `src/look.js` (Discover), `src/find.js`, `src/walk.js`, `src/wall.js` (the wall standard), `src/art.js` + `src/artistpage.js` (the hall), `src/easel.js`.
+- Looking: `src/stroll.js` + `public/stroll.js` (Wander), `src/look.js` (Discover), `src/find.js`, `src/walk.js`, `src/wall.js` (the wall standard), `src/art.js` + `src/artistpage.js` (the hall), `src/facets.js` (kinds, movements, centuries: finding a work by what it is), `src/movementdesk.js` (the Studio places artists and works on a movement), `src/easel.js`.
 - Pictures: `src/images.js` (copies), `src/copies.js` (tickets, scribes), `src/frick.js` (the standard), `src/conservation.js`, `src/bagcheck.js` (every upload), `src/storage.js` (the vault), `src/arrivals.js` + `src/imports.js` (uploads).
 - Makers: `src/accounts.js`, `src/table.js` (the Library), `src/cull.js`, `src/hangbest.js`, `src/deliveries.js` (albums), `src/postit.js` (Instagram cards, the placard), `src/payouts.js` (Friday pay), `src/own.js`, `src/museums.js`.
-- Collectors: `src/you.js`, `src/keep.js` (the holder's room, prints), `src/editions.js`, `src/printshops.js` + `src/lab.js` (the press), `src/fee.js` (the house's share).
-- The record: `src/ledger.js` (the register), `src/registry.js`, `src/legal.js`, `src/disputes.js`, `src/copyright.js`.
-- Running the house: `src/role.js` (web | worker | scribe), `src/governor.js`, `src/heavy.js`, `src/watchdog.js`, `src/pgsync.js` (the Postgres bridge), `src/backup.js`, `src/digest.js`, `src/analytics.js`, `src/spend.js` (the meter on AI calls).
+- Collectors: `src/you.js`, `src/sawit.js` (Seen: the originals a person has stood in front of), `src/keep.js` (the holder's room, prints), `src/editions.js`, `src/printshops.js` + `src/lab.js` (the press), `src/fee.js` (the house's share).
+- The record: `src/ledger.js` (the register), `src/rightsdesk.js` (every license a company holds, at /yours/licenses), `src/pieces.js` (written pieces from Studios, in the maker's catalogue), `src/registry.js`, `src/legal.js`, `src/disputes.js`, `src/copyright.js`.
+- Running the house: `src/role.js` (web | worker | scribe), `src/governor.js`, `src/heavy.js`, `src/watchdog.js`, `src/pgsync.js` (the Postgres bridge), `src/backup.js`, `src/digest.js`, `src/analytics.js`, `src/spend.js` (the meter on AI calls), `src/demo.js` (the Studio shows a purchase without a charge).
 - The house in production: Render services `watermark` (web, no disk: never add one), `watermark-worker`, `watermark-scribe`, `watermark-next` (the test house); Postgres; the vault in S3; CloudFront in front. Detail: `docs/OPERATIONS.md`, `docs/STABILITY.md`, `docs/SECURITY.md`.
 - The standards: `docs/HOUSE.md` (what the house is), `docs/DESIGN.md`, `docs/PICTURES.md`, `docs/WANDER.md`, `docs/COUNSEL.md` (open questions for counsel).
 

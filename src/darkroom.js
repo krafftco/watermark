@@ -31,7 +31,7 @@ function recipeOf(x) {
   return r;
 }
 // Local adjustments: up to four masks, a gradient (from a point where it is whole to a point where it is gone) or an
-// ellipse (whole at the centre, feathered to its edge), each with its own light and colour; `inv` turns it inside out.
+// ellipse (whole at the center, feathered to its edge), each with its own light and color; `inv` turns it inside out.
 const MASK_ADJ = [['exposure', 'Exposure', -3, 3, 0.05], ['contrast', 'Contrast', -100, 100, 1], ['highlights', 'Highlights', -100, 100, 1], ['shadows', 'Shadows', -100, 100, 1], ['temp', 'Temperature', -100, 100, 1], ['saturation', 'Saturation', -100, 100, 1]];
 function masksOf(x) {
   let a = x; if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { a = null; } } if (!Array.isArray(a)) return [];
@@ -177,13 +177,13 @@ function mountDarkroom(app, { db, V, C, store, images, ledger, originalPath, rep
     const r = d ? d.recipe : recipeOf({});
     const mine = looksOf(who); const chip = (id, name, rec, own) => `<button type="button" class="dkr-look${own ? ' dkr-look-m' : ''}" data-dkr-look="${esc(JSON.stringify(rec))}"${own ? ` data-dkr-lookid="${id}"` : ''} title="${own ? 'Your look' : 'A look of the house'}">${esc(name)}</button>`;
     const looks = `<h3>Looks</h3><div class="dkr-looks">${LOOKS.map(([k, n, rec]) => chip(k, n, recipeOf(rec), false)).join('')}${mine.map(l => chip(l.id, l.name, l.recipe, true)).join('')}</div><p class="dkr-lookf"><input name="look_name" maxlength="40" placeholder="Name this recipe" aria-label="A name for this recipe as a look"><button name="do" value="look" type="submit">Keep as a look</button>${mine.length ? `<button type="button" data-dkr-unlook hidden>Forget this look</button>` : ''}</p>`;
-    const masks = `<h3>Masks</h3><p class="dkr-mline"><button type="button" data-dkr-mask="linear">A gradient</button><button type="button" data-dkr-mask="radial">A circle</button><small>Light and colour for one part of the picture: draw it on the picture, then set its own sliders.</small></p><div class="dkr-masks" data-dkr-masklist></div><input type="hidden" name="masks" value="${esc(JSON.stringify(r.masks || []))}"><template data-dkr-masktpl>${MASK_ADJ.map(([k, label, a, b, step]) => `<label class="dkr-s"><span>${label}</span><input type="range" data-mk="${k}" min="${a}" max="${b}" step="${step}" value="0"><output>0</output></label>`).join('')}</template>`;
+    const masks = `<h3>Masks</h3><p class="dkr-mline"><button type="button" data-dkr-mask="linear">A gradient</button><button type="button" data-dkr-mask="radial">A circle</button><small>Light and color for one part of the picture: draw it on the picture, then set its own sliders.</small></p><div class="dkr-masks" data-dkr-masklist></div><input type="hidden" name="masks" value="${esc(JSON.stringify(r.masks || []))}"><template data-dkr-masktpl>${MASK_ADJ.map(([k, label, a, b, step]) => `<label class="dkr-s"><span>${label}</span><input type="range" data-mk="${k}" min="${a}" max="${b}" step="${step}" value="0"><output>0</output></label>`).join('')}</template>`;
     const row = ([k, label, a, b, step]) => `<label class="dkr-s"><span>${label}</span><input type="range" name="${k}" min="${a}" max="${b}" step="${step}" value="${r[k]}" data-dkr><output>${r[k]}</output></label>`;
     return V.layout({ title: `${V.tidy(w.title)} · the darkroom · Watermark`, path: `/account/develop/${w.slug}`, studio: true, bare: true, body: `<main class="dkr" data-dkr-room data-slug="${esc(w.slug)}" data-base="/account/develop/${esc(w.slug)}">
 <header class="dkr-bar"><a class="dkr-back" href="${who === 'studio' ? '/studio/works/' : '/account/works/'}${esc(w.slug)}">← The record</a><b>${esc(V.tidy(w.title))}</b><span class="dkr-say" data-dkr-say>${d ? (d.applied_at ? 'Developed, and the picture.' : 'A recipe saved, not yet the picture.') : 'The negative, untouched.'}</span><span class="dkr-keys">B before · R reset · Esc</span></header>
 <div class="dkr-wall"><figure class="dkr-fig"><img src="/account/develop/${esc(w.slug)}/preview?r=${encodeURIComponent(JSON.stringify(r))}" alt="" data-dkr-img draggable="false"><img src="/account/develop/${esc(w.slug)}/preview?r=%7B%7D" alt="" data-dkr-before hidden><div class="dkr-crop" data-dkr-crop hidden></div><svg class="dkr-mk" data-dkr-mk hidden></svg></figure></div>
 <aside class="dkr-panel"><form method="post" action="/account/develop/${esc(w.slug)}" data-dkr-form>
-<canvas class="dkr-hist" data-dkr-hist width="256" height="72"></canvas><p class="dkr-clip" data-dkr-clip></p>${looks}<h3>Light</h3>${SLIDERS.slice(0, 6).map(row).join('')}<h3>Colour</h3>${SLIDERS.slice(6, 9).map(row).join('')}<label class="dkr-ck"><input type="checkbox" name="bw" value="1"${r.bw ? ' checked' : ''} data-dkr> Black and white</label>
+<canvas class="dkr-hist" data-dkr-hist width="256" height="72"></canvas><p class="dkr-clip" data-dkr-clip></p>${looks}<h3>Light</h3>${SLIDERS.slice(0, 6).map(row).join('')}<h3>Color</h3>${SLIDERS.slice(6, 9).map(row).join('')}<label class="dkr-ck"><input type="checkbox" name="bw" value="1"${r.bw ? ' checked' : ''} data-dkr> Black and white</label>
 <h3>Detail</h3>${SLIDERS.slice(9).map(row).join('')}
 ${masks}
 <h3>Frame</h3><label class="dkr-s"><span>Straighten</span><input type="range" name="rotate" min="-45" max="45" step="0.1" value="${r.rotate}" data-dkr><output>${r.rotate}</output></label>
@@ -216,7 +216,7 @@ ${masks}
     if (d === 'unlook') { db.prepare('DELETE FROM develop_looks WHERE id=? AND owner=?').run(Number(b.look_id), o.who); return answer(true, 'The look is forgotten.'); }
     if (d === 'look') {
       const name = String(b.look_name || '').trim().slice(0, 40); if (!name) return answer(false, 'A name for the look.'); if (isFlat(r)) return answer(false, 'A flat recipe is no look.');
-      const keep = { ...r, crop: null, rotate: 0, masks: [] }; // a look is light and colour, never this picture's frame
+      const keep = { ...r, crop: null, rotate: 0, masks: [] }; // a look is light and color, never this picture's frame
       const had = db.prepare('SELECT id FROM develop_looks WHERE owner=? AND name=?').get(o.who, name);
       if (had) db.prepare('UPDATE develop_looks SET recipe=? WHERE id=?').run(JSON.stringify(keep), had.id); else db.prepare('INSERT INTO develop_looks (owner, name, recipe) VALUES (?,?,?)').run(o.who, name, JSON.stringify(keep));
       return answer(true, `Kept as the look ‘${name}’.`, { looks: looksOf(o.who) });

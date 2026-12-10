@@ -1,10 +1,66 @@
-// The album (2 Nov, after Pic-Time): hearts on every photograph, the favourites shown alone and downloaded as one,
+// The album (2 Nov, after Pic-Time): hearts on every photograph, the favorites shown alone and downloaded as one,
 // and the album played as a film: two pictures cross-fading, five seconds each, quiet music made in the browser.
 (function () {
   var D = window.__DV; if (!D) return;
   // Back from Wander by the browser's own Back: a page kept whole in memory would show the hearts as they were before; ask again.
   addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
   var root = document.querySelector('main.dv'); if (!root) return;
+  // (6 Dec, Will: "they're literally making a watermark account when I meet them and send it to them and they're
+  // downloading stuff and it collects in their app") The first download by someone not signed in goes ahead at once,
+  // as it always has, and a sheet rises beside it offering to keep it: an email, a six-digit code, and the album and
+  // what they took are theirs on any device. "Not now" closes it, and the house does not ask again for a week. The
+  // download is never held for it (the house's rule: a person is never refused; test/wayback walks it).
+  (function () {
+    if (D.mine) return; var KEY = 'wm-dvj'; var later = 0; try { later = Number(localStorage.getItem(KEY)) || 0; } catch (e) { /* asked each time */ }
+    if (later > Date.now()) return;
+    var sheet = null, email = '', took = [];
+    function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; }
+    function close() { if (sheet) { sheet.remove(); sheet = null; } document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    function post(u, b) { return fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
+    function open() {
+      sheet = el('div', 'dvj'); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'dvj-h');
+      var box = el('div', 'dvj-b'), h = el('h2', 'dvj-h', 'Keep it in your Watermark.'); h.id = 'dvj-h';
+      var p = el('p', 'dvj-p', 'Your download has started. Give your email and the six digits we send to it, and this album and what you take from it are yours in one place, on any phone or computer.');
+      var f = el('form', 'dvj-f'), inp = el('input'), btn = el('button', 'dvj-go', 'Send my code'), say = el('p', 'dvj-say'), skip = el('button', 'dvj-skip', 'Not now');
+      inp.type = 'email'; inp.name = 'email'; inp.required = true; inp.autocomplete = 'email'; inp.placeholder = 'you@example.com'; inp.setAttribute('aria-label', 'Your email'); btn.type = 'submit'; skip.type = 'button'; say.setAttribute('role', 'status');
+      f.appendChild(inp); f.appendChild(btn); box.appendChild(h); box.appendChild(p); box.appendChild(f); box.appendChild(say); box.appendChild(skip); sheet.appendChild(box); document.body.appendChild(sheet); document.addEventListener('keydown', esc); inp.focus();
+      sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+      skip.addEventListener('click', function () { try { localStorage.setItem(KEY, String(Date.now() + 7 * 864e5)); } catch (e) { /* asked again next time */ } later = Date.now() + 7 * 864e5; close(); });
+      var st = '', stampNow = function () { return fetch('/signin/stamp', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) { st = j.st || ''; }, function () { /* the door says so in words */ }); };
+      stampNow(); // (#369) fetched as the sheet opens; a person takes longer than two seconds to type an address
+      var step = 1;
+      f.addEventListener('submit', function (e) {
+        e.preventDefault(); btn.disabled = true; say.textContent = '';
+        if (step === 1) {
+          email = inp.value.trim();
+          var ask = function () { return post('/signin/code', { email: email, st: st }); };
+          ask().then(function (r) { // (#369) a stale stamp: fetch another, wait the moment the house asks for, send again
+            if (r.ok || !r.stamp) return r;
+            return stampNow().then(function () { return new Promise(function (go) { setTimeout(go, 2200); }); }).then(ask);
+          }).then(function (r) {
+            btn.disabled = false; if (!r.ok) { say.textContent = r.why || 'That did not go. Try once more.'; return; }
+            step = 2; p.textContent = 'We sent six digits to ' + email + '. Enter them here.'; inp.value = ''; inp.type = 'text'; inp.name = 'code'; inp.inputMode = 'numeric'; inp.autocomplete = 'one-time-code'; inp.placeholder = '000 000'; inp.setAttribute('aria-label', 'The six digits'); inp.maxLength = 7; btn.textContent = 'Keep it'; inp.focus();
+          }, function () { btn.disabled = false; say.textContent = 'That did not go. Try once more.'; });
+        } else {
+          post('/signin/verify', { email: email, code: inp.value }).then(function (r) {
+            btn.disabled = false; if (!r.ok) { say.textContent = r.why || 'Not that one. Look again.'; return; }
+            D.mine = 1; took.forEach(function (sl) { post(D.base + '/' + encodeURIComponent(sl) + '/saved' + Q); }); // what they took before signing in is listed for them too
+            h.textContent = 'It is yours.'; p.textContent = 'This album is in Your albums, under You, wherever you sign in.'; f.remove(); skip.remove(); say.textContent = '';
+            var done = el('button', 'dvj-go', 'Done'); done.type = 'button'; box.appendChild(done); done.focus(); done.addEventListener('click', close);
+          }, function () { btn.disabled = false; say.textContent = 'That did not go. Try once more.'; });
+        }
+      });
+    }
+    document.addEventListener('click', function (e) {
+      if (D.mine || later > Date.now()) return;
+      var a = e.target.closest && e.target.closest('a[href]'); if (!a || !root.contains(a)) return;
+      var u = a.getAttribute('href') || ''; var m = /\/([^\/?#]+)\/file(\?|$)/.exec(u); if (!m && !/\/all\.zip(\?|$)/.test(u)) return;
+      if (m && took.indexOf(decodeURIComponent(m[1])) < 0) took.push(decodeURIComponent(m[1]));
+      // the download goes first; the offer follows it (9 Dec: and waits while an album is being handed to Photos, save.js)
+      if (!sheet) setTimeout(function offer() { if (sheet || D.mine) return; if (window.__WM_SAVING) return void setTimeout(offer, 1200); open(); }, 700);
+    }, true);
+  })();
   var Q = root.getAttribute('data-dv-q') || ''; // (#198) the album's own address travels with each picture
   var countEl = document.querySelector('[data-dvh-count]'), dl = document.querySelector('[data-dvh-dl]'), none = document.querySelector('[data-dvh-none]');
   var filterBtn = document.querySelector('[data-dvh-filter]'), only = false;

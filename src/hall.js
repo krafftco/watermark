@@ -1,4 +1,4 @@
-// The Hall of Patrons. The people who founded things here are honoured the way the great houses honour
+// The Hall of Patrons. The people who founded things here are honored the way the great houses honour
 // theirs: a portrait, made by the house, hung in a room of its own, with a brass plate beneath. Each
 // portrait is a photograph held in the vault like any other, so it is on the register and in the
 // collection. The Studio hangs a portrait by naming the work; the sitter's consent is the Studio's word.

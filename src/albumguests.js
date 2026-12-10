@@ -33,6 +33,11 @@ const LIM = {
   personGB: +process.env.GUEST_PERSON_GB || 3,
   letterMin: 10, // the confirming letter again, at most once in this many minutes
   linkDays: 30, // the confirming link's life
+  // (#218) The door's rates. It is an upload and a letter, so the address may be its key (the house's rule keeps the
+  // address out of downloads only). The page sends one picture a press, so a person's two hundred are two hundred posts.
+  rateN: +process.env.GUEST_RATE || 300, rateAlbumN: +process.env.GUEST_RATE_ALBUM || 900, rateMin: 10, // posts from one address, and into one album, in this many minutes
+  lettersDay: +process.env.GUEST_LETTERS_DAY || 40, // confirming letters one album may have the house send in a day
+  unproven: +process.env.GUEST_UNPROVEN || 60, // studios an album may open that have not yet confirmed their address
 };
 // Draft for Will (docs/COUNSEL.md 54): the one sentence a guest agrees to before adding.
 const AGREE = 'Your photographs stay yours. You let this album show them to the people it is shared with, and the photographer, or you, may take any of them out.';
@@ -80,6 +85,8 @@ function mountAlbumGuests(app, X) {
     album: 'This album has all the pictures it can take from its guests for now. Write to the photographer.',
     person: 'You have added as many pictures as one person can for now. Take some out of an album in your studio, then add again.',
     known: 'That email already has a studio on Watermark. Sign in with it first, then add your photographs.',
+    rate: 'That is a great many at once. Wait a few minutes, then add the rest; what you have added is kept.',
+    full: 'This album has many guests who have not yet confirmed their email. Try again tomorrow, or sign in first and add yours.',
     host: 'This is your own album: add your photographs from the album’s page in your studio.',
     agree: 'Tick the line above the button, please: it says what happens to your photographs.',
     name: 'Your name, please: it goes beside your pictures.',
@@ -116,6 +123,7 @@ function mountAlbumGuests(app, X) {
     const known = db.prepare('SELECT * FROM makers WHERE lower(email)=? ORDER BY id LIMIT 1').get(email) || db.prepare("SELECT * FROM makers WHERE emails IS NOT NULL AND emails<>'' AND (',' || replace(lower(emails), ' ', '') || ',') LIKE ('%,' || ? || ',%') ORDER BY id LIMIT 1").get(email);
     let mk = null;
     if (known) { if (known.door === 'album' && Number(known.email_ok) === 0) mk = known; else return { error: 'known' }; }
+    if (!mk && db.prepare('SELECT COUNT(*) n FROM delivery_guests WHERE delivery_id=? AND proven_at IS NULL').get(d.id).n >= LIM.unproven) return { error: 'full' }; // (#218)
     if (!mk) {
       const slug = app.locals.accounts.slugify(name) || 'guest'; let handle = slug, i = 2; while (db.prepare('SELECT 1 FROM makers WHERE handle=?').get(handle)) handle = `${slug}-${i++}`;
       const id = Number(db.prepare("INSERT INTO makers (handle, name, email, kind, email_ok, door) VALUES (?,?,?,'maker',0,'album')").run(handle, name, email).lastInsertRowid);
@@ -131,6 +139,10 @@ function mountAlbumGuests(app, X) {
   function letter(d, g) {
     if (g.proven_at) return { sent: true };
     if (g.mailed_at && msAgo(g.mailed_at) < LIM.letterMin * 60e3) return { sent: mail.on() };
+    // (#218) One album has the house write to so many addresses a day and no more: the pictures are kept, the letter goes tomorrow
+    // (the guest's next press sends it), and the page says the letter did not go.
+    { const day = db.prepare('SELECT mailed_at FROM delivery_guests WHERE delivery_id=? AND mailed_at IS NOT NULL AND proven_at IS NULL ORDER BY id DESC LIMIT 500').all(d.id).filter(r => msAgo(r.mailed_at) < 864e5).length;
+      if (day >= LIM.lettersDay) { console.error(`[albumguests] album ${d.id}: the day's ${LIM.lettersDay} confirming letters are sent; none more today`); return { sent: false }; } }
     const m = makerById(d.maker_id) || { name: 'the photographer' }; const url = `${C.base}/added/${g.token}`;
     db.prepare("UPDATE delivery_guests SET mailed_at=datetime('now') WHERE id=?").run(g.id);
     mail.send({ to: g.email, subject: `Your photographs for ${d.title}`, feature: 'Your photographs', cta: { label: 'Confirm, and open your studio', url },
@@ -169,7 +181,21 @@ function end(){if(!kept){go.disabled=false;st.textContent=[bigSay,said].filter(B
   });
   // The pictures in: one file a request from the page's own script, or several from the form alone.
   const up = multer({ dest: path.join(C.dataDir, 'incoming'), limits: { fileSize: LIM.fileMB * 1024 * 1024, files: LIM.perSend } }).array('files', LIM.perSend);
-  app.post(['/a/:share/add', '/deliver/:token/add'], (req, res, next) => up(req, res, e => {
+  // (#218) Before any file is written: the album is found, open and takes guests, and the door's rate is not spent. Until
+  // this, thirty files of forty megabytes were written to the website's disk before the album was even looked up.
+  const hits = new Map(); setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (now > v.reset) hits.delete(k); }, 60e3).unref();
+  const over = (k, max) => { const now = Date.now(); let v = hits.get(k); if (!v || now > v.reset) { v = { n: 0, reset: now + LIM.rateMin * 60e3 }; hits.set(k, v); } v.n++; return v.n > max; };
+  const first0 = (req, res, next) => {
+    const d = D.albumOf(req); if (!d) return res.sendStatus(404);
+    const view = !!req.params.share, json = /application\/json/.test(req.headers.accept || ''), back = `${baseOf(d, view)}/add`;
+    const stop = (why, code) => { req.resume(); if (json) return res.status(code).json({ ok: false, stop: true, why, say: SAY[why] }); return res.redirect(303, `${back}?why=${why}`); };
+    if (!D.live(d)) return stop('closed', 410);
+    const can = D.capsOf(req, d, view); if (!can.see) return stop('off', 403); if (D.isHost(req, d)) return stop('host', 409); if (!can.add) return stop('off', 403);
+    const ip = (req.ip || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+    const a = over(`a:${ip}`, LIM.rateN), b = over(`d:${d.id}`, LIM.rateAlbumN); if (a || b) { res.set('Retry-After', String(LIM.rateMin * 60)); return stop('rate', 429); }
+    next();
+  };
+  app.post(['/a/:share/add', '/deliver/:token/add'], first0, (req, res, next) => up(req, res, e => {
     if (!e) return next();
     for (const f of req.files || []) { try { fs.unlinkSync(f.path); } catch (x) { /* gone */ } }
     const why = e.code === 'LIMIT_FILE_SIZE' ? 'big' : 'type';
@@ -237,7 +263,7 @@ function end(){if(!kept){go.disabled=false;st.textContent=[bigSay,said].filter(B
 ${[...by.values()].map(list => { const g = list[0]; const wait = list.filter(r => r.state === 'waiting'); return `<section class="gad-g"><header class="gad-gh"><b>Added by ${esc(g.guest_name)}</b>${wait.length > 1 ? `<form method="post" action="/account/deliveries/${d.id}/guests"><input type="hidden" name="guest" value="${g.guest_id}"><button class="buy-btn" name="act" value="all">Show all ${wait.length}</button></form>` : ''}</header>
 <div class="gad-ws">${list.sort(D.byTaken).map(r => { const k = kindOf(r), look = readOf(r); return `<figure class="gad-w gad-${esc(r.state)}" data-gad-slug="${esc(r.slug)}"><img src="/img/${esc(r.slug)}/thumb" alt="${esc(tidy(r.title))}" loading="lazy"><figcaption><span>${esc(k.say)}${look === 'child' ? ' · <b>a child, likely: look before you show it</b>' : look === 'unread' ? ' · not yet read by the house: look yourself' : ''}</span>${r.state === 'waiting' ? `<span class="gad-acts">${act(r, 'yes', 'Show', 'buy-btn')}${act(r, 'no', 'Not this one')}</span>` : r.state === 'in' ? `<span class="gad-acts"><em>Shown</em>${act(r, 'no', 'Take out')}</span>` : `<span class="gad-acts"><em>Not shown</em>${act(r, 'yes', 'Show after all')}</span>`}</figcaption></figure>`; }).join('')}</div></section>`; }).join('')}`;
   }
-  // Show: a licence of the guest's own work, under the guest's own use 'delivery', to the album (so every file leaves
+  // Show: a license of the guest's own work, under the guest's own use 'delivery', to the album (so every file leaves
   // with the guest's name, the copyright and a number inside it); it ends with the album. Not shown: nothing is granted.
   function show(d, gw) {
     const w = db.prepare('SELECT * FROM works WHERE id=?').get(gw.work_id); if (!w || w.status === 'quarantined') return false;
@@ -300,7 +326,7 @@ ${[...by.values()].map(list => { const g = list[0]; const wait = list.filter(r =
     if (!ws.length && !can.add) return '';
     const walk = walkOf(d, view);
     const by = new Map(); for (const w of ws) { if (!by.has(w.guest_id)) by.set(w.guest_id, []); by.get(w.guest_id).push(w); }
-    const fig = w => { const nm = esc(tidy(w.title)), who = esc(first(w.guest_name)); return `<figure class="dv-w gad-fw" id="p-${esc(w.slug)}" data-dv-slug="${esc(w.slug)}"${hearts.has(w.id) ? ' data-hearted' : ''}><a href="${walk}&amp;at=${esc(w.slug)}" class="dv-im" data-dvo><img src="/img/${esc(w.slug)}/screen" alt="${nm}, by ${who}" loading="lazy" decoding="async"${w.width && w.height ? ` width="${w.width}" height="${w.height}"` : ''}></a><span class="gad-by">${who}</span><button type="button" class="dvh-b" data-dvh="${esc(w.slug)}" aria-pressed="${hearts.has(w.id)}" aria-label="Favourite" title="Favourite">${D.HEART}</button><figcaption><b>${nm}</b><i>by ${esc(w.guest_name)}</i>
+    const fig = w => { const nm = esc(tidy(w.title)), who = esc(first(w.guest_name)); return `<figure class="dv-w gad-fw" id="p-${esc(w.slug)}" data-dv-slug="${esc(w.slug)}"${hearts.has(w.id) ? ' data-hearted' : ''}><a href="${walk}&amp;at=${esc(w.slug)}" class="dv-im" data-dvo><img src="/img/${esc(w.slug)}/screen" alt="${nm}, by ${who}" loading="lazy" decoding="async"${w.width && w.height ? ` width="${w.width}" height="${w.height}"` : ''}></a><span class="gad-by">${who}</span><button type="button" class="dvh-b" data-dvh="${esc(w.slug)}" aria-pressed="${hearts.has(w.id)}" aria-label="Favorite" title="Favorite">${D.HEART}</button><figcaption><b>${nm}</b><i>by ${esc(w.guest_name)}</i>
 <span class="dvx">${can.download ? `<a class="dvx-b" href="${base}/${esc(w.slug)}/file" download>${I.in || ''}<span>Download</span></a>` : ''}${can.social ? `<button type="button" class="dvx-b" data-dvx="share">${I.share || ''}<span>Share</span></button>` : ''}</span>
 ${can.social ? `<span class="dvx-sh" data-dvx-p="share" hidden><button type="button" class="dvx-o" data-dv-story="${base}/${esc(w.slug)}/post.jpg" data-dv-story-name="${nm}" data-dv-story-kind="post"><b>Post</b><i>For a feed, 4:5, credited to ${who}</i></button><button type="button" class="dvx-o" data-dv-story="${base}/${esc(w.slug)}/story.jpg" data-dv-story-name="${nm}" data-dv-story-kind="story"><b>Story</b><i>Full height, 9:16, credited to ${who}</i></button>${D.tagLine(w.guest_ig)}</span>` : ''}</figcaption></figure>`; };
     return `<section class="gad-s" id="guests"><p class="k">From the guests</p><h2>${ws.length ? 'The night, as the guests saw it.' : 'Were you there too?'}</h2><p class="gad-l">${ws.length ? `Pictures the group took, each credited to whoever took it.${ws.length > 1 ? ` <a href="${walk}">Wander through them</a>.` : ''}` : `Add the pictures you took. ${esc(first(m.name))} chooses what the album shows, credited to you.`}</p>

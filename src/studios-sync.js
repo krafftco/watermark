@@ -69,7 +69,7 @@ async function fetchTo(url, fetchImpl, dir) {
   throw new Error('not found: ' + url);
 }
 
-function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = fetch, stageDir = os.tmpdir() }) {
+function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = fetch, stageDir = os.tmpdir(), pieces = null }) {
   db.exec(`CREATE TABLE IF NOT EXISTS studios_imports (
     src TEXT PRIMARY KEY, work_id INTEGER, post_slug TEXT, outcome TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))`);
   let running = false;
@@ -89,7 +89,7 @@ function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = 
     running = true;
     const done = { added: 0, held_private: 0, known: 0, failed: 0 };
     try {
-      const r = await fetchImpl(`${API}/posts/?key=${KEY}&limit=all&include=tags&formats=html&order=published_at%20asc`);
+      const r = await fetchImpl(`${API}/posts/?key=${KEY}&limit=all&include=tags,authors&formats=html,plaintext&order=published_at%20asc`);
       if (!r.ok) throw new Error(`Studios API ${r.status}`);
       const { posts = [] } = await r.json();
       let sort = 0;
@@ -103,6 +103,11 @@ function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = 
           n++;
           if (done.added + done.held_private >= limit) return done;
           if (db.prepare('SELECT 1 FROM studios_imports WHERE src=?').get(p.src)) { done.known++; continue; }
+          // (#354) The house's own copy, put on the site by its maker (wm-<slug>.jpg, as /account/works/:slug/site.jpg names
+          // it; a site may add -1, -2 to a name it has seen): it is that work, known by its name, and nothing is fetched.
+          { const own = /(?:^|\/)wm-([a-z0-9-]+?)(?:_o)?\.(?:jpe?g|png|webp)$/i.exec(p.src.split('?')[0]);
+            if (own) { const tryS = [own[1].toLowerCase(), own[1].toLowerCase().replace(/-\d+$/, '')]; let ow = null; for (const sl of tryS) { ow = db.prepare("SELECT id FROM works WHERE slug=? AND status IN ('held','hidden')").get(sl); if (ow) break; }
+              if (ow) { db.prepare('INSERT OR IGNORE INTO studios_imports (src, work_id, post_slug, outcome) VALUES (?,?,?,?)').run(p.src, ow.id, post.slug, 'own copy'); db.prepare('INSERT OR IGNORE INTO collection_works (collection_id, work_id, sort) VALUES (?,?,?)').run(c.id, ow.id, n); done.known++; continue; } } }
           let file;
           try {
             file = await fetchTo(p.src, fetchImpl, stageDir);
@@ -125,6 +130,8 @@ function createSync({ db, registerWork, slugify, log = console.log, fetchImpl = 
           }
         }
       }
+      // (8 Dec) The words, after the pictures: a piece's lead picture is then already a work the house holds.
+      if (pieces) { try { done.pieces = pieces.takeAll(posts); } catch (e) { log('[studios-sync] pieces', e.message); } }
       return done;
     } finally {
       running = false;

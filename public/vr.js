@@ -162,7 +162,7 @@ function night() {
   scene.background = new THREE.Color(0x030303); scene.fog = new THREE.FogExp2(0x030303, 0.045);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 64), new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.18, metalness: 0.6 })); floor.rotation.x = -Math.PI / 2; addFloor(floor);
   scene.add(new THREE.AmbientLight(0xffffff, 0.08));
-  // the photographs on a slow spiral outward, each turned to the centre, each in its own light
+  // the photographs on a slow spiral outward, each turned to the center, each in its own light
   items.forEach((it, i) => { const a = i * 0.9 - 0.2, r = 5 + i * 0.75; const x = Math.sin(a) * r, z = -Math.cos(a) * r; hang(it, new THREE.Vector3(x, 1.7, z), -a, 2.0, { night: true }); });
   start = { x: 0, z: 1.5, yaw: 0 };
 }
@@ -178,7 +178,7 @@ const headYaw = () => { const e = new THREE.Euler().setFromQuaternion(camera.qua
 function goTo(x, z, yaw, now) {
   const inXR = renderer.xr.isPresenting;
   if (inXR) {
-    // stand the headset (not the rig's centre) on the spot, facing the way asked
+    // stand the headset (not the rig's center) on the spot, facing the way asked
     const ny = yaw == null ? rig.rotation.y : yaw - headYaw();
     const off = new THREE.Vector3(camera.position.x, 0, camera.position.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), ny);
     rig.rotation.y = ny; rig.position.set(x - off.x, 0, z - off.z); return;

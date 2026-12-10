@@ -5,7 +5,7 @@
 // /trip/<maker>/<place>: every frame the maker made in one place, in the order it was taken, played like a film:
 // one frame at a time on the dark wall, the place and the hour on the frame, a title card when the day turns or the
 // light goes ("Later that day", "The next morning", "Tuesday, May 15"). What the maker shows is shown; what they keep
-// back stays in the film as a gem held back: a colour wash of the frame (48 px, blurred to nothing a face could be
+// back stays in the film as a gem held back: a color wash of the frame (48 px, blurred to nothing a face could be
 // read from; never the picture) with 'Held back by the photographer · kept in the archive'. A frame the maker has
 // taken out of their trips (works.in_trip = 0), a rejected frame, a quarantined or merged one, never appears at all.
 // The maker sees their own trip with every frame true and one tap on each: On view | Held back (hide and unhide).
@@ -43,7 +43,7 @@ function mountTrips(app, { db, V, C, images, cache, originalPath, ledger, makerO
     return ws.length ? { place: placeOf(ws[0]), ws } : null;
   }
 
-  // The gem held back: a wash of the frame's colours, never the picture. Public: it shows nothing but colour.
+  // The gem held back: a wash of the frame's colors, never the picture. Public: it shows nothing but colour.
   app.get('/img/:slug/held', async (req, res) => {
     const w = db.prepare("SELECT * FROM works WHERE slug=? AND status IN ('held','hidden') AND in_trip=1").get(req.params.slug);
     if (!w) return res.sendStatus(404);
@@ -114,9 +114,9 @@ function mountTrips(app, { db, V, C, images, cache, originalPath, ledger, makerO
     const data = JSON.stringify({ seq, mine, back: `/m/${encodeURIComponent(V.makerSlug ? V.makerSlug(m) : m.handle)}` }).replace(/</g, '\\u003c');
     res.send(V.layout({ title: `${t.place} · ${m.name} · Watermark`, path: '/wander', bare: true, body: `<main class="trp" data-trp>
 <section class="trp-open" data-trp-open><p class="trp-k">A trip, as it was shot</p><h1>${esc(t.place)}</h1><p class="trp-by">${esc(m.name)}${span ? ` · ${esc(span)}` : ''}</p>
-<p class="trp-n">${t.ws.length} frames, in the order they were taken${nHeld ? ` · <span class="trp-gem">◆</span> ${nHeld} held back by the photographer, kept in the archive` : ''}</p>
+<p class="trp-n">${t.ws.length} frames, in the order they were taken${nHeld ? ` · <span class="trp-gem">◆</span> ${nHeld} held back by the maker, kept in the archive` : ''}</p>
 <button type="button" class="trp-go" data-trp-go>Play it</button> <a class="trp-x" href="/m/${esc(V.makerSlug ? V.makerSlug(m) : m.handle)}">${esc(first)}’s page</a>
-${mine ? `<p class="trp-own">This is your trip. Every frame shows true to you; tap <b>On view</b> or <b>Held back</b> on any frame to hide or unhide it. Held-back frames show to others only as a wash of colour.</p>` : ''}</section>
+${mine ? `<p class="trp-own">This is your trip. Every frame shows true to you; tap <b>On view</b> or <b>Held back</b> on any frame to hide or unhide it. Held-back frames show to others only as a wash of color.</p>` : ''}</section>
 <section class="trp-film" data-trp-film hidden><div class="trp-stage" data-trp-stage></div>
 <header class="trp-top"><a class="trp-close" href="/m/${esc(V.makerSlug ? V.makerSlug(m) : m.handle)}" aria-label="Leave">×</a><span class="trp-place">${esc(t.place)}</span><span class="trp-at" data-trp-at></span><span class="trp-count" data-trp-count></span></header>
 <footer class="trp-deck"><button type="button" data-trp-prev aria-label="Back">‹</button><button type="button" data-trp-play aria-label="Pause">❚❚</button><button type="button" data-trp-next aria-label="Next">›</button><span class="trp-pace"><button type="button" data-trp-pace="6000">Slow</button><button type="button" data-trp-pace="3500" aria-pressed="true">Steady</button><button type="button" data-trp-pace="1600">Quick</button></span>${mine ? '<button type="button" class="trp-vis" data-trp-vis></button>' : ''}</footer>

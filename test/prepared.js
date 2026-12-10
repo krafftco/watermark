@@ -32,7 +32,7 @@ const { createApp } = require('../src/app.js');
   const asStudio = await go('/w/prep-one', studio);
   assert.strictEqual(asStudio.status, 200); assert.ok(!asStudio.h.get('x-prepared')); assert.strictEqual(asStudio.h.get('cache-control'), 'private, no-store', 'a person: private, no-store');
   const stranger0 = await go('/w/prep-one');
-  const personal = asStudio.body.split(/(?=<)/).filter(x => x.length > 20 && !stranger0.body.includes(x) && !/csrf|nonce|\d{10,}/i.test(x));
+  const personal = asStudio.body.split(/(?=<)/).filter(x => x.length > 20 && !stranger0.body.includes(x) && !/csrf|nonce|\d{10,}/i.test(x) && !/^<(rect|path|circle|line|polyline|polygon|ellipse)\b[^>]*\/?>\s*$/.test(x)); // (5 Dec) a bare shape of an icon says nothing of a person: the maker's Albums tab draws the same envelope a public page may
   assert.ok(personal.length > 0, 'the Studio sees what a stranger does not (its edit controls), so the test can tell them apart');
   const n0 = Number(db.prepare('SELECT COUNT(*) n FROM prepared_pages').get().n);
   assert.strictEqual(n0, 0, 'a person’s visit (or a stranger’s) writes no copy: only the worker makes them');
@@ -85,7 +85,7 @@ const { createApp } = require('../src/app.js');
   // The person's visits changed no copy.
   for (const r of db.prepare('SELECT k, body FROM prepared_pages WHERE gone=0 LIMIT 50').all()) for (const x of personal) assert.ok(!r.body.includes(x), `after the people: the copy of ${r.k} still holds nothing of theirs`);
 
-  // The visitor's own zone (wm_tz): the clock reads it (clock.js), and /house shows the hour's programme when the house
+  // The visitor's own zone (wm_tz): the clock reads it (clock.js), and /house shows the hour's program when the house
   // is not quiet. Quiet (today): no door asks the clock, so a zone changes nothing and every copy serves it.
   { const Z = db.prepare("SELECT k FROM prepared_pages WHERE gone=0 AND zoned=1 LIMIT 10").all(); assert.deepStrictEqual(Z, [], 'quiet: no copy asks the clock');
     const r = await go('/house', 'wm_tz=Asia%2FTokyo'); assert.ok(r.h.get('x-prepared') !== null, 'quiet: a zone is served the copy'); }
@@ -101,7 +101,7 @@ const { createApp } = require('../src/app.js');
       for (const zone of ['Asia/Tokyo', 'America/Los_Angeles', 'Europe/Zurich']) {
         const r = await go('/house', 'wm_in=1; wm_tz=' + encodeURIComponent(zone));
         assert.ok(!r.h.get('x-prepared'), `${zone}: built fresh for the visitor's own hour`); assert.strictEqual(r.h.get('cache-control'), 'private, no-store');
-        assert.ok(r.body.includes(`${slotIn(zone)} in the Keys`), `${zone}: the programme of ${zone}'s hour`);
+        assert.ok(r.body.includes(`${slotIn(zone)} in the Keys`), `${zone}: the program of ${zone}'s hour`);
       }
       for (const p of ['/collection', '/makers', '/w/prep-one', '/']) { const r = await go(p, 'wm_tz=Asia%2FTokyo'); assert.ok(r.h.get('x-prepared') !== null, `not quiet: ${p} asks no clock, so a zone is served its copy`); }
     } finally { V.setQuiet(was); }

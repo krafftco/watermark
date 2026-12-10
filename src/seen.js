@@ -1,7 +1,7 @@
 // What the house sees (Will, 2 Dec: "how can we make search better, for both the archive and for Wander"; he could not
 // find his own picture of the Seine, because nothing about a river was ever written on it). A photograph that comes in
 // from a camera has a file name, a day and sometimes a place: no words to find it by. The house looks at each one once
-// and writes down, plainly, what is in the frame: the things, the place as it appears, the light, the weather, colour or
+// and writes down, plainly, what is in the frame: the things, the place as it appears, the light, the weather, color or
 // black and white, the way it is held. Those words are for finding only (`works.seen_words`): they are never shown on the
 // work as fact, never sent out in a file, and the maker can read and correct them (/account/works/:slug/seen).
 //
@@ -15,7 +15,7 @@ const MODEL = () => process.env.SEEN_MODEL || 'claude-haiku-5-5';
 const on = () => !!process.env.ANTHROPIC_API_KEY;
 const SYSTEM = `You write search words for a photograph in a photographer's private archive, so they can find it again later by describing it.
 Return one line of 18 to 30 short lower-case words or two-word phrases, separated by commas, and nothing else.
-Say only what is plainly in the frame: the things and creatures, the setting (street, river, kitchen, mountain), architecture, weather, time of day, the light, the main colours, whether it is colour or black and white, whether the frame is horizontal or vertical, and what is happening.
+Say only what is plainly in the frame: the things and creatures, the setting (street, river, kitchen, mountain), architecture, weather, time of day, the light, the main colors, whether it is color or black and white, whether the frame is horizontal or vertical, and what is happening.
 People: say only what anyone could see (a man, two women, a child, a crowd; a red tie, a wedding dress, a uniform). Never name a person, never guess who someone is or resembles, and never say anything of race, ethnicity, religion, health, disability, sexuality or wealth.
 Do not name a place unless a sign or a landmark in the frame makes it certain. No opinions, no praise, no sentences.`;
 

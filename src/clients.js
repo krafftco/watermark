@@ -57,14 +57,14 @@ function mountClients(app, { db, C, V, ledger, grant, nextRef, mk, q, images, or
     res.set('Cache-Control', 'no-store').redirect(302, `/m/${V.makerSlug ? V.makerSlug(mk(w)) : mk(w).handle}/${w.slug}?from=${cl.slug}`);
   });
   // Arriving from the company's site: one line above the photograph saying where it was seen, whose it is, the licence
-  // it hangs there under, and the way back. Only for a company that holds a licence on this work.
+  // it hangs there under, and the way back. Only for a company that holds a license on this work.
   app.locals.clientSeen = (req, w, m) => {
     const c = req.query.from ? client(req.query.from) : null; if (!c || !w) return '';
     const r = db.prepare("SELECT l.* FROM client_licenses x JOIN licenses l ON l.ref=x.ref WHERE x.client_id=? AND l.work_id=? ORDER BY l.id DESC LIMIT 1").get(c.id, w.id); if (!r) return '';
     const hosts = hostsOf(c); let back = hosts.length ? `https://${hosts[0]}` : '';
     try { const ref = new URL(String(req.get('referer') || '')); if (hosts.includes(ref.hostname.toLowerCase())) back = ref.href; } catch (e) { /* none */ }
     const site = hosts[0] ? hosts[0].replace(/^www\./, '') : c.name;
-    return `<aside class="sen" aria-label="Where you came from"><p class="sen-k">Seen on ${esc(site)}</p><p class="sen-t">${esc(m ? m.name : '')}&rsquo;s photograph hangs on ${esc(c.name)}&rsquo;s site under licence <a href="${esc(`${C.base}/t/${T.compact(r.ref)}`)}">${esc(T.track(r.ref))}</a>${live(r) ? '' : ', now ended'}. This is the original, held on Watermark.${founding() === c.id ? ` ${esc(c.name)} is the house&rsquo;s founding licensee.` : ''}</p>${back ? `<a class="sen-b" href="${esc(back)}">&larr; Back to ${esc(site)}</a>` : ''}</aside>`;
+    return `<aside class="sen" aria-label="Where you came from"><p class="sen-k">Seen on ${esc(site)}</p><p class="sen-t">${esc(m ? m.name : '')}&rsquo;s photograph hangs on ${esc(c.name)}&rsquo;s site under license <a href="${esc(`${C.base}/t/${T.compact(r.ref)}`)}">${esc(T.track(r.ref))}</a>${live(r) ? '' : ', now ended'}. This is the original, held on Watermark.${founding() === c.id ? ` ${esc(c.name)} is the house&rsquo;s founding licensee.` : ''}</p>${back ? `<a class="sen-b" href="${esc(back)}">&larr; Back to ${esc(site)}</a>` : ''}</aside>`;
   };
   // The photograph, served under its license. Counted by the page it hangs on (the Referer), never by person.
   app.get('/p/:ref/:size', async (req, res) => {
@@ -120,21 +120,21 @@ function mountClients(app, { db, C, V, ledger, grant, nextRef, mk, q, images, or
     const list = refs.map(ref => { const l = q.lic.get(ref); const w = l && db.prepare('SELECT * FROM works WHERE id=?').get(l.work_id); return w ? { ref, w, m: mk(w) } : null; }).filter(Boolean);
     const site = hostsOf(c)[0] ? hostsOf(c)[0].replace(/^www\./, '') : 'your site', isFirst = founding() === c.id, paid = b.status === 'paid';
     res.set('Cache-Control', 'private, no-store').set('X-Robots-Tag', 'noindex');
-    res.send(V.layout({ title: `${c.name} · Watermark`, path: '/bill', body: `<section class="narrow bil"><p class="k">Watermark · ${paid ? 'Paid, with thanks' : 'A licence for the year'}</p>
+    res.send(V.layout({ title: `${c.name} · Watermark`, path: '/bill', body: `<section class="narrow bil"><p class="k">Watermark · ${paid ? 'Paid, with thanks' : 'A license for the year'}</p>
 <h1>${esc(b.title || `The photographs on ${site}.`)}</h1>
-<p class="lede">${paid ? `Received ${esc(String(b.paid_at).slice(0, 10))}. ${isFirst ? `${esc(c.name)} is the house&rsquo;s founding licensee: the first company to license work on Watermark. Thank you.` : 'Thank you.'}` : `Every photograph below hangs on ${esc(site)} under its own licence, with its maker named and its number anyone can check. One amount covers all of them for ${b.months === 12 ? 'the year' : `${b.months} months`}.`}</p>
+<p class="lede">${paid ? `Received ${esc(String(b.paid_at).slice(0, 10))}. ${isFirst ? `${esc(c.name)} is the house&rsquo;s founding licensee: the first company to license work on Watermark. Thank you.` : 'Thank you.'}` : `Every photograph below hangs on ${esc(site)} under its own license, with its maker named and its number anyone can check. One amount covers all of them for ${b.months === 12 ? 'the year' : `${b.months} months`}.`}</p>
 ${b.note ? `<blockquote class="bil-note"><p>${esc(b.note)}</p></blockquote>` : ''}
 <ul class="bil-g">${list.map(x => `<li><a href="/m/${esc(V.makerSlug ? V.makerSlug(x.m) : x.m.handle)}/${esc(x.w.slug)}?from=${esc(c.slug)}"><img src="/img/${esc(x.w.slug)}/thumb" alt="" loading="lazy"></a><p><b>${esc(tidy(x.w.title))}</b><span>${esc(x.m.name)}</span><a class="wm-no" href="/t/${esc(T.compact(x.ref))}">${esc(T.track(x.ref))}</a></p></li>`).join('')}</ul>
 <div class="bil-sum"><p><span>${list.length} photograph${list.length === 1 ? '' : 's'} · for a company · non-exclusive · ${b.months} months</span><b>${usd(b.cents)}</b></p>
 ${paid ? '<p class="bil-paid">Paid</p>' : `<form method="post" action="/bill/${esc(b.token)}/pay"><button class="buy-btn">Pay ${usd(b.cents)}</button></form><p class="note">By card or bank through Stripe. The receipt is this page.</p>`}</div>
-<p class="note">Questions: ${esc(HOUSE)}. The licences are Watermark&rsquo;s standard terms for a company&rsquo;s use (<a href="/terms">terms</a>).</p></section>` }));
+<p class="note">Questions: ${esc(HOUSE)}. The licenses are Watermark&rsquo;s standard terms for a company&rsquo;s use (<a href="/terms">terms</a>).</p></section>` }));
   });
   app.post('/bill/:token/pay', async (req, res) => {
     const b = billBy(req.params.token); if (!b) return res.sendStatus(404); if (b.status === 'paid') return res.redirect(`/bill/${b.token}`);
     const c = db.prepare('SELECT * FROM clients WHERE id=?').get(b.client_id);
     if (!stripe) { if (process.env.NODE_ENV === 'test') { billPaid(b, 'test'); return res.redirect(`/bill/${b.token}`); } return res.redirect(`/bill/${b.token}?ok=closed`); }
     try {
-      const s = await stripe.checkout.sessions.create({ mode: 'payment', line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: b.cents, product_data: { name: `Photographs on ${hostsOf(c)[0] || c.name}`, description: `${JSON.parse(b.refs).length} licences for a company, ${b.months} months. Watermark.` } } }],
+      const s = await stripe.checkout.sessions.create({ mode: 'payment', line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: b.cents, product_data: { name: `Photographs on ${hostsOf(c)[0] || c.name}`, description: `${JSON.parse(b.refs).length} licenses for a company, ${b.months} months. Watermark.` } } }],
         customer_email: c.email || undefined, metadata: { client_bill: String(b.id) }, payment_method_types: undefined,
         success_url: `${C.base}/bill/${b.token}?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${C.base}/bill/${b.token}` });
       db.prepare('UPDATE client_bills SET stripe_session=? WHERE id=?').run(s.id, b.id); res.redirect(303, s.url);
@@ -145,7 +145,7 @@ ${paid ? '<p class="bil-paid">Paid</p>' : `<form method="post" action="/bill/${e
     const c = client(req.params.slug); if (!c) return res.sendStatus(404);
     const x = req.body || {}, cents = Math.round(parseFloat(String(x.amount || '').replace(/[^0-9.]/g, '')) * 100);
     const refs = rows(c).filter(r => live(r)).map(r => r.ref);
-    if (!(cents >= 100) || !refs.length) return res.redirect(`/studio/clients/${c.slug}?ok=` + encodeURIComponent('An amount, and at least one live licence.'));
+    if (!(cents >= 100) || !refs.length) return res.redirect(`/studio/clients/${c.slug}?ok=` + encodeURIComponent('An amount, and at least one live license.'));
     const token = require('crypto').randomBytes(16).toString('base64url');
     db.prepare('INSERT INTO client_bills (client_id, token, cents, refs, title, note, months) VALUES (?,?,?,?,?,?,?)').run(c.id, token, cents, JSON.stringify(refs), String(x.title || '').trim().slice(0, 160) || null, String(x.note || '').trim().slice(0, 800) || null, Math.max(1, Math.min(36, +x.months || 12)));
     res.redirect(`/studio/clients/${c.slug}?ok=` + encodeURIComponent(`The bill is ready: ${C.base}/bill/${token}`));

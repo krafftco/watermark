@@ -147,12 +147,12 @@ const SHOTS = process.env.SHOTS || '';
 
   // 6. The photographer named, with the commission door; her page once she has one.
   html = await (await go(ani, A)).text();
-  ok(/<p class="dv-by">Photographs by Ada Lens <a class="dv-ask" href="\/commission\?to=ada-lens">Ask Ada to photograph your night<\/a><\/p>/.test(html), 'the line: Photographs by Ada Lens (no page yet), Ask Ada to photograph your night');
+  ok(/<p class="dv-by">Photographs by Ada Lens <a class="dv-ask" href="\/commission\?to=ada-lens">Commission Ada<\/a><\/p>/.test(html), 'the line: Photographs by Ada Lens (no page yet), Ask Ada to photograph your night');
   ok(al.by && al.by.name === 'Ada Lens' && al.by.href === null && /^\/commission\?to=/.test(al.by.ask), 'Wander’s end carries the same');
   db.prepare("UPDATE works SET status='held' WHERE slug=?").run(own[0]);
   html = await (await go(ani, A)).text(); ok(/Photographs by <a href="\/m\/[\w-]+">Ada Lens<\/a>/.test(html), 'with a public page, her name links to it');
   r = await go(ani, '/commission?to=ada-lens'); ok(r.status === 200, 'the commission door opens: ' + r.status);
-  say('6. "Photographs by Ada Lens" and "Ask Ada to photograph your night" on the album and at Wander’s end');
+  say('6. "Photographs by Ada Lens" and "Commission Ada" on the album and at Wander’s end');
 
   // 7. Ben takes one out from his studio; it stays his.
   r = await form(phone, '/account/shared/out', { work: added[1], album: String(d.id) }); ok(r.status === 302, 'Ben takes one out');
@@ -180,6 +180,25 @@ const SHOTS = process.env.SHOTS || '';
     await browser.close(); say('a phone, 390 wide: the add step and the guests’ part fit, every control large enough');
   } else say('no browser here: the 390 walk was not run');
 
+  // 7b. (#218) The door's rates: the album is found before a file is written; one album opens so many unproven
+  // studios and has the house write so many letters a day; a great many at once is answered in words.
+  { const L = require('../src/albumguests').LIM, inc = path.join(dir, 'incoming'), count = () => { try { return fs.readdirSync(inc).length; } catch (e) { return 0; } };
+    const n0 = count(); const fd = new FormData(); fd.append('files', new Blob([await noise(640, 480, 4)], { type: 'image/jpeg' }), 'x.jpg');
+    r = await go({}, '/a/no-such-album/add', { method: 'POST', body: fd, headers: { accept: 'application/json' } }); ok(r.status === 404 && count() === n0, `an album that is not there: nothing is written to the disk first: ${r.status}, ${count() - n0} files`);
+    const cy = {}; await form(cy, `${A}/join`, { name: 'Cy Late' }); const whoCy = { name: 'Cy Late', email: 'cy@example.com', agree: '1' };
+    const keepU = L.unproven; L.unproven = db.prepare('SELECT COUNT(*) n FROM delivery_guests WHERE delivery_id=? AND proven_at IS NULL').get(d.id).n;
+    let j9 = await (await send(cy, [{ name: 'c1.jpg', buf: await noise(900, 640, 6) }], whoCy)).json(); ok(j9.stop && j9.why === 'full' && /not yet confirmed/.test(j9.say) && count() === n0, 'the album has opened all the unproven studios it may: said in words, nothing kept: ' + JSON.stringify(j9));
+    ok(!db.prepare("SELECT 1 FROM makers WHERE email='cy@example.com'").get(), 'and no studio was opened');
+    L.unproven = keepU; const keepL = L.lettersDay, m0 = (app.locals.mailLog || []).length; L.lettersDay = 0;
+    j9 = await (await send(cy, [{ name: 'c1.jpg', buf: await noise(900, 640, 6) }], whoCy)).json(); ok(j9.kept === 1 && j9.letter === false && !db.prepare("SELECT mailed_at FROM delivery_guests WHERE email='cy@example.com'").get().mailed_at, 'the day’s letters are sent: the picture is kept and no letter is marked as gone: ' + JSON.stringify(j9));
+    ok(!(app.locals.mailLog || []).slice(m0).some(m => m.to === 'cy@example.com'), 'and the house wrote to nobody');
+    L.lettersDay = keepL; j9 = await (await send(cy, [{ name: 'c2.jpg', buf: await noise(1100, 700, 5) }], { g: j9.g })).json(); ok(j9.kept === 1 && (app.locals.mailLog || []).slice(m0).some(m => m.to === 'cy@example.com'), 'the next day’s press sends it: ' + JSON.stringify(j9));
+    const keepR = L.rateN; L.rateN = 0;
+    r = await send(cy, [{ name: 'c3.jpg', buf: await noise(1000, 560, 7) }], { g: j9.g }); j9 = await r.json(); ok(r.status === 429 && j9.stop && j9.why === 'rate' && /great many at once/.test(j9.say) && count() === n0, 'a great many at once: words, and the file is not written: ' + r.status);
+    r = await send(cy, [{ name: 'c3.jpg', buf: await noise(1000, 560, 7) }], { g: j9.g }, false); ok(r.status === 303 && /why=rate/.test(r.headers.get('location') || ''), 'without the script: back to the page');
+    html = await (await go(cy, r.headers.get('location'))).text(); ok(/great many at once/.test(html), 'which says so');
+    L.rateN = keepR; db.prepare("DELETE FROM delivery_guest_works WHERE guest_id IN (SELECT id FROM delivery_guests WHERE email='cy@example.com')").run();
+    say('7b. the door has its rates, in words'); }
   // 8. A closed album accepts nothing.
   await form(ada, `/account/deliveries/${d.id}/close`, {});
   r = await go(ben, `${A}/add`); ok(r.status === 410 && /takes nothing more/.test(await r.text()), 'a closed album: the add step says it is closed: ' + r.status);

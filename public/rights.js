@@ -6,9 +6,9 @@
   var money = function (c) { return '$' + Math.round(c / 100).toLocaleString('en-US'); };
   // (#183) Where, how many, for how long: the answers go with the form and into the agreement.
   var aw = box.querySelector('[data-aq-where]'), ao = box.querySelector('[data-aq-of]'), am = box.querySelector('[data-aq-many]'), at = box.querySelector('[data-aq-term]'), as = box.querySelector('[data-aq-say]');
-  function asked() { var n = am && ao && ao.value ? String(am.value || '').replace(/[^0-9]/g, '') : ''; return { where: aw ? aw.value : '', of: n ? ao.value : '', many: n }; }
-  function narrowed() { var a = asked(); return !!(a.where || a.many); }
-  function qs() { var a = asked(); return (a.where ? '&where=' + encodeURIComponent(a.where) : '') + (a.many ? '&of=' + encodeURIComponent(a.of) + '&many=' + a.many : ''); }
+  function asked() { var n = am && ao && ao.value ? String(am.value || '').replace(/[^0-9]/g, '') : ''; var ch = [].filter.call(box.querySelectorAll('[data-aq-ch]'), function (i) { return i.checked; }).map(function (i) { return i.value; }), np = box.querySelector('[data-aq-paid]'); return { where: aw ? aw.value : '', of: n ? ao.value : '', many: n, ch: ch, paid: np && np.checked ? 'no' : '' }; }
+  function narrowed() { var a = asked(); return !!(a.where || a.many || a.ch.length || a.paid); }
+  function qs() { var a = asked(); return (a.where ? '&where=' + encodeURIComponent(a.where) : '') + (a.many ? '&of=' + encodeURIComponent(a.of) + '&many=' + a.many : '') + a.ch.map(function (c) { return '&ch=' + encodeURIComponent(c); }).join('') + (a.paid ? '&paid=no' : ''); }
   var hseq = 0;
   function holds() {
     // The statement of what you will hold follows the answers (the house writes it: /contract/…?holds=1).

@@ -18,6 +18,16 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
   if (!db.prepare("SELECT 1 FROM pragma_table_info('makers') WHERE name='stripe_account'").get()) db.exec('ALTER TABLE makers ADD COLUMN stripe_account TEXT');
   db.exec(`CREATE TABLE IF NOT EXISTS maker_payouts (id INTEGER PRIMARY KEY, maker_id INTEGER NOT NULL, amount_cents INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'paid', how TEXT NOT NULL DEFAULT 'stripe',
     stripe_transfer TEXT, note TEXT, at TEXT NOT NULL DEFAULT (datetime('now')))`);
+  // (9 Dec; Will, 5 Dec: "I want to make sure the numbers only represent real money") Once the house takes real cards,
+  // a statement counts a priced license only when money was taken for it: a payment on record that is not a test's,
+  // and that Stripe has not since said is a test, missing or unpaid (`licenses.money`, written by the money check,
+  // moneycheck.js); or a pocket's payment; or one the Studio has marked as paid outside Stripe. A license granted by
+  // hand with a price, and never marked, is not money and is not owed. A house with no live key (a test house, a
+  // laptop) counts as it always did, so every flow can still be tried without a card.
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('licenses') WHERE name='money'").get()) db.exec('ALTER TABLE licenses ADD COLUMN money TEXT');
+  try { db.prepare("UPDATE licenses SET money='pocket' WHERE money IS NULL AND stripe_session IS NULL AND ref IN (SELECT subject FROM ledger WHERE type='license.paid.pocket')").run(); } catch (e) { console.error('[payouts] pocket marks', e.message); }
+  const STRICT = C.realMoneyOnly != null ? !!C.realMoneyOnly : /^(sk|rk)_live_/.test(C.stripeKey || '');
+  const REAL = STRICT ? " AND ((l.stripe_session IS NOT NULL AND l.stripe_session NOT LIKE 'cs!_test!_%' ESCAPE '!' AND COALESCE(l.money,'') NOT IN ('test','absent','unpaid')) OR COALESCE(l.money,'') IN ('pocket','outside'))" : '';
   const ON = () => !!stripe && process.env.PAYOUTS === 'stripe';
   const HOLD_DAYS = Math.max(0, Number(process.env.PAYOUT_HOLD_DAYS || 7));
   const PAY_TZ = process.env.PAYOUT_TZ || 'America/New_York';
@@ -40,7 +50,7 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
     const ids = list.length > STATEMENTS_IN ? null : [...new Set(list.map(m => Number(m.id)))];
     const pctOf = new Map(list.map(m => [Number(m.id), m.share_pct || 85]));
     const since = `-${HOLD_DAYS} days`;
-    const paid = "l.status IN ('active','expired') AND l.price_cents>0";
+    const paid = "l.status IN ('active','expired') AND l.price_cents>0 AND COALESCE(l.money,'')<>'demo'" + REAL; // (9 Dec) a demonstration is never money, on any house
     const MK = FEE.sqlMakerBy('mk'), PCT = FEE.PCT_SQL('mk'), FON = FEE.on() ? '1' : '0';
     // one grouped question: `{F}` is where the maker filter goes (before any other ?), `col` the maker column.
     const ask = (col, sql, ...more) => { const F = GR.inList(col, ids); return GR.byId(db.prepare(sql.replace('{F}', F.sql)).all(...F.args, ...more)); };
@@ -174,7 +184,8 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
     const why = { off: 'Payouts are not switched on (PAYOUTS=stripe)', nobank: 'No bank connected yet', clearing: 'Still inside the hold', small: 'Under a dollar', notready: 'Stripe has not finished the account', busy: 'A payment to this maker is already being made; look again in a minute' };
     const ok = req.query.ok ? `<p class="ok">${esc(String(req.query.ok))}</p>` : '';
     res.set('Cache-Control', 'private, no-store').send(V.layout({ title: 'Pay the makers · Watermark', studio: true, path: '/studio/payouts', body: `<section class="studio-wrap"><p class="k">Money</p><h1>Pay the makers.</h1>
-<p class="lede">${money(owed)} owed in all; ${money(cleared)} has cleared and can go now. Friday pay sends what has cleared to every connected bank on ${esc(nextFriday())}${ON() ? '' : ' (payouts are not switched on: pay by hand and record it here)'}.</p>${ok}
+<p class="lede">${money(owed)} owed in all; ${money(cleared)} has cleared and can go now. Friday pay sends what has cleared to every connected bank on ${esc(nextFriday())}${ON() ? '' : ' (payouts are not switched on: pay by hand and record it here)'}.</p>
+<p class="mute"><a href="/studio/payouts/check">Check these numbers against Stripe</a>: which licenses were really paid, which were test charges.</p>${ok}
 <table class="tbl"><thead><tr><th>Maker</th><th>Owed</th><th>Cleared</th><th>Clearing</th><th>Paid in all</th><th>Bank</th><th></th></tr></thead><tbody>${rows.map(({ m, st }) => `<tr><td><a href="/account?maker=${esc(m.handle)}">${esc(m.name)}</a></td><td>${money(st.owed)}</td><td>${money(st.cleared)}</td><td>${money(st.clearing)}</td><td>${money(st.paid)}</td><td>${m.stripe_account ? 'Connected' : 'None yet'}</td><td>${st.cleared >= 100 && m.stripe_account && ON() ? `<form method="post" action="/studio/payouts/${esc(m.handle)}/send"><button>Send ${money(st.cleared)} now</button></form>` : ''}<form method="post" action="/studio/payouts/${esc(m.handle)}" class="inline"><input name="amount" inputmode="decimal" placeholder="$ paid by hand" size="10" aria-label="Amount paid by hand"><input name="note" placeholder="How (cheque, Zelle…)" size="14" aria-label="How"><button>Record</button></form></td></tr>`).join('') || '<tr><td colspan="7">Nothing owed. Every maker is paid.</td></tr>'}</tbody></table>
 <p class="note">${Object.entries(why).map(([k, v]) => `<b>${k}</b>: ${v}`).join(' · ')}</p></section>` }));
   });
@@ -223,7 +234,7 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
   if (!db.prepare("SELECT 1 FROM pragma_table_info('makers') WHERE name='friday_letter'").get()) db.exec('ALTER TABLE makers ADD COLUMN friday_letter INTEGER NOT NULL DEFAULT 1');
   function letterFor(m) {
     const st = statement(m); const pct = st.pct;
-    const sales = db.prepare(`SELECT l.id, l.price_cents, l.house_cents, l.created_at, w.title, w.slug, substr(w.taken_at,1,4) AS year, l.collector_no, u.name AS label, u.key FROM licenses l JOIN works w ON w.id=l.work_id JOIN uses u ON u.id=l.use_id WHERE w.maker_id=? AND l.status IN ('active','expired') AND l.price_cents>0 AND l.created_at > datetime('now','-7 days') ORDER BY l.id DESC`).all(m.id);
+    const sales = db.prepare(`SELECT l.id, l.price_cents, l.house_cents, l.created_at, w.title, w.slug, substr(w.taken_at,1,4) AS year, l.collector_no, u.name AS label, u.key FROM licenses l JOIN works w ON w.id=l.work_id JOIN uses u ON u.id=l.use_id WHERE w.maker_id=? AND l.status IN ('active','expired') AND l.price_cents>0${REAL} AND l.created_at > datetime('now','-7 days') ORDER BY l.id DESC`).all(m.id);
     const how = r => (r.key === 'social' ? 'collected' : r.key === 'reference' ? 'the Reference' : r.key === 'print' ? 'a print' : `licensed: ${r.label || r.key}`);
     const mk = r => (FEE.on() && r.house_cents != null ? r.price_cents - r.house_cents : Math.round(r.price_cents * pct / 100));
     let stood = 0; try { stood = db.prepare("SELECT COUNT(*) n FROM stood s JOIN works w ON w.id=s.work_id WHERE w.maker_id=? AND s.at > datetime('now','-7 days')").get(m.id).n; } catch (e) { /* */ }

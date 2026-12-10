@@ -1,7 +1,7 @@
 // Audio guides as objects (Will, 27 Oct: "we are training for ingest of all sorts of different media"). A spoken guide is a
 // recording and its transcript, attached to a work, from whoever made it: a museum's curator, the maker, a guide of the
 // house. No museum publishes its guide audio openly (the survey of 27 Oct), so this is a format the house defines and offers:
-// the file kept byte for byte in the vault under guides/, the words beside it, a licence on each, served with ranges.
+// the file kept byte for byte in the vault under guides/, the words beside it, a license on each, served with ranges.
 // Shown under the work's Look closer (`block`); Wander's guide sheet plays it when the house has no recording of its own
 // (`first`). Doors: the maker's desk /account/guides (an institution's team or any maker, for their own works: the file, the
 // work, who speaks, the words as text or an .srt/.vtt), Feeds in kind 'guides' (a CSV: work, audio, transcript, title, speaker,
@@ -110,7 +110,7 @@ ${m ? `<form method="post" action="${DESK}" enctype="multipart/form-data" class=
 <label>Who speaks<input name="speaker" maxlength="120" placeholder="Ada Lovelace"></label>
 <label>Their role<input name="role" maxlength="80" placeholder="Curator of photographs"></label>
 <label>Language<input name="lang" maxlength="5" value="en"></label>
-<label>Licence<input name="license" maxlength="200" placeholder="© ${esc(m.name)}. Played in the house. · CC BY 4.0"></label>
+<label>License<input name="license" maxlength="200" placeholder="© ${esc(m.name)}. Played in the house. · CC BY 4.0"></label>
 <label>The words (paste the transcript, or an .srt/.vtt beside it)<textarea name="transcript" rows="8"></textarea></label>
 <label>Or the words as a file<input type="file" name="words" accept=".txt,.srt,.vtt,text/plain,text/vtt"></label>
 <button class="buy-btn" type="submit">Keep it</button></form>

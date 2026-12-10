@@ -56,7 +56,7 @@ function mountBackup(app, { db, C, store, ledger, mail, isStudio, V }) {
   // (27 Nov) Where a run stopped and how long it took, beside what it said.
   for (const [c, t] of [['step', 'TEXT'], ['ms', 'INTEGER']]) if (!db.prepare("SELECT 1 FROM pragma_table_info('backup_runs') WHERE name=?").get(c)) db.exec(`ALTER TABLE backup_runs ADD COLUMN ${c} ${t}`);
   db.exec('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)'); // the room guard keeps one line here
-  const HOUSE = require('./address').email();
+  const HOUSE = require('./address').alerts(); // (#362) a backup's failure is an alarm, not a letter to answer
   const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const record = (kind, r) => db.prepare('INSERT INTO backup_runs (kind, key, bytes, sha256, ok, detail, step, ms) VALUES (?,?,?,?,?,?,?,?)').run(kind, r.key || null, r.bytes || null, r.sha256 || null, r.ok ? 1 : 0, r.detail || null, r.step || null, r.ms == null ? null : r.ms);
   // A failure is kept (with its step and its time), told on the register and mailed to the house.

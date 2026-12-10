@@ -1,5 +1,5 @@
 // A photographer's work not on view (#198): an upload lands 'hidden'; its pictures, its page and the doors beneath them
-// reach only its maker, the Studio, a curator with keys, a holder of a live licence on it, and the people of an album
+// reach only its maker, the Studio, a curator with keys, a holder of a live license on it, and the people of an album
 // that holds it. An album's own link travels with each picture it shows (?token=), so 'Anyone with the link' keeps
 // working for everyone who has it, without a cookie; behind 'The group' and 'By invitation' only the people inside see.
 // A stranger meets the house's own not-found sign (a picture its plain 404); every off-view answer is private, no-store.
@@ -47,7 +47,7 @@ const { createApp } = require('../src/app');
   // a curator with keys to Ada's archive
   const cur = person(); await signin(cur, 'cur@example.com'); const curB = db.prepare("SELECT id FROM buyers WHERE email='cur@example.com'").get();
   db.prepare("INSERT INTO curators (maker_id, email, name, buyer_id, token, status) VALUES (?, 'cur@example.com', 'Cur', ?, 'cur-token-198', 'on')").run(M.id, curB.id);
-  // a holder of a live licence on the upload, and one whose licence has ended
+  // a holder of a live license on the upload, and one whose license has ended
   const hold = person(); await signin(hold, 'hold@example.com'); const holdB = db.prepare("SELECT id FROM buyers WHERE email='hold@example.com'").get();
   const past = person(); await signin(past, 'past@example.com'); const pastB = db.prepare("SELECT id FROM buyers WHERE email='past@example.com'").get();
   const use = db.prepare('SELECT id FROM uses WHERE maker_id=? ORDER BY id LIMIT 1').get(M.id); assert.ok(use, 'a use');
@@ -60,18 +60,18 @@ const { createApp } = require('../src/app');
   for (const size of ['thumb', 'screen', 'large', 'wall']) await pic(stranger, `/img/${upload.slug}/${size}`, false, 'stranger');
   await pic(ada, `/img/${upload.slug}/large`, true, 'maker'); await pic(studio, `/img/${upload.slug}/large`, true, 'Studio');
   await pic(cur, `/img/${upload.slug}/large`, true, 'curator'); await pic(hold, `/img/${upload.slug}/large`, true, 'holder');
-  await pic(past, `/img/${upload.slug}/large`, false, 'a holder whose licence ended');
+  await pic(past, `/img/${upload.slug}/large`, false, 'a holder whose license ended');
   await pic(stranger, `/img/${upload.slug.toUpperCase()}/thumb`, false, 'stranger, another case');
   await pic(stranger, `/img/${kept.slug}/thumb`, false, 'stranger, kept back'); await pic(ada, `/img/${kept.slug}/thumb`, true, 'maker, kept back');
   await pageOf(stranger, `/w/${upload.slug}`, false, 'stranger'); await pageOf(stranger, `/m/${M.handle}/${upload.slug}`, false, 'stranger');
-  await pageOf(stranger, `/w/${upload.slug}/life`, false, 'stranger, a door under the page'); await pageOf(stranger, `/license/${upload.slug}`, false, 'stranger, its licence page');
+  await pageOf(stranger, `/w/${upload.slug}/life`, false, 'stranger, a door under the page'); await pageOf(stranger, `/license/${upload.slug}`, false, 'stranger, its license page');
   for (const sub of ['life', 'deed', 'object', 'frame', 'claim', 'post.jpg', 'placard.jpg', 'badge.svg', 'credential']) { const r = await go(stranger, `/w/${upload.slug}/${sub}`, { headers: NAV }); await r.text(); assert.equal(r.status, 404, `stranger: /w/…/${sub} is not found (${r.status})`); assert.ok(priv(r), `/w/…/${sub} private`); checks++; }
   for (const p of [`/api/work/${upload.slug}`, `/license/${upload.slug}`, `/buy/${upload.slug}`, `/iiif/${upload.slug}/info.json`]) { const r = await go(stranger, p); await r.text(); assert.equal(r.status, 404, `stranger: ${p} is not found (${r.status})`); checks++; }
   await pageOf(stranger, `/w/${kept.slug}`, false, 'stranger, kept back but held');
   for (const sl of [upload.slug, 'no-such-work-198']) { const r = await go(stranger, `/easel/${sl}`, { headers: NAV }); await r.text(); assert.equal(r.status, 302, `the easel: ${sl} answers as a work it does not have`); assert.equal(r.headers.get('location'), '/wander'); }
   await pageOf(ada, `/w/${upload.slug}`, true, 'maker'); await pageOf(studio, `/w/${upload.slug}`, true, 'Studio');
   await pageOf(cur, `/w/${upload.slug}`, true, 'curator'); await pageOf(hold, `/w/${upload.slug}`, true, 'holder');
-  await pageOf(past, `/w/${upload.slug}`, false, 'a holder whose licence ended');
+  await pageOf(past, `/w/${upload.slug}`, false, 'a holder whose license ended');
   { const r = await go(stranger, '/w/no-such-work-198', { headers: NAV }); assert.equal(r.status, 404); assert.ok(/class="nf"/.test(await r.text()), 'an unknown address is the same sign'); }
   { const t = await (await go(ada, `/easel/${upload.slug}`)).text(); assert.ok(t.includes(`/img/${upload.slug}/large`), 'the maker studies her own upload'); }
   { const t = await (await go(stranger, `/wander?at=${upload.slug}`)).text(); assert.ok(!t.includes(upload.slug), 'Wander does not open on a stranger’s view of it'); }

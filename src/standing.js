@@ -1,7 +1,7 @@
 // The standing order (Will, 25 Oct, from the list of what makes the house hum; "Let's go"): a collector asks the house to
 // choose one piece a month and put it into their gallery, at the price of a Collect, charged by the month. Book-of-the-
 // Month's shape, a museum's eye: the piece is chosen by the house's eye (looking.candidates: what they stood before,
-// never what they hold or were shown), a Collect like any other (its own licence, its own number, the maker paid as for
+// never what they hold or were shown), a Collect like any other (its own license, its own number, the maker paid as for
 // any sale, the house's share as published), and told by letter and notice with the piece on its mount. Pause or end any
 // time; the month paid runs out. The first piece arrives the day the order begins. Nothing is chosen without a payment:
 // each pick follows an invoice Stripe has paid (the first with the checkout, then each month's), and a daily catch-up
@@ -37,7 +37,7 @@ function mountStanding(app, { db, V, C, ledger, stripe, buyerOf, setBuyer, mail,
     for (const c of rest) { const x = fits(c); if (x) return x; }
     return null;
   }
-  // One piece into the gallery: a licence granted as paid at the order's price, the register told, the letter sent.
+  // One piece into the gallery: a license granted as paid at the order's price, the register told, the letter sent.
   function pick(s, { invoice = null, why = null } = {}) {
     if (!s || !['active', 'ending'].includes(s.status)) return null;
     if (invoice && db.prepare('SELECT 1 FROM standing_picks WHERE invoice=?').get(invoice)) return null; // never twice for one payment

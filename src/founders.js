@@ -1,8 +1,8 @@
-// The first collector (Will, 19 Oct: "my mom was the first real collector; her profile has to be honoured, publicly,
+// The first collector (Will, 19 Oct: "my mom was the first real collector; her profile has to be honored, publicly,
 // before anything starts; founding members, and then: first collector, the founder's mother"). The Founding
 // Collectors are the first hundred to collect (foundingNo in app.js, by first purchase). The house names the first
 // of them by hand (`settings.first_collector` = buyers.id), so No. 1 is the person who was first in truth, whatever
-// a test purchase or a clock says; everyone else moves down one. A line beside the honour (`first_collector_note`,
+// a test purchase or a clock says; everyone else moves down one. A line beside the honor (`first_collector_note`,
 // e.g. "the founder’s mother") is the house's to write; a draft until Will confirms. Studio → Back office → Founders.
 function mountFounders(app, { db, V, isStudio, FOUNDING = 100 }) {
   const { esc } = V;
@@ -38,7 +38,7 @@ function mountFounders(app, { db, V, isStudio, FOUNDING = 100 }) {
 <p class="lede">The first hundred people to collect a numbered piece are Founding Collectors, marked so on their galleries for good. The house names the first of them by hand, so No. 1 is the person who truly was first, not a test purchase or a clock.</p>
 ${req.query.ok ? `<p class="ok">${esc(req.query.ok)}</p>` : ''}
 <section class="fdr-first"><p class="k">The first collector</p>${f ? `<p class="fdr-who"><b>${esc(f.name || f.email || f.code)}</b>${f.email ? ` · ${esc(f.email)}` : ''} · gallery <code>${esc(f.code || '')}</code>${f.public ? ` · <a href="/g/${esc(f.code)}">public</a>` : ' · private'}</p>` : '<p class="fdr-who">Not yet named. Everyone is numbered by their first purchase.</p>'}
-<form method="post" action="/studio/founders/note" class="fdr-note"><label>The line beside the honour (a draft until Will confirms; e.g. “the founder’s mother”)<input name="note" value="${esc(note())}" maxlength="80" placeholder="the founder’s mother"></label><button class="buy-btn">Keep the line</button></form>
+<form method="post" action="/studio/founders/note" class="fdr-note"><label>The line beside the honor (a draft until Will confirms; e.g. “the founder’s mother”)<input name="note" value="${esc(note())}" maxlength="80" placeholder="the founder’s mother"></label><button class="buy-btn">Keep the line</button></form>
 <form method="get" action="/studio/founders" class="fdr-find"><label>Name the first collector: find by name, email, gallery code or number<input name="q" value="${esc(q)}" placeholder="Amy Fullerton"></label><button class="buy-btn">Find</button></form>
 ${q ? (found.length ? `<ul class="fdr-found">${found.map(b => `<li><b>${esc(b.name || '(no name)')}</b> · ${esc(b.email || 'no email')} · <code>${esc(b.code || '')}</code> · ${db.prepare("SELECT COUNT(*) n FROM licenses WHERE buyer_id=? AND collector_no IS NOT NULL AND status IN ('active','expired')").get(b.id).n} numbered piece(s)<form method="post" action="/studio/founders/first" style="display:inline"><input type="hidden" name="id" value="${b.id}"><button class="link">Name as the first collector</button></form></li>`).join('')}</ul>` : '<p class="note">No one by that word.</p>') : ''}
 ${f ? '<form method="post" action="/studio/founders/first"><input type="hidden" name="id" value=""><button class="link">Un-name (back to the clock)</button></form>' : ''}</section>
