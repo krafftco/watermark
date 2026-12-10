@@ -5,6 +5,17 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.126.0 · The rights desk · 10 December 2026
+
+- **An album on a phone saves to Photos (#395).** Download on a photograph of any album opens the phone’s share sheet with the photograph (Save Image); before, the album most people are sent went to Files. Download all and favorites hand the photographs over in groups of ten, a tap a group, with the one .zip a press away. On a computer nothing changes: files go to Downloads.
+- **Demonstration.** Studio → Demonstration turns it on for the one browser signed in to the Studio, for four hours. While it is on, licensing a work from that browser takes no money: the license is granted at once, lasts a day, takes no collector’s number, is in no statement, and has a register line of its own (a demonstration by the house, nothing paid). Everyone else pays as always. A print cannot be demonstrated.
+- A maker's statement now counts only real money: a payment taken by card and not a test's, a pocket's payment, or a license the Studio has marked as paid outside Stripe. A test charge, a payment Stripe does not hold, and a license granted by hand are left out. The money check remembers what Stripe said of each license.
+- Launch: the webhook light is green only for a live event.
+- In the Studio, a desk for movements: the artists with the most works on view and no movement, each placed with one choice, and one artist's works placed by hand where they belong elsewhere.
+- A company, or anyone who has licensed work here, sees every license they hold on one page: the work, the maker, the use, where it may run, from when and until when, and the days left. What ends within thirty days comes first and can be renewed from there. The list downloads as a file for their own records.
+- It is private to the address the licenses are held at; signing in with that address opens it. The holder can show the desk to colleagues, who see it and can change nothing.
+- A license can now say which online channels a work may run on, and that it may not be paid for as advertising. Either one is agreed with the maker, who replies with the fee; a license that names neither reads as it always has.
+
 ## 1.125.0 · Where the original is kept, and Seen · 9 December 2026
 
 - Seen: on a work whose original hangs in a collection, "I have seen it" keeps it under You, grouped by visit: the collection and the day. It is private to you. The day of a visit can be changed.

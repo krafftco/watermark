@@ -143,15 +143,21 @@ const SHOTS = process.env.SHOTS || '';
     ok(await scr.locator('[data-st-alh]').getAttribute('aria-pressed') === 'true', `${name}: the heart shows pressed`);
     // The sheet: what the rules allow, nothing else.
     await showChrome(); await scr.locator('[data-st-alo]').click(); const sheet = p.locator('.st-als'); await sheet.waitFor({ state: 'visible' });
-    const verbs = await sheet.locator('.st-alrow > *').allTextContents(); ok(JSON.stringify(verbs.map(v => v.trim())) === JSON.stringify(['Download', 'Share', 'More']), `${name}: the sheet's row is Download · Share · More (no Print on the group's link): ${verbs.join(' · ')}`);
+    const verbs = await sheet.locator('.st-alrow > *').allTextContents(); const phoneRow = name !== 'desk' && verbs[0].trim() === 'Save'; ok(JSON.stringify(verbs.map(v => v.trim())) === JSON.stringify([phoneRow ? 'Save' : 'Download', 'Share', 'More']) && await sheet.locator('.st-alrow a svg').count() >= (phoneRow ? 1 : 0), `${name}: the sheet's row is Download (Save on a phone, its icon kept) · Share · More (no Print on the group's link): ${verbs.join(' · ')}`);
     for (const el of await sheet.locator('.st-alrow > *').all()) { const b = await el.boundingBox(); ok(b.width >= 44 && b.height >= 44, `${name}: a sheet button under 44 px: ${JSON.stringify(b)}`); }
     await shot('3-sheet');
     await sheet.locator('[data-st-alpb="share"]').click(); const shareOpts = (await sheet.locator('[data-st-alp="share"] b').allTextContents()); ok(JSON.stringify(shareOpts) === JSON.stringify(['Post', 'Story']), `${name}: Share is Post and Story (no Message: the rules do not pass it on): ${shareOpts}`);
     await sheet.locator('[data-st-alpb="more"]').click(); const moreOpts = (await sheet.locator('[data-st-alp="more"] b').allTextContents()); ok(JSON.stringify(moreOpts) === JSON.stringify(['Keep it', 'That’s me', 'That’s a friend', 'Ask to license it']), `${name}: More is Keep it, That's me, That's a friend, Ask (no Full size, no Instax): ${moreOpts}`);
     await shot('4-more');
     // Download.
+    if (phoneRow) { // (9 Dec) on a phone the shared album's file goes to the share sheet (Save Image), not to Files
+      await sheet.locator('.st-alrow a', { hasText: 'Save' }).click(); await p.waitForFunction(() => window.__shared.length > 0, null, { timeout: 15000 }).catch(() => {});
+      const s1 = await p.evaluate(() => window.__shared.splice(0)); ok(s1.length === 1 && s1[0].files.length === 1 && s1[0].files[0].type === 'image/jpeg' && /\.jpe?g$/i.test(s1[0].files[0].name) && s1[0].files[0].size > 10000, `${name}: Save hands the copy to the phone's sheet: ${JSON.stringify(s1)}`);
+      await p.locator('.sv').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+    } else {
     const dl = p.waitForEvent('download'); await sheet.locator('.st-alrow a', { hasText: 'Download' }).click(); const file = await dl; const fp = await file.path(); const meta = await sharp(fp).metadata();
     const mw = db.prepare('SELECT width, height FROM works WHERE slug=?').get(pick); ok(meta.format === 'jpeg' && Math.max(meta.width, meta.height) === Math.min(2400, Math.max(mw.width, mw.height)), `${name}: Download hands over the copy (2,400 pixels at most): ${meta.format} ${meta.width}×${meta.height} from ${mw.width}×${mw.height}`);
+    }
     // Story, to the phone's sheet.
     await sheet.locator('[data-st-alpb="share"]').click(); await sheet.locator('[data-st-alstory="story"]').click();
     await p.waitForFunction(() => window.__shared.length > 0, null, { timeout: 15000 }).catch(() => {});

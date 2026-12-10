@@ -9,7 +9,6 @@
 const KINDS = ['embed', 'open', 'through', 'licence'];
 const hostOf = s => { const h = String(s || '').toLowerCase().replace(/[^a-z0-9.\-:]/g, '').slice(0, 120); return /^[a-z0-9.-]+(:\d+)?$/.test(h) && h.length > 2 ? h : null; };
 function numbers(db, { days = 7 } = {}) {
-  try { db.exec('CREATE INDEX IF NOT EXISTS views_day ON views (day)'); } catch (e) { /* has it */ }
   const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
   const hosts = new Map(); const at = h => { if (!hosts.has(h)) hosts.set(h, { host: h, embed: 0, open: 0, through: 0, licence: 0, stories: new Map() }); return hosts.get(h); };
   let rows = []; try { rows = db.prepare("SELECT v.host AS host, v.kind AS kind, SUM(v.count) AS n FROM views v WHERE v.day>=? AND v.host IS NOT NULL AND v.kind IN ('embed','open','through','licence') GROUP BY v.host, v.kind ORDER BY SUM(v.count) DESC LIMIT 400").all(since); } catch (e) { rows = []; }

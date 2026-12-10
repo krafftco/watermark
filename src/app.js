@@ -51,6 +51,8 @@ function createApp(cfg = {}) {
     secret: cfg.secret || process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
     signinStamp: cfg.signinStamp, // (#369) tests post straight to the sign-in door; one test turns the stamp on
     stripeKey: cfg.stripeKey !== undefined ? cfg.stripeKey : process.env.STRIPE_SECRET_KEY,
+    // (9 Dec) Statements count only real money once the house takes real cards (payouts.js); a test can ask for it.
+    realMoneyOnly: cfg.realMoneyOnly,
     // Public by design: lets the page open Apple Pay / Google Pay / Link in place.
     stripePk: cfg.stripePk !== undefined ? cfg.stripePk : process.env.STRIPE_PUBLISHABLE_KEY,
     webhookSecret: cfg.webhookSecret !== undefined ? cfg.webhookSecret : process.env.STRIPE_WEBHOOK_SECRET,
@@ -349,8 +351,8 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
     const w = db.prepare('SELECT * FROM works WHERE id=?').get(l.work_id);
     const maker = mk(w); // the work's own maker
     const start = new Date();
-    const end = u.term_months ? new Date(start.getTime()) : null;
-    if (end) end.setUTCMonth(end.getUTCMonth() + u.term_months);
+    const end = extra.ends ? new Date(extra.ends) : u.term_months ? new Date(start.getTime()) : null;
+    if (end && !extra.ends) end.setUTCMonth(end.getUTCMonth() + u.term_months);
     const token = u.kind === 'print' ? null : nanoid(32);
     // (#123) The claim: only the call that moves the license to active goes on. Several copies of the website (and the
     // worker's settleAll) may grant one ref at the same moment: Stripe's webhook on one, the buyer's return on another.
@@ -369,7 +371,7 @@ const FEE = require('./fee'); // the house's share, paid by the collector when F
     if (extra.paid && app.locals.hangs) { try { app.locals.hangs.reward(q.lic.get(ref), w); } catch (e) { console.error('[curation]', e.message); } }
     if (extra.paid && app.locals.platform) { try { app.locals.platform.reward(q.lic.get(ref), w); } catch (e) { console.error('[platform]', e.message); } }
     if (extra.paid && app.locals.galleries) { try { app.locals.galleries.cut(q.lic.get(ref), w, maker.share_pct || 85, FEE.makerOf(q.lic.get(ref), maker.share_pct || 85)); } catch (e) { console.error('[representation]', e.message); } }
-    ledger.append(db, 'license.granted', ref, { work: w.slug, fingerprint: w.sha256, use: u.key, starts: start.toISOString(), ends: end ? end.toISOString() : null, paid: !!extra.paid, house: (q.lic.get(ref) || {}).house_cents ?? undefined });
+    ledger.append(db, extra.demo ? 'license.demonstration' : 'license.granted', ref, { work: w.slug, fingerprint: w.sha256, use: u.key, starts: start.toISOString(), ends: end ? end.toISOString() : null, paid: !!extra.paid, house: (q.lic.get(ref) || {}).house_cents ?? undefined });
     if (extra.paid && app.locals.legal) { try { app.locals.legal.accept('buyer', l.buyer_id, 'house', null, ref); } catch (e) { console.error('[legal]', e.message); } } // paying accepts the terms of the house
     if (extra.paid && app.locals.bridge) app.locals.bridge.notice(ref).catch(e => console.error('[bridge]', e.message));
     if (app.locals.onGrant) { try { app.locals.onGrant(q.lic.get(ref), extra); } catch (e) { console.error('[editions]', e.message); } } // a print edition: the number, the order, the register
@@ -1263,8 +1265,8 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   // (#183) The two plain answers a license can carry beside its use: where (a place's code; none is worldwide) and
   // how many (a number of copies, of circulation or of audience; none is unlimited). src/contract.js decides what is
   // a place and what is a number; anything else is read as the default.
-  const askedOf = b => ({ territory: String((b && b.where) || '').slice(0, 4) || null, limit: b && b.of ? { n: String(b.many || '').slice(0, 16), of: String(b.of).slice(0, 16) } : null });
-  const narrowSays = t => [t.territory ? `Where: ${t.territory.name} only.` : '', t.limit ? `How many: no more than ${t.limit.n.toLocaleString('en-US')} ${(K.SIZES.find(z => z.key === t.limit.of) || {}).q}.` : ''].filter(Boolean).join(' ');
+  const askedOf = b => ({ territory: String((b && b.where) || '').slice(0, 4) || null, limit: b && b.of ? { n: String(b.many || '').slice(0, 16), of: String(b.of).slice(0, 16) } : null, channels: b && (b.ch || b.paid) ? { on: [].concat(b.ch || []).slice(0, 12).map(x => String(x).slice(0, 16)), paid: String(b.paid || '').slice(0, 4) } : null });
+  const narrowSays = t => [t.channels && t.channels.on.length ? `Channels: ${K.channelNames(t.channels)} only.` : '', t.channels && !t.channels.paid ? 'Not as paid advertising.' : '', t.territory ? `Where: ${t.territory.name} only.` : '', t.limit ? `How many: no more than ${t.limit.n.toLocaleString('en-US')} ${(K.SIZES.find(z => z.key === t.limit.of) || {}).q}.` : ''].filter(Boolean).join(' ');
   app.get('/license/:slug', (req, res) => {
     const w = q.work.get(req.params.slug);
     const maker = mk(w); // the work's own maker
@@ -1314,13 +1316,15 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
       if (pb && app.locals.pocket.spend(pb, u.price_cents, 'collect', ref, `${w.title.replace(/[.\s]+$/, '')}, No. ${(edition(w) || {}).sold + 1 || ''}`.replace(/, No\. $/, ''))) {
         db.prepare('UPDATE licenses SET buyer_id=?, licensee_name=?, licensee_email=? WHERE ref=?').run(pb.id, pb.name || 'Collector', pb.email || '', ref);
         grant(ref, { paid: true, price_cents: u.price_cents });
-        ledger.append(db, 'license.paid.pocket', ref, { work: w.slug, use: u.key, amount: u.price_cents });
+        ledger.append(db, 'license.paid.pocket', ref, { work: w.slug, use: u.key, amount: u.price_cents }); db.prepare("UPDATE licenses SET money='pocket' WHERE ref=?").run(ref);
         const pl = db.prepare('SELECT collector_no, download_token FROM licenses WHERE ref=?').get(ref) || {};
         if (req.body.json) return res.json({ ok: true, no: pl.collector_no || null, thanks: `/thanks/${ref}?k=${pl.download_token || ''}` });
         return res.redirect(`/thanks/${ref}?k=${pl.download_token || ''}`);
       }
       if (req.body.json) return res.json({ ok: false, why: 'Your pocket does not cover it.' });
     }
+    // (9 Dec) A demonstration by the Studio, in its own signed-in browser: no money is asked for (demo.js).
+    if (app.locals.demo) { const to = app.locals.demo.take(req, { ref, w, u, grant, buyer: buyerOf(req) }); if (to) return req.body.json ? res.json({ ok: true, thanks: to }) : res.redirect(303, to); }
     ledger.append(db, 'license.checkout', ref, { work: w.slug, use: u.key });
     try {
       const s = await stripe.checkout.sessions.create({
@@ -1705,7 +1709,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const refs = items.map(x => { const ref = nextRef(); db.prepare("INSERT INTO licenses (ref,work_id,use_id,licensee_name,licensee_email,price_cents,status,conditions,set_ref,buyer_id) VALUES (?,?,?,?,?,?,'awaiting_payment',?,?,?)").run(ref, x.w.id, x.u.id, (b && b.name) || 'Collector', (b && b.email) || '', x.u.price_cents, R.conditions(R.parse(x.w.rules)) || null, setRef, b ? b.id : null); stampHouse(ref, x.u); return ref; });
     const pocket = app.locals.pocket;
     if (req.body && req.body.from === 'pocket' && b && pocket && pocket.spend(b, total, 'collect', refs[0], `The basket: ${items.length} photograph${items.length === 1 ? '' : 's'}`)) {
-      for (const [i, ref] of refs.entries()) { grant(ref, { paid: true, price_cents: items[i].u.price_cents }); ledger.append(db, 'license.paid.pocket', ref, { work: items[i].w.slug, use: 'social', amount: items[i].u.price_cents, basket: true }); }
+      for (const [i, ref] of refs.entries()) { grant(ref, { paid: true, price_cents: items[i].u.price_cents }); ledger.append(db, 'license.paid.pocket', ref, { work: items[i].w.slug, use: 'social', amount: items[i].u.price_cents, basket: true }); db.prepare("UPDATE licenses SET money='pocket' WHERE ref=?").run(ref); }
       res.cookie('wm_bk', '', { maxAge: 0, path: '/' });
       return res.redirect(`/thanks/${refs[0]}`);
     }
@@ -1938,7 +1942,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     // name (no fee is carried, nothing goes to payment here), and the request keeps the narrowed terms, so the
     // agreement of the license the maker then quotes reads with them. Any other request is stored as it always was.
     const nt = K.terms({ use: u, never: rules.never, base: u.price_cents, transfer: rules.transfer || null, ...askedOf(b) });
-    const narrowed = !!(nt.territory || nt.limit);
+    const narrowed = !!(nt.territory || nt.limit || nt.channels);
     // (#184) Credit only, as the maker priced it: granted at once, no payment, the agreement's Section 3 the credit.
     if (u.price_cents === 0 && nt.price === 0 && !narrowed && !rules.approve && offered(rules, u.key, w)) {
       const ct = K.seal({ ...nt, credit: true }, { work: w.title, maker: maker.name, ref });
@@ -2267,7 +2271,9 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   // Launch: every rail Watermark needs to take real money and keep its promises, checked in one place.
   app.get('/studio/launch', studioOnly, async (req, res) => {
     const key = C.stripeKey || '', live = /^(sk|rk)_live_/.test(key);
-    const last = db.prepare('SELECT * FROM stripe_events ORDER BY at DESC LIMIT 1').get();
+    // (9 Dec) The light is for a live event: a test event from October kept it green while the live endpoint was off.
+    const lastAny = db.prepare('SELECT * FROM stripe_events ORDER BY at DESC LIMIT 1').get();
+    const last = live ? db.prepare('SELECT * FROM stripe_events WHERE livemode=1 ORDER BY at DESC LIMIT 1').get() : lastAny;
     const seen = new Set(db.prepare('SELECT DISTINCT type FROM stripe_events').all().map(r => r.type));
     // Every event the house listens for (27 Oct: the list had three; invoice.paid runs the standing orders, account.updated
     // the bank letter and Connect, checkout.session.expired the market), so Launch says when the endpoint is short one.
@@ -2286,7 +2292,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
         { ok: !!C.stripePk, name: 'Payment sheet on the page (Apple Pay, cards)', detail: C.stripePk ? 'Publishable key set' : 'STRIPE_PUBLISHABLE_KEY is not set: buyers go to Stripe Checkout instead of paying in place' },
         { ok: !!C.webhookSecret && !!endpoint && !endpoint.error, name: 'Webhook endpoint', detail: endpoint && endpoint.error ? 'Could not read from Stripe: ' + endpoint.error : endpoint ? endpoint.url : 'No endpoint at this address in Stripe' },
         { ok: !!endpoint && !missing.length, name: 'Webhook events', detail: missing.length ? 'Add in Stripe: ' + missing.join(', ') : 'All the events Watermark listens for' },
-        { ok: !!last, name: 'Webhook heard from', detail: last ? `${last.type}, ${last.at} UTC${last.livemode ? ' (live)' : ' (test)'}` : 'Nothing received yet. A test purchase will confirm it.' },
+        { ok: !!last, name: 'Webhook heard from', detail: last ? `${last.type}, ${last.at} UTC${last.livemode ? ' (live)' : ' (test)'}` : lastAny ? `No live event yet. The last heard was a test: ${lastAny.type}, ${lastAny.at} UTC. A real purchase will confirm it.` : 'Nothing received yet. A purchase will confirm it.' },
         { ok: false, manual: true, name: 'Payouts to other makers, writers and sellers', detail: 'Needs Stripe Connect, after counsel. Until then Watermark records each person\'s share and pays by hand.' } ] },
       { group: 'Email', items: [
         { ok: !!process.env.RESEND_API_KEY, name: 'Receipts, files and invitations by email', detail: process.env.RESEND_API_KEY ? `Sending as ${process.env.MAIL_FROM || 'the default address'}` : 'RESEND_API_KEY is not set: buyers get their file on the thanks page only, and no emails go out' } ] },
@@ -2516,6 +2522,9 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./grid').mountGrid(app, { db, V }); // (#248) a page is a header and a grid: a maker's, a museum's, an artist's
   require('./frame').mountFrame(app, { db, C, V, stripe, buyerOf, ledger, pocket: app.locals.pocket, nextRef, grant, SERIES: require('./series'), collectUse: w => { if (!w) return null; const m = mk(w); const u = q.uses.all(m.id).find(x => x.key === 'social'); return u && u.price_cents > 0 && offered(R.parse(w.rules), 'social', w) ? u : null; } });
   require('./hangs').mountHangs(app, { db, C, V, stripe, buyerOf, setBuyer, ledger, pocket: app.locals.pocket, mk, isStudio, houseMaker: () => db.prepare('SELECT * FROM makers WHERE id=?').get(maker.id) });
+  require('./demo').mountDemo(app, { db, V, C, sign, isStudio, studioOnly, ledger }); // (9 Dec) showing the house without a charge
+  require('./movementdesk').mountMovementDesk(app, { db, V, studioOnly }); // (8 Dec) the Studio places artists and works on a movement, in bulk
+  require('./rightsdesk').mountRightsDesk(app, { db, V, C, buyerOf }); // (8 Dec, #391) every license a company holds, in one place
   require('./sawit').mountSawIt(app, { db, V, buyerOf }); // (8 Dec) Seen: the originals a person has stood in front of, theirs alone
   require('./folders').mountFolders(app, { db, V, buyerOf }); // (#250) folders: a name for some of what a person saved, theirs alone
   require('./tours').mountTours(app, { db, C, V, store, buyerOf, ledger, isStudio });

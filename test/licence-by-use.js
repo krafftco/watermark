@@ -152,7 +152,19 @@ console.log('ok: the clauses, for counsel; the statement:\n  ' + st.text);
     assert.ok(t.includes('2.7') && t.includes('France (the') && t.includes('no more than 5,000 copies in total'), 'the agreement carries the clauses');
     // The words a visitor reads.
     for (const s0 of [st.text, ...K.SIZES.map(z => z.q), 'A license for one place, or for a set number, is agreed with the maker: they reply with the fee.']) assert.ok(!new RegExp(`\\b(${H.NEVER.join('|')})\\b`, 'i').test(s0) && !/—/.test(s0), s0);
-    console.log('ok: the page asks; an old order is unchanged; a narrowed license is asked, priced by the maker, paid at that fee');
+    // (#391) Channels and paid placement: a third narrowing, in the same pattern.
+for (const extra of [{ channels: null }, { channels: {} }, { channels: { on: ['myspace'], paid: 'yes' } }, { channels: { on: [], paid: true } }]) for (const k of Object.keys(CASES)) assert.equal(fp(K.terms({ ...CASES[k], ...extra })), BEFORE[k].text, `${k}: an order with no channel named reads as before`);
+for (const k of ['social', 'print']) assert.equal(fp(K.terms({ ...CASES[k], channels: { on: ['instagram'], paid: 'no' } })), BEFORE[k].text, `${k}: a personal piece or a print is never narrowed by channel`);
+{ const ct = K.terms({ ...CASES.commercial, channels: { on: ['TikTok', 'instagram', 'nowhere'], paid: 'no' } });
+  assert.deepStrictEqual([ct.channels, ct.price, ct.ask], [{ on: ['instagram', 'tiktok'], paid: false }, null, true], 'named channels, in the house’s order; narrowed, so asked of the maker');
+  const txt = K.assemble({ t: ct }); const ch = sub(txt, 'Channels'), np = sub(txt, 'No Paid Placement');
+  assert.equal(ch.p[0], 'You may publish the Content online only on the following: Instagram and TikTok (the “Channels”). No right is granted to publish the Content on any other website, platform, application or online service. This clause does not limit a use of the Content that is not online.');
+  assert.ok(np.p[0].startsWith('You may publish the Content only as an ordinary post or page from accounts and pages that you own or control.') && /boosting a post/.test(np.p[0]));
+  assert.ok(Number(np.n.split('.')[1]) === Number(ch.n.split('.')[1]) + 1, 'numbered after what Section 2 already holds');
+  const only = K.assemble({ t: K.terms({ ...CASES.campaign, channels: { on: [], paid: 'no' } }) }); assert.ok(sub(only, 'No Paid Placement') && !sub(only, 'Channels'), 'either alone');
+  assert.equal(K.channelNames({ on: ['instagram', 'tiktok', 'website'] }), 'Instagram, TikTok and your own website');
+  assert.ok(K.REVIEW.some(r => r[1].startsWith('Channels')) && K.REVIEW.some(r => r[1].startsWith('No Paid Placement')), 'both are on counsel’s list'); }
+console.log('ok: the page asks; an old order is unchanged; a narrowed license is asked, priced by the maker, paid at that fee');
   } finally { srv.close(); fs.rmSync(dir, { recursive: true, force: true }); }
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

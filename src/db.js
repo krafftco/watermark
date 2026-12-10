@@ -156,6 +156,7 @@ function open(file) {
     count INTEGER NOT NULL DEFAULT 1,
     UNIQUE(work_id, host, kind, day)
   );
+  CREATE INDEX IF NOT EXISTS views_day ON views (day);
   `);
   return db;
 }

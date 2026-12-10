@@ -85,12 +85,16 @@ function mountApi(app, { db, C, V, q, mk, R, listed, offered, priced, shieldOf, 
       works: works.slice(0, 50).map(w => ({ id: w.accession, slug: w.slug, title: V.tidy(w.title), year: (w.taken_at || '').slice(0, 4) || null, images: img(w), page: `${base}/m/${V.makerSlug(m)}/${w.slug}` })) });
   });
   // Is this license good? A platform asks before it shows a copy; the answer names the work, the use and the term, and a company, never a person.
+  // (#391) Where a license may run, as the order stored it: the territory (null for worldwide) and, when the license
+  // narrows them, the online channels and whether it may be paid for as advertising.
+  const KC = require('./contract');
+  const whereOf = l => { let r = null; try { r = l.rights ? JSON.parse(l.rights) : null; } catch (e) { r = null; } const t = r && r.territory && r.territory.code ? { code: r.territory.code, name: r.territory.name } : null; const c = r ? KC.channelsOf(r.channels) : null; return { territory: t, channels: c && c.on.length ? c.on : null, paid_placement: c ? c.paid : true }; };
   app.get('/api/v1/licenses/:ref', (req, res) => {
     const l = db.prepare('SELECT l.*, u.name AS use_name, u.key AS use_key, u.kind AS use_kind FROM licenses l JOIN uses u ON u.id=l.use_id WHERE l.ref=?').get(String(req.params.ref).toUpperCase());
     if (!l) return res.status(404).json({ error: 'No license with that reference.' });
     const w = db.prepare('SELECT * FROM works WHERE id=?').get(l.work_id), m = mk(w);
     const live = l.status === 'active' && (!l.ends_at || new Date(l.ends_at) > new Date());
-    res.set('Cache-Control', 'no-store').json({ ref: l.ref, status: live ? 'active' : l.status === 'active' ? 'expired' : l.status, use: { key: l.use_key, name: l.use_key === 'social' ? 'Collect' : l.use_name, kind: l.use_kind }, starts: l.starts_at || null, ends: l.ends_at || null,
+    res.set('Cache-Control', 'no-store').json({ ref: l.ref, status: live ? 'active' : l.status === 'active' ? 'expired' : l.status, use: { key: l.use_key, name: l.use_key === 'social' ? 'Collect' : l.use_name, kind: l.use_kind }, starts: l.starts_at || null, ends: l.ends_at || null, ...whereOf(l),
       licensee: l.licensee_company ? { company: l.licensee_company } : { person: true }, collector_no: l.collector_no || null, edition: w.edition_size || null,
       work: { id: w.accession, slug: w.slug, title: V.tidy(w.title), maker: m.name, credit: creditOf(w, m), page: `${base}/m/${V.makerSlug(m)}/${w.slug}` }, certificate: `${base}/c/${l.ref}`, verify: `${base}/verify?ref=${l.ref}` });
   });

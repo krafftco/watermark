@@ -64,6 +64,7 @@ function mountRegister(app, { db, V, ledger }) {
         if (d.set) return { ...k, kind: 'collect', work: w, text: `A set of ${d.works ? d.works.length : 'several'} photographs was collected together.` };
         const u = USE[d.use || (w && w.use_key)] || 'licensed';
         return { ...k, kind: 'collect', work: w, text: `${T(w)}${by(w)} was ${u}${no(w, d)}.` }; }
+      case 'license.demonstration': return { ...k, work: w, text: `${T(w)} was shown in a demonstration by the house. Nothing was paid.` };
       case 'license.requested': return { ...k, work: w, text: `A license was asked for ${T(w)}.` };
       case 'license.quoted': return { ...k, work: w, text: `Terms were offered for ${T(w)}.` };
       case 'license.declined': return { ...k, work: w, text: `A request for ${T(w)} was declined by its maker.` };

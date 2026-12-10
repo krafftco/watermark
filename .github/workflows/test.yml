@@ -200,6 +200,8 @@ jobs:
       - run: NODE_ENV=test node test/doorsweep.js
       # A steadier house (#309): the save sheet is patient in a phone's browser; the numbers' round paces itself.
       - run: NODE_ENV=test node test/savepatient.js
+      # (9 Dec) An album's files: to Photos on a phone, in groups; to Downloads on a computer.
+      - run: NODE_ENV=test node test/savealbum.js
       # Lighter counting (#311): a report's slow statement is held for half an hour; a quick one is always fresh.
       - run: NODE_ENV=test node test/reportheld.js
       # The vault first (#290): in the bucket before the record; a loss said once; a lost import comes home from its source.
