@@ -233,7 +233,12 @@ ${req.query.ok ? `<p class="ok">${esc(String(req.query.ok))}</p>` : ''}
     const n = (slow.get(req.ip) || 0) + 1; slow.set(req.ip, n); if (n > 20) return res.sendStatus(429);
     const m = mk(w); const a = artistOf(w); const by = a ? a.name : m.name; const framed = !isPiece && req.body.framed === '1' ? 1 : 0;
     const price = framed ? z.framed : z.cents; const give = Math.round(price * GIVE() / 100);
-    const u = printUse(m); const rules = R.parse(w.rules);
+    // (10 Dec, #404) Once, on Postgres, the maker's print use came back without its id and the order was refused by the
+    // table with a bare error. The cause is not found. The use is read again after a moment; if it is still not whole,
+    // the person is told the press is not taking orders, and the house's log says why.
+    let u = printUse(m); if (!u || u.id == null) { await new Promise(r => setTimeout(r, 250)); u = printUse(m); }
+    if (!u || u.id == null) { console.error('[openprint] the print use of maker', m.id, 'is not whole:', JSON.stringify(u)); return res.redirect(`/w/${w.slug}?ok=printoff#print`); }
+    const rules = R.parse(w.rules);
     const t = K.terms({ use: u, add: [], extras: [], never: rules.never, base: price, transfer: true });
     t.price = price; t.maker = 0; t.house = price; t.open = w.open; t.transferable = true;
     const giveTo = give && app.locals.gifts ? app.locals.gifts.choose(req.body, w) : null;

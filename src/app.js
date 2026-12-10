@@ -2161,7 +2161,21 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   require('./spec').mountSpec(app, { db, V, C, ledger }); // /standard: the record, the number, the register, the anchor, the file, the mark, the identity, and how each is checked
   require('./anchor').mountAnchor(app, { db, ledger, C, V, studioOnly, fetchImpl: cfg.fetchImpl, ROLE }); // the register's head into Bitcoin by OpenTimestamps, every hour; the proofs beside the register
   // The register, whole, with the house's public key: anyone can check the chain and every signature offline.
-  app.get('/ledger.json', (req, res) => res.json({ check: ledger.verify(db), house: ledger.publicKey(), signature: 'ed25519 over the entry hash, hex', entries: db.prepare('SELECT * FROM ledger ORDER BY seq').all() }));
+  // (10 Dec, #404) It was one read of every entry for anyone who asked, on the website: fine for a young register, a
+  // whole table in memory for a grown one (docs/STABILITY.md had it as still open). It is still the register whole, and
+  // now a page at a time: LEDGER_PAGE (1,000) entries from the start, and `next` to the following page until it is
+  // null. A register shorter than a page reads exactly as before. Each page checks alone (open/watermark-verify) and
+  // the last hash of one is the first link of the next. `check` is the house's own verdict, kept for an hour.
+  const LEDGER_PAGE = Math.max(1, +process.env.LEDGER_PAGE || 1000);
+  app.get('/ledger.json', (req, res) => {
+    const after = Number.isFinite(+req.query.after) && req.query.after !== undefined && req.query.after !== '' ? Math.floor(+req.query.after) : -1;
+    const limit = Math.min(LEDGER_PAGE * 2, Math.max(1, Math.floor(+req.query.limit) || LEDGER_PAGE));
+    const rows = db.prepare('SELECT * FROM ledger WHERE seq > ? ORDER BY seq LIMIT ?').all(after, limit + 1); const more = rows.length > limit; if (more) rows.pop();
+    const top = db.prepare('SELECT seq, hash FROM ledger ORDER BY seq DESC LIMIT 1').get() || null;
+    res.json({ check: ledger.verify(db), house: ledger.publicKey(), signature: 'ed25519 over the entry hash, hex', head: top, ...(after >= 0 ? { after } : {}),
+      entries: rows, next: more ? `${C.base}/ledger.json?after=${rows[rows.length - 1].seq}${limit !== LEDGER_PAGE ? `&limit=${limit}` : ''}` : null,
+      whole: 'Follow next until it is null; the pages end to end are the whole register.' });
+  });
 
   // --- Studio ---
   const openStudio = res => { const exp = String(Date.now() + 1000 * 60 * 60 * 24 * 14); res.cookie('wm_s', `${exp}.${sign(exp + studioGen())}`, { httpOnly: true, sameSite: 'lax', secure: C.base.startsWith('https'), maxAge: 1000 * 60 * 60 * 24 * 14 }); };

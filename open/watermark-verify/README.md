@@ -4,6 +4,8 @@ Check a Watermark work without asking Watermark. No dependencies; Node 18 or lat
 
     npx watermark-verify photograph.jpg          the papers inside: fingerprint, number, licence, maker
     npx watermark-verify ledger.json             the register: each entry linked and signed
+                                                 (a large register comes in pages: `next` in each leads to the
+                                                 following one; each page checks alone, and joined they are whole)
     npx watermark-verify register-4384.ots <head> the anchor: is this head in Bitcoin, and in which block
     npx watermark-verify archive.wmark           the archival master: the original matches its papers, the papers are signed
 

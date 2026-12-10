@@ -29,15 +29,19 @@ function register(entries, houseKey) {
   // A whole register starts at the genesis hash and every entry can be recomputed. An extract (the entries for one
   // work, as a .wmark carries them) has gaps and no entry bodies: then only the signatures and the links between
   // consecutive entries are checked, and the answer says so (extract: true).
-  const whole = rows.length > 0 && rows[0].prev_hash === GENESIS && rows.every(e => typeof e.data !== 'undefined' && typeof e.subject !== 'undefined');
-  let prev = whole ? GENESIS : null, prevSeq = null, n = 0, unsigned = 0;
+  // A page of a large register (/ledger.json?after=…) has every entry's body but does not start at the genesis: each
+  // entry is recomputed and linked to the one before it, from the page's first link on (page: true). Joined end to
+  // end, the pages are the whole register; the last hash of one is the first link of the next.
+  const full = rows.length > 0 && rows.every(e => typeof e.data !== 'undefined' && typeof e.subject !== 'undefined');
+  const whole = full && rows[0].prev_hash === GENESIS, page = full && !whole;
+  let prev = full ? rows[0].prev_hash : null, prevSeq = null, n = 0, unsigned = 0;
   for (const e of rows) {
-    if (whole && (e.prev_hash !== prev || digest(e) !== e.hash)) return { ok: false, broken_at: e.seq, checked: n, head: prev };
-    if (!whole && prevSeq !== null && e.seq === prevSeq + 1 && e.prev_hash !== prev) return { ok: false, broken_at: e.seq, checked: n, head: prev, extract: true };
+    if (full && (e.prev_hash !== prev || digest(e) !== e.hash)) return { ok: false, broken_at: e.seq, checked: n, head: prev, ...(page ? { page: true } : {}) };
+    if (!full && prevSeq !== null && e.seq === prevSeq + 1 && e.prev_hash !== prev) return { ok: false, broken_at: e.seq, checked: n, head: prev, extract: true };
     if (key) { if (!e.sig || !checkSig(e.hash, e.sig, key)) unsigned++; }
     prev = e.hash; prevSeq = e.seq; n++;
   }
-  return { ok: unsigned === 0 && (whole || !!key), checked: n, head: prev, unsigned, signed: !!key, extract: !whole };
+  return { ok: unsigned === 0 && (whole || !!key), checked: n, head: prev, unsigned, signed: !!key, extract: !full, ...(page ? { page: true, from: rows[0].seq } : {}) };
 }
 
 // --- The papers inside a JPEG: the XMP packet (APP1, http://ns.adobe.com/xap/1.0/) and the EXIF ImageUniqueID.

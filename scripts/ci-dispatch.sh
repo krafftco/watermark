@@ -3,7 +3,7 @@
 # other workflow, so the promotion starts the checks and the walk itself: `workflow_dispatch` is the one event that
 # token may raise. The run lands on main at the promoted commit, so its checks show on that commit and in
 # `actions/runs?branch=main`. Exit 0 only for a run that finished green; anything else raises an annotation.
-#   bash scripts/ci-dispatch.sh <workflow file> <sha> <title> <minutes> [-f key=value ...]
+#   bash scripts/ci-dispatch.sh <workflow file> <sha> <title> <minutes> [-f "inputs[key]=value" ...]
 # Needs GH_TOKEN (actions: write) and GITHUB_REPOSITORY.
 set -u
 wf=$1 sha=$2 title=$3 mins=$4; shift 4
@@ -12,7 +12,9 @@ say() { echo "$*"; [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$*" >> "$GITHUB_ST
 fail() { echo "::error title=promote ($title)::$1"; say "**$title**: $1"; exit 1; }
 
 since=$(date -u -d '-2 min' +%Y-%m-%dT%H:%M:%SZ)
-gh api -X POST "repos/$R/actions/workflows/$wf/dispatches" -f ref=main "$@" >/dev/null || fail "GitHub refused to start $wf on main (does it list workflow_dispatch, and has the job actions: write?)."
+# (10 Dec, #404) An input goes as -f "inputs[name]=value"; a bare -f name=value is a key GitHub does not know and it
+# refuses the whole call (the live walk was refused this way on 8, 10 and 10 Dec, and its reason was thrown away here).
+why=$(gh api -X POST "repos/$R/actions/workflows/$wf/dispatches" -f ref=main "$@" 2>&1 >/dev/null) || fail "GitHub refused to start $wf on main: $(echo "$why" | tr '\n' ' ' | cut -c1-300)"
 
 id=""
 for i in $(seq 1 30); do
