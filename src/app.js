@@ -34,7 +34,7 @@ const DEFAULT_USES = [
   ['reference', 'Collect the Reference', 'The full original at reference quality, straight from the camera file. Yours to keep, to print large and to share, credited. Personal, not for a business.', null, 'license', 0, 2500],
   ['print', 'On a wall', 'An archival print, signed by the maker, to live with for good.', null, 'print', 4, 25000],
   // Delivered (21 Oct): the maker's own client, by link, no money through the house; never offered on a wall (kind 'delivery' is left out of q.uses).
-  ['delivery', 'Delivered', 'Delivered by the maker to their own client, under the terms agreed between them. The house keeps the record.', null, 'delivery', 9, null],
+  ['delivery', 'Delivered', 'Delivered by the maker to their own client for personal use: to look at, keep, print for themselves and share with the maker’s name. Not for a company, a campaign or resale; those are licensed on their own. The house keeps the record.', null, 'delivery', 9, null],
 ];
 
 function slugify(s) {
@@ -286,6 +286,8 @@ function createApp(cfg = {}) {
   }
   const maker = ensureMaker(C.maker);
   // Every maker gets a use added since they joined (Delivered, 21 Oct), at its default; their own prices are never touched.
+  // (10 Dec) What a delivery gives is said in its own words: personal use. The old words ("under the terms agreed between them") are replaced where a maker had not written their own.
+  try { const dl = DEFAULT_USES.find(u => u[0] === 'delivery'); db.prepare("UPDATE uses SET description=? WHERE key='delivery' AND description=?").run(dl[2], 'Delivered by the maker to their own client, under the terms agreed between them. The house keeps the record.'); } catch (e) { console.error('[uses] delivery words', e.message); }
   { const add = db.prepare('INSERT OR IGNORE INTO uses (maker_id,key,name,description,term_months,kind,sort,price_cents) VALUES (?,?,?,?,?,?,?,?)'); for (const m of db.prepare('SELECT id FROM makers').all()) DEFAULT_USES.forEach(u => add.run(m.id, ...u)); }
   // Each work belongs to its maker; pages, prices, licenses and emails follow the work.
   const mk = w => (w && w.maker_id && w.maker_id !== maker.id ? db.prepare('SELECT * FROM makers WHERE id=?').get(w.maker_id) : null) || maker;
