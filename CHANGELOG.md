@@ -9,6 +9,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 
 - **An album's desk opens on the work.** What was asked comes first, then the photographs, then how the album is set. Each setting (what it is, on your page, who can see it) is one line that says how it stands and opens to change. The term of personal use is asked only of an album that gives it. On a phone the cover and remove buttons are full-size.
 - **Requests opens on what waits.** The form for a deal made elsewhere is folded to a line until wanted; its channels are proper tick boxes. On a phone each line shows its sum.
+- **Your studio opens on your work.** Your jewels, or your newest photographs until you have starred any, sit under your name. When someone is waiting on you, that is said first, and it now counts choices from your albums. On a phone the long table of holdings gives way to the Library, one press from being shown.
 - An answered request from an album folds to one line. The album's date is your day, not the server's.
 
 ## 1.130.0 · The album as an event · 11 December 2026

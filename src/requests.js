@@ -21,7 +21,8 @@ function mountRequests(app, { db, C, q, mail, ledger, V, stripe, checkoutUrl, gr
   const listFor = makerId => db.prepare(`SELECT l.*, w.title, w.slug, w.width, w.height, u.name AS use_name, u.key AS use_key
     FROM licenses l JOIN works w ON w.id=l.work_id JOIN uses u ON u.id=l.use_id WHERE w.maker_id=? AND l.status IN ('requested','awaiting_payment','offered','declined','active','expired')
     ORDER BY CASE l.status WHEN 'requested' THEN 0 WHEN 'awaiting_payment' THEN 1 WHEN 'offered' THEN 1 ELSE 2 END, l.id DESC LIMIT 200`).all(makerId);
-  const waiting = makerId => db.prepare("SELECT COUNT(*) n FROM licenses l JOIN works w ON w.id=l.work_id WHERE w.maker_id=? AND l.status='requested'").get(makerId).n;
+  // What waits on the maker: each request, and each choice from an album still to answer (deliveries.js, one row a set).
+  const waiting = makerId => db.prepare("SELECT COUNT(*) n FROM licenses l JOIN works w ON w.id=l.work_id WHERE w.maker_id=? AND l.status='requested'").get(makerId).n + (app.locals.albumAsks ? app.locals.albumAsks.open(makerId).length : 0);
   const open = l => l.status === 'requested' || l.status === 'awaiting_payment';
   const needsMaster = l => !meets({ width: l.width, height: l.height }, l.use_key);
   // The queue: what is waiting for this maker, oldest first, and where this one stands in it.

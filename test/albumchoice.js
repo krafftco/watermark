@@ -52,6 +52,12 @@ const { createApp } = require('../src/app');
     assert.strictEqual((x.match(/<details class="dvd-set">/g) || []).length, 3, 'three settings, folded'); assert(!/<details class="dvd-set" open/.test(x));
     assert(/id="terms">What it is <span>For them to look and choose</.test(x), 'says how it stands'); assert(/id="door">Who can see it <span>Anyone with the link</.test(x));
     assert(/class="grp-keep" data-keep hidden/.test(x), 'the term of personal use is not asked of an album that gives none'); }
+  // 5c. The Studio page (the desk walk): the maker's own work is under their name; what waits is said first and counts the
+  // choices from albums; on a phone the holdings table gives way to the Library, one press from being shown.
+  { const x = await (await go('/account')).text(); const at = k => x.indexOf(k); assert((x.match(/<nav class="dk2-strip"[^]*?<\/nav>/) || [''])[0].split('<img ').length - 1 === 6, 'six of her photographs on the desk');
+    assert(at('class="dk2-strip"') > 0 && at('class="dk2-strip"') < at('aria-label="The desk"'), 'the work before the figures'); assert(/<b>Answer<\/b><span>2 requests waiting<\/span>/.test(x), 'the two choices are counted as waiting');
+    if (at('aria-label="First steps"') > 0) assert(at('aria-label="The desk"') < at('aria-label="First steps"'), 'someone is waiting: the desk comes before the first steps');
+    assert(/class="hd-fold-bar"><a class="buy-btn" href="\/account\/table">Open the Library<\/a>/.test(x) && /data-hd-fold/.test(x), 'the holdings fold on a phone'); }
   // 5b. The maker's Requests: the photographs of a look-and-choose album do not wait there (nobody asked for them);
   // each choice still to answer is one row, with the sum; the count says two.
   t = await (await go('/account/requests')).text(); assert(!/Delivered · Glenn/.test(t), 'a shown photograph is not a request'); assert(/<dt>Waiting<\/dt><dd>2<\/dd>/.test(t), 'two choices wait: ' + (t.match(/<dt>Waiting<\/dt><dd>\d+/) || [''])[0]);
