@@ -336,6 +336,12 @@ At a million works (ten times): the pages stay a page; the grouped counts walk o
 - **The repair.** Such a photograph is kept as "proof" (shown, not asked for) and does not appear in Requests. Albums already made are mended when the house starts. A client's choice from an album is listed in Requests as one line.
 - **The proof.** `test/proofs.js` (nothing waits after a look-and-choose album is made), `test/albumchoice.js` (the mending, and a true request left alone).
 
+## 11 Dec 2026: opening The house stopped the website (Will: "it loads and then shows Watermark caught a cold")
+- **What happened.** `/studio` read up to five thousand whole rows of the house's own works (`SELECT * … LIMIT 5000`, allowed since 16 Nov under #94) to count three things: photographs to register, to number, and held below full resolution. The three counts are not even shown while the desk is. As the house's own collection grew, the read grew with it; the website is one process and waits on its database, so while that page was being made nothing else was answered, and the edge showed its "one moment" page. In the shell, on five thousand works with a reading of 12 KB each: 150 to 250 ms and 70 to 80 MB for each opening before; 20 to 70 ms and 3 to 18 MB after. The live house's rows are larger and cross a network.
+- **The repair.** The three are counted by the database (`own()` in the `/studio` route). The line is gone from `test/listreads-allow.json`.
+- **The proof.** `test/studiocounts.js`: the page prepares no statement that reads a work whole, and its three counts match the rows.
+- **Not known.** Whether this was the whole of it on the live house: its timings cannot be read from the shell. If The house still fails to open after this is live, the next to look at are the month's most viewed (#129) and the house totals.
+
 ## 11 Dec 2026: a promotion's checks ran on the commit before, and the walk was skipped (1.130.2, a hotfix)
 - **What happened.** `promote.yml` pushed main to the promoted commit and, a second later, asked for `test.yml` on main. GitHub started that run at main's old head. No run appeared at the promoted commit, the step gave up after five minutes, and the live walk was skipped. The release itself was sound; it went unverified until both were started by hand (test on main: eight of eight; the walk: green).
 - **The repair.** `scripts/ci-dispatch.sh` waits until main is the commit to be checked (up to two minutes) before it starts anything, and says so plainly if it never is.

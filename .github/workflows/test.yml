@@ -167,6 +167,7 @@ jobs:
       # (10 Dec) Setting up an album on a phone: one scroll, the button in reach.
       - run: NODE_ENV=test node test/albumsetup.js
       - run: NODE_ENV=test node test/albumscroll.js
+      - run: NODE_ENV=test node test/noline.js
       # (11 Dec) One request answered on a phone: no sideways scroll, no keyboard keys, full controls.
       - run: NODE_ENV=test node test/requestdesk.js
       # Folders on a phone (#250): Save, the confirmation, a held press, a new folder, the cover on You, the grid, remove, rename, delete.
@@ -188,6 +189,8 @@ jobs:
       - run: NODE_ENV=test node test/stripeasks.js
       # (10 Dec) An album for looking and choosing: nothing handed over, nothing licensed, nothing called a gift.
       - run: NODE_ENV=test node test/proofs.js
+      # (11 Dec) The house's own page reads no work whole to open.
+      - run: NODE_ENV=test node test/studiocounts.js
       - run: NODE_ENV=test node test/albumevent.js
       - run: NODE_ENV=test node test/albumpage.js
       - run: NODE_ENV=test node test/albumchoice.js

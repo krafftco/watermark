@@ -2633,10 +2633,6 @@ aside.cu-show .buy-btn{width:100%}
 /* (2 Dec, #292) Going is slow and coming back is quick: the words leave the picture without a blink and are there the moment a hand asks. */
 .st.st-still .st-top,.st.st-still .st-plate,.st.st-still .st-rail,.st.st-still .st-eye,.st.st-still .bk-pill{transition:opacity 1.1s ease}
 @media (prefers-reduced-motion:reduce){.st.st-still .st-top,.st.st-still .st-plate,.st.st-still .st-rail,.st.st-still .st-eye,.st.st-still .bk-pill{transition:none}}
-/* One line of the guide, for those who stay. */
-.st-line{position:absolute;left:clamp(20px,6vw,56px);right:clamp(20px,6vw,56px);bottom:calc(env(safe-area-inset-bottom) + 34px);z-index:3;margin:0;font:italic 400 17px/1.5 var(--disp,Georgia),Georgia,serif;color:rgba(246,244,239,.9);text-shadow:0 1px 14px rgba(0,0,0,.7);opacity:0;transform:translateY(8px);transition:opacity 3.2s ease,transform 3.2s ease;pointer-events:none;max-width:34em}
-.st-line.on{opacity:1;transform:none}
-.st:not(.st-still) .st-line{bottom:calc(env(safe-area-inset-bottom) + 150px)}
 /* Stay with this one: said once, quietly, in the middle of the picture. */
 .st-stay{position:fixed;left:0;right:0;top:46%;z-index:6;margin:0;text-align:center;font:italic 400 24px/1.3 var(--disp,Georgia),Georgia,serif;color:#f6f4ef;text-shadow:0 1px 18px rgba(0,0,0,.75);opacity:0;transition:opacity .9s ease;pointer-events:none}
 .st-stay.on{opacity:1}

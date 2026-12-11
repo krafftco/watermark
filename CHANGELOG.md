@@ -5,6 +5,14 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.130.3 · The house opens without reading its works · 11 December 2026
+
+- Opening The house (the Studio's first page) no longer reads the house's own works to count three things; the database counts them. On a large collection the page had stopped answering, and the site with it for a moment.
+
+## 1.130.2 · No description over the picture · 11 December 2026
+
+- In Wander, the line of text that appeared over a picture after a while is gone. For a photograph it described what was already in view, and it sat on top of the title. The guide is still there when asked for.
+
 ## 1.130.1 · The album's desk and Requests, set in order · 11 December 2026
 
 - **An album's desk opens on the work.** What was asked comes first, then the photographs, then how the album is set. Each setting (what it is, on your page, who can see it) is one line that says how it stands and opens to change. The term of personal use is asked only of an album that gives it. On a phone the cover and remove buttons are full-size.
