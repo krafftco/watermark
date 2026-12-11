@@ -18,7 +18,6 @@
   {"file":"app.js","sql":"SELECT w.*, (SELECT COALESCE(SUM(price_cents),0) FROM licenses l WHERE l.work_id=w.id AND ","why":"SELECT *","issue":94},
   {"file":"app.js","sql":"SELECT w.id, w.slug, w.title, w.place, w.curated, w.edition_size, w.status, (SELECT COUNT(","why":"no LIMIT","issue":94},
   {"file":"app.js","sql":"SELECT * FROM works WHERE status='held' ORDER BY curated DESC, stars DESC, id DESC LIMIT 1","why":"SELECT *","issue":94},
-  {"file":"app.js","sql":"SELECT * FROM works WHERE maker_id=? ORDER BY id DESC LIMIT 5000","why":"SELECT *","issue":94},
   {"file":"app.js","sql":"SELECT w.slug, w.title, w.accession, f.checked_at, f.note FROM works w JOIN fixity f ON f.","why":"no LIMIT","issue":94},
   {"file":"app.js","sql":"SELECT * FROM works WHERE dhash IS NULL","why":"no LIMIT, SELECT *","issue":94},
   {"file":"app.js","sql":"SELECT id, slug, dhash, width, height FROM works WHERE dhash IS NOT NULL","why":"no LIMIT","issue":94},
