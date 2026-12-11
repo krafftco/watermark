@@ -187,6 +187,7 @@ jobs:
       # (10 Dec) An album for looking and choosing: nothing handed over, nothing licensed, nothing called a gift.
       - run: NODE_ENV=test node test/proofs.js
       - run: NODE_ENV=test node test/albumevent.js
+      - run: NODE_ENV=test node test/albumpage.js
       # (10 Dec) An album to keep gives personal use for a term the maker chose; never without end by default.
       - run: NODE_ENV=test node test/keepterm.js
       - run: NODE_ENV=test node test/patronsalbum.js

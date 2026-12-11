@@ -137,6 +137,8 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
   if (!col('deliveries', 'door')) db.exec("ALTER TABLE deliveries ADD COLUMN door TEXT NOT NULL DEFAULT 'link'");
   if (!col('deliveries', 'rules')) db.exec('ALTER TABLE deliveries ADD COLUMN rules TEXT');
   for (const c of ['venue', 'city', 'host', 'editor']) if (!col('deliveries', c)) db.exec(`ALTER TABLE deliveries ADD COLUMN ${c} TEXT`); // (#408) the event line: where it was, who hosted, who edited
+  for (const [c, t] of [['event_open', 'INTEGER NOT NULL DEFAULT 0'], ['event_yes_by', 'TEXT'], ['event_yes_at', 'TEXT'], ['event_day', 'TEXT'], ['event_where', 'TEXT'], ['event_n', 'INTEGER'], ['event_cover', 'TEXT']]) if (!col('deliveries', c)) db.exec(`ALTER TABLE deliveries ADD COLUMN ${c} ${t}`); // (#409) an album shown on the maker's page
+  try { db.exec('CREATE INDEX IF NOT EXISTS deliveries_events ON deliveries (maker_id, event_open)'); } catch (e) { console.error('[deliveries] index', e.message); }
   if (!col('deliveries', 'patrons')) db.exec('ALTER TABLE deliveries ADD COLUMN patrons INTEGER NOT NULL DEFAULT 0'); // (6 Dec) the maker's album for their patrons (patronsAlbum below)
   db.exec(`CREATE TABLE IF NOT EXISTS delivery_members (id INTEGER PRIMARY KEY, delivery_id INTEGER NOT NULL, name TEXT NOT NULL, email TEXT, phone TEXT, token TEXT NOT NULL UNIQUE,
     status TEXT NOT NULL DEFAULT 'in', invited_by TEXT, buyer_id INTEGER, joined_at TEXT NOT NULL DEFAULT (datetime('now')), seen_at TEXT, visits INTEGER NOT NULL DEFAULT 0)`);
@@ -228,6 +230,25 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
     return { day, where, host: String(d.host || '').trim(), editor: String(d.editor || '').trim() };
   };
   const eventHtml = (d, ws) => { const e = eventOf(d, ws); const bits = [e.day && `<time>${esc(e.day)}</time>`, e.where && `<span>${esc(e.where)}</span>`, e.host && `<span>Hosted by ${esc(e.host)}</span>`, e.editor && `<span>Edited by ${esc(e.editor)}</span>`].filter(Boolean); return bits.length ? `<p class="dv-ev">${bits.join(' <i aria-hidden="true">·</i> ')}</p>` : ''; };
+  // (#409) An album shown on its maker's page, as an event. Off unless the maker turns it on, and only with the host's
+  // yes written down (who, and when). What the page lists is kept on the album's own row when it is opened (the day, the
+  // place, the count, the cover), so a visitor's page never reads the album's photographs.
+  // What keeps an album off the page: a private door; a closed album; and any photograph that is kept back, in the adult
+  // rooms, not yet read, or read as perhaps a child (docs/CHILD-SAFETY.md). Those are counted and named to the maker.
+  const heldBack = w => { if (w.keep_back || w.zone === 'mature') return 'back'; let a = null; try { a = w.attribution ? JSON.parse(w.attribution) : null; } catch (e) { a = null; } if (!a || a.missed) return 'unread'; if (a.people && a.people.minors) return 'child'; if (a.safety && (a.safety.sexual || a.safety.nudity)) return 'back'; return ''; };
+  const eventBar = (d, ws) => { const n = { child: 0, unread: 0, back: 0 }; for (const w of ws) { const k = heldBack(w); if (k) n[k]++; }
+    const why = []; if (!live(d)) why.push('the album is closed'); if (isPrivate(d)) why.push('it is behind a private door'); if (!ws.length) why.push('it has no photographs');
+    if (n.child) why.push(`${n.child} photograph${n.child === 1 ? '' : 's'} may show a child`); if (n.unread) why.push(`${n.unread} ${n.unread === 1 ? 'has' : 'have'} not been read yet`); if (n.back) why.push(`${n.back} ${n.back === 1 ? 'is' : 'are'} kept back or in the adult rooms`);
+    return why; };
+  const eventSnap = (d, ws) => { const e = eventOf(d, ws); const ts = ws.map(tsOf).filter(x => x != null); const c = coverIn(d, ws);
+    db.prepare('UPDATE deliveries SET event_day=?, event_where=?, event_n=?, event_cover=? WHERE id=?').run(ts.length ? dayKey(Math.min(...ts) - 5 * 36e5) : String(d.created_at || '').slice(0, 10), e.where || null, ws.length, c ? c.slug : null, d.id); };
+  const eventShut = (d, why) => { if (!d.event_open) return; db.prepare('UPDATE deliveries SET event_open=0 WHERE id=?').run(d.id); try { const m = db.prepare('SELECT handle FROM makers WHERE id=?').get(d.maker_id); ledger.append(db, 'delivery.unshown', m.handle, { why }); } catch (e) { /* the register keeps what it can */ } };
+  // The strip on the maker's page: the newest twelve, from named columns on an index. A closed or expired album is not listed.
+  const eventsStrip = (m, at = '') => { let rows = []; try { rows = db.prepare("SELECT id, title, share_token, status, expires_at, door, event_day, event_where, event_n, event_cover FROM deliveries WHERE maker_id=? AND event_open=1 ORDER BY event_day DESC, id DESC LIMIT 12").all(m.id).filter(d => live(d) && !isPrivate(d) && d.share_token); } catch (e) { console.error('[events]', e.message); }
+    if (!rows.length) return '';
+    const dw = k => { const t = /^\d{4}-\d\d-\d\d$/.test(String(k || '')) ? new Date(k + 'T12:00:00Z') : null; return t ? t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''; };
+    return `<section class="evs${at ? ' evs-' + at : ''}" id="events${at ? '-' + at : ''}" aria-labelledby="evs-h${at}"><h2 id="evs-h${at}">Events</h2><ul class="evs-l">${rows.map(d => `<li><a href="/a/${esc(d.share_token)}">${d.event_cover ? `<img src="/img/${esc(d.event_cover)}/thumb?token=${encodeURIComponent(d.share_token)}" alt="" loading="lazy" width="600" height="400">` : ''}<span class="evs-d">${esc(dw(d.event_day))}</span><b>${esc(d.title)}</b><span class="evs-w">${esc([d.event_where, `${d.event_n || 0} photograph${d.event_n === 1 ? '' : 's'}`].filter(Boolean).join(' · '))}</span></a></li>`).join('')}</ul></section>`; };
+  app.locals.albumEvents = { strip: eventsStrip };
   const byHtml = d => { const b = byLine(d); if (!b) return ''; return `<p class="dv-by">Photographs by ${b.href ? `<a href="${esc(b.href)}">${esc(b.name)}</a>` : esc(b.name)} <a class="dv-ask" href="${esc(b.ask)}">Commission ${esc(b.first)}</a></p>`; };
   const findIn = (d, slug) => worksOf(d).find(x => x.slug === String(slug)) || (G ? G.shownOne(d, slug) : null);
   const makerOfWork = (w, m) => (w.maker_id === m.id ? m : db.prepare('SELECT * FROM makers WHERE id=?').get(w.maker_id) || m);
@@ -751,6 +772,16 @@ ${asked ? `<p class="dv-lede">Asked. ${esc(first(m.name))} will see it and let y
     res.redirect(303, req.originalUrl.split('?')[0] + '?sent=1');
   });
   // The maker's hand on the door: who may come in and what they may do; invitations; letting in; taking out.
+  app.post('/account/deliveries/:id/page', (req, res) => { // (#409)
+    const { m, d } = mine(req, req.params.id); if (!m) return res.sendStatus(401); if (!d) return res.sendStatus(404);
+    const x = req.body || {}; const back = msg => res.redirect(303, `/account/deliveries/${d.id}?ok=` + encodeURIComponent(msg) + '#page');
+    if (x.on !== '1') { eventShut(d, 'maker'); return back('Taken off your page. The link still works for the people you sent it to.'); }
+    const ws = worksOf(d); const why = eventBar(d, ws); if (why.length) return back('It cannot be shown on your page yet: ' + why.join('; ') + '.');
+    const by = String(x.yes_by || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (x.yes !== '1' || !by) return back('It needs the host’s yes: their name, and the tick.');
+    shareOf(d); db.prepare("UPDATE deliveries SET event_open=1, event_yes_by=?, event_yes_at=datetime('now') WHERE id=?").run(by, d.id); eventSnap(d, ws);
+    try { ledger.append(db, 'delivery.shown', m.handle, { n: ws.length }); } catch (e) { /* the register keeps what it can */ }
+    back('Shown on your page.');
+  });
   app.post('/account/deliveries/:id/terms', (req, res) => {
     const { m, d } = mine(req, req.params.id); if (!m) return res.sendStatus(401); if (!d) return res.sendStatus(404);
     const on = (req.body || {}).terms === 'proofs'; let dd = d; if ((req.body || {}).keep != null) dd = setKeep(d, keepOf(req.body.keep)); setProofs(dd, on); dd = byToken.get(d.token) || dd;
@@ -759,7 +790,7 @@ ${asked ? `<p class="dv-lede">Asked. ${esc(first(m.name))} will see it and let y
   app.post('/account/deliveries/:id/door', (req, res) => {
     const { m, d } = mine(req, req.params.id); if (!m) return res.sendStatus(401); if (!d) return res.sendStatus(404);
     const x = req.body || {}; const door = DOORS[x.door] ? x.door : 'link'; const r = {}; const look = x.preset === 'look'; RULES.forEach(([k]) => { r[k] = !look && x['r_' + k] ? 1 : 0; }); if (look) r.speak = 1; if (isProofs(d)) r.proofs = 1;
-    db.prepare('UPDATE deliveries SET door=?, rules=? WHERE id=?').run(door, JSON.stringify(r), d.id);
+    db.prepare('UPDATE deliveries SET door=?, rules=? WHERE id=?').run(door, JSON.stringify(r), d.id); if (door !== 'link') eventShut(d, 'door'); // (#409) a private album is not on the page
     if (door !== 'link') clientMember(Object.assign({}, d, { door }));
     try { ledger.append(db, 'gallery.door', d.token.slice(0, 6), { door }); } catch (e) { /* */ }
     res.redirect(`/account/deliveries/${d.id}?ok=` + encodeURIComponent(door === 'link' ? 'Anyone with the link can see it.' : door === 'join' ? 'A private gallery: the group gives a name to come in.' : 'By invitation only.') + '#door');
@@ -824,6 +855,8 @@ ${ps.length ? `<ul class="gps-list">${ps.map(p => `<li><b>${esc(p.name)}</b><spa
   function deskDoor(d, m, req) {
     const r = rulesOf(d), ppl = membersOf(d), made = req.query.made ? ppl.find(p => p.token === String(req.query.made)) : null;
     return `<h2 class="dvd-h2" id="terms">What it is</h2><form method="post" action="/account/deliveries/${d.id}/terms" class="grp-desk"><div class="grp-doors"><label class="grp-dr"><input type="radio" name="terms" value="proofs"${r.proofs ? ' checked' : ''}><b>For them to look and choose</b><span>They see every photograph, mark the ones they want, and ask to license them. No file leaves the house; nothing says gift.</span></label><label class="grp-dr"><input type="radio" name="terms" value="gift"${r.proofs ? '' : ' checked'}><b>For them to keep</b><span>Free to download. Each photograph is licensed to them for personal use, your name and its number in the file.</span></label></div><p class="grp-keep"><label>Personal use lasts <select name="keep">${KEEPS.map(([k, n]) => `<option value="${k}"${(d.keep_months || 0) === k ? ' selected' : ''}>${n}${k ? ' from the day it was made' : ''}</option>`).join('')}</select></label> <span class="note">Now: ${esc(keepSays(d))}.</span></p><p><button class="buy-btn">Save</button></p></form>
+${(() => { const ws = worksOf(d); const why = eventBar(d, ws); if (d.event_open && why.length) { eventShut(d, 'held'); d.event_open = 0; } if (d.event_open) eventSnap(d, ws); // what was added since may take it off the page
+      return `<h2 class="dvd-h2" id="page">On your page <span>${d.event_open ? 'Shown' : 'Off unless you turn it on'}</span></h2><form method="post" action="/account/deliveries/${d.id}/page" class="grp-desk dvd-pg">${d.event_open ? `<p>This album is shown as an event on <a href="${esc(((byLine(d) || {}).href || '/') + '#events')}">your page</a>: its cover, the day, the place and the count, leading to the album. ${esc(d.event_yes_by || 'The host')} agreed, ${esc(date(d.event_yes_at))}.</p><p><button class="dvd-b" name="on" value="0">Take it off my page</button></p>` : why.length ? `<p>This album cannot be shown on your page yet: ${esc(why.join('; '))}. Take those out of the album, or leave it as it is: the link still works for the people you send it to.</p>` : `<p>Show this album as an event on your page: its cover, the day, the place and the count, leading to the album. Anyone may then find it. ${isProofs(d) ? 'It stays for looking and choosing: no file leaves the house.' : 'What people may do inside it does not change.'}</p><label class="dvd-pgf"><span>The host who agreed</span><input name="yes_by" required maxlength="120" value="${esc(d.host || d.client_name || '')}"></label><label class="dvd-pgc"><input type="checkbox" name="yes" value="1" required> <span>They have told me this album may be shown in public.</span></label><p><button class="buy-btn" name="on" value="1">Show it on my page</button></p>`}</form>`; })()}
 <h2 class="dvd-h2" id="door">Who can see it</h2><form method="post" action="/account/deliveries/${d.id}/door" class="grp-desk"><div class="grp-doors">${Object.entries(DOORS).map(([k, [n, l]]) => `<label class="grp-dr"><input type="radio" name="door" value="${k}"${(d.door || 'link') === k ? ' checked' : ''}><b>${n}</b><span>${l}</span></label>`).join('')}</div>
 <fieldset class="grp-rules"><legend>Inside a private gallery, people may <button name="preset" value="look" class="link grp-look" title="Only look, and talk on the bench: no downloads, no posting, no passing it on">Look only</button></legend><p class="grp-r0"><b>See every photograph</b><span>Always</span></p>${RULES.map(([k, n, l]) => `<label class="grp-r"><input type="checkbox" name="r_${k}" value="1"${r[k] ? ' checked' : ''}${k === 'full' && !allowsFull(d) ? ' disabled' : ''}><b>${n}</b><span>${l}</span></label>`).join('')}</fieldset><p><button class="buy-btn">Save</button></p></form>
 ${isPrivate(d) ? `<h2 class="dvd-h2" id="people">Who is inside <span>${ppl.filter(p => p.status === 'in').length} in${ppl.some(p => p.status === 'asked') ? ` · ${ppl.filter(p => p.status === 'asked').length} asking` : ''}</span></h2>
