@@ -233,15 +233,15 @@ ${ok ? `<p class="ok">${esc(ok)}</p>` : ''}${pay ? `<p class="ok">Payment link: 
 <div><dt>Asked by</dt><dd>${esc(l.licensee_name)}${l.licensee_company ? `, ${esc(l.licensee_company)}` : ''}<small><a href="mailto:${esc(l.licensee_email)}">${esc(l.licensee_email)}</a></small></dd></div>
 <div><dt>Use</dt><dd>${esc(l.use_name)} · ${esc(termText(l))}</dd></div>
 <div><dt>They say</dt><dd>${l.intended_use ? esc(l.intended_use) : '<span class="mu">Nothing more.</span>'}</dd></div>
-<div><dt>Asked</dt><dd>${date(l.created_at)}</dd></div>
+<div><dt>Asked</dt><dd>${esc((t => Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : date(l.created_at))(Date.parse(String(l.created_at).replace(' ', 'T') + 'Z')))}</dd></div>
 ${l.conditions && /^Declined:/.test(l.conditions) ? `<div><dt>Your word</dt><dd>${esc(l.conditions.replace(/^Declined:\s*/, ''))}</dd></div>` : ''}
 </dl>
 ${open && needs ? `<div class="rq-need"><p class="k">Needs the master</p><p>This use needs ${min} megapixels; the file held is ${Math.round((l.width || 0) * (l.height || 0) / 1e6)}. Put the full-resolution original in and the buyer receives it on payment.</p>
-<form method="post" action="/account/requests/${esc(l.ref)}/master" enctype="multipart/form-data" class="form inline"><input type="file" name="file" accept="image/*" required><button>Add the master</button></form></div>` : ''}
+<form method="post" action="/account/requests/${esc(l.ref)}/master" enctype="multipart/form-data" class="form inline"><input type="file" name="file" accept="image/*" required aria-label="The full-resolution original"><button>Add the master</button></form></div>` : ''}
 ${open ? `<div class="rq-acts">
 <form method="post" action="/account/requests/${esc(l.ref)}/accept" class="form rq-accept" id="rq-accept"><div class="rq-fee"><label>Fee (USD)<input name="price" type="number" min="1" step="1" value="${fee}" id="rq-price" autocomplete="off"></label><p class="rq-sug">${suggest ? `${money(suggest.cents)}, ${esc(suggest.from)}.` : 'No price set for this use yet.'} <span id="rq-yours">${fee ? `${yours(Math.round(Number(fee) * 100))} is yours.` : ''}</span></p></div>
 <button class="jewel rq-btn" id="rq-go" ${needs ? 'disabled title="Add the master first"' : ''}>Accept${stripe ? ' and send for payment' : ''}<kbd>A</kbd></button>
-<button class="link rq-free" name="free" value="1" ${needs ? 'disabled' : ''}>Grant for credit only<kbd>G</kbd></button></form>
+<button class="link rq-free" name="free" value="1" ${needs ? 'disabled' : ''}>Grant for credit only<kbd>G</kbd></button>${needs ? '<p class="rq-sug rq-why">Add the master above first; then you can accept.</p>' : ''}</form>
 <form method="post" action="/account/requests/${esc(l.ref)}/decline" class="form rq-decline"><label>A word to the buyer <small>optional</small><input name="word" id="rq-word" placeholder="Not for this use; try the one beside it." maxlength="600"></label><button class="link">Decline<kbd>D</kbd></button></form>
 </div>
 <p class="rq-keys">Keys: <b>A</b> accept at the fee · <b>G</b> grant for credit · <b>D</b> decline · <b>N</b> next · <b>Esc</b> the desk. After an answer the next one waiting comes up.</p>` : l.status === 'offered' ? `<div class="rq-need"><p class="k">Written by you</p><p>${l.price_cents > 0 ? `When they accept, they pay ${money(l.price_cents)} here; all of it is yours.` : 'There is no fee: credit only.'} Send them this link. They read the agreement, say who they are, and accept${l.price_cents > 0 ? ' and pay' : ''}; you are told, and the license is recorded.</p>

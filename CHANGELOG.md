@@ -11,6 +11,7 @@ added or a promise made, the third for repairs. Nothing is announced that is not
 - **Requests opens on what waits.** The form for a deal made elsewhere is folded to a line until wanted; its channels are proper tick boxes. On a phone each line shows its sum.
 - **Your studio opens on your work.** Your jewels, or your newest photographs until you have starred any, sit under your name. When someone is waiting on you, that is said first, and it now counts choices from your albums. On a phone the long table of holdings gives way to the Library, one press from being shown.
 - **Getting paid shows what earned it.** Under the figures, the newest paid photographs, each with its picture, the use, who licensed it, your side of it, and the day it clears.
+- **Answering a request on a phone.** The page no longer scrolls sideways. Decline and Grant for credit are full buttons; the keyboard keys are shown only where there is a keyboard; a button that cannot be pressed says why; the day asked is your day.
 - An answered request from an album folds to one line. The album's date is your day, not the server's.
 
 ## 1.130.0 · The album as an event · 11 December 2026

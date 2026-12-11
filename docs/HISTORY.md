@@ -723,3 +723,7 @@ The repair. `dk2-strip` under the name: the jewels, or the newest ten works when
 ## 11 Dec 2026 · The desk walk: Getting paid (#417; payouts.js)
 
 Found: a clear page (one figure, the statement, two doors) with no photograph on it; "3 sales" and no way to see which three. Added `earned(m)`: the newest twelve paid licenses by the statement's own test of paid, each with its picture, the use, the licensee, the maker's side (`FEE.sqlMakerBy`) and whether it has cleared (`created_at` + `PAYOUT_HOLD_DAYS`; a print clears when sent), shown as "What earned it" between the figures and the foot. Nothing else on the page was changed. Proved in `test/albumpay.js`.
+
+## 11 Dec 2026 · The desk walk: one request (#417; requests.js)
+
+Found on a phone: the page 24 px wider than the window (`.rq-head` fell to `1fr`, which grows to its widest child: the file box), so it scrolled sideways; `kbd` keys beside Accept, Grant and Decline and a line of "Keys:" beneath; Decline an 18 px underlined word and Grant 27 px; the file box with no name; a greyed Accept that did not say why; the server's date. The repair: `minmax(0,1fr)` and `min-width:0` on the head; under 860 px or a coarse pointer the keys are hidden and the two quiet buttons are bordered and 48 px; `aria-label` on the file; `.rq-why` beside a disabled Accept; the day in New York. Proved by `test/requestdesk.js` on an iPhone 13 and at 1280.
