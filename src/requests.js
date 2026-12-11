@@ -21,7 +21,8 @@ function mountRequests(app, { db, C, q, mail, ledger, V, stripe, checkoutUrl, gr
   const listFor = makerId => db.prepare(`SELECT l.*, w.title, w.slug, w.width, w.height, u.name AS use_name, u.key AS use_key
     FROM licenses l JOIN works w ON w.id=l.work_id JOIN uses u ON u.id=l.use_id WHERE w.maker_id=? AND l.status IN ('requested','awaiting_payment','offered','declined','active','expired')
     ORDER BY CASE l.status WHEN 'requested' THEN 0 WHEN 'awaiting_payment' THEN 1 WHEN 'offered' THEN 1 ELSE 2 END, l.id DESC LIMIT 200`).all(makerId);
-  const waiting = makerId => db.prepare("SELECT COUNT(*) n FROM licenses l JOIN works w ON w.id=l.work_id WHERE w.maker_id=? AND l.status='requested'").get(makerId).n;
+  // What waits on the maker: each request, and each choice from an album still to answer (deliveries.js, one row a set).
+  const waiting = makerId => db.prepare("SELECT COUNT(*) n FROM licenses l JOIN works w ON w.id=l.work_id WHERE w.maker_id=? AND l.status='requested'").get(makerId).n + (app.locals.albumAsks ? app.locals.albumAsks.open(makerId).length : 0);
   const open = l => l.status === 'requested' || l.status === 'awaiting_payment';
   const needsMaster = l => !meets({ width: l.width, height: l.height }, l.use_key);
   // The queue: what is waiting for this maker, oldest first, and where this one stands in it.
@@ -232,15 +233,15 @@ ${ok ? `<p class="ok">${esc(ok)}</p>` : ''}${pay ? `<p class="ok">Payment link: 
 <div><dt>Asked by</dt><dd>${esc(l.licensee_name)}${l.licensee_company ? `, ${esc(l.licensee_company)}` : ''}<small><a href="mailto:${esc(l.licensee_email)}">${esc(l.licensee_email)}</a></small></dd></div>
 <div><dt>Use</dt><dd>${esc(l.use_name)} · ${esc(termText(l))}</dd></div>
 <div><dt>They say</dt><dd>${l.intended_use ? esc(l.intended_use) : '<span class="mu">Nothing more.</span>'}</dd></div>
-<div><dt>Asked</dt><dd>${date(l.created_at)}</dd></div>
+<div><dt>Asked</dt><dd>${esc((t => Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : date(l.created_at))(Date.parse(String(l.created_at).replace(' ', 'T') + 'Z')))}</dd></div>
 ${l.conditions && /^Declined:/.test(l.conditions) ? `<div><dt>Your word</dt><dd>${esc(l.conditions.replace(/^Declined:\s*/, ''))}</dd></div>` : ''}
 </dl>
 ${open && needs ? `<div class="rq-need"><p class="k">Needs the master</p><p>This use needs ${min} megapixels; the file held is ${Math.round((l.width || 0) * (l.height || 0) / 1e6)}. Put the full-resolution original in and the buyer receives it on payment.</p>
-<form method="post" action="/account/requests/${esc(l.ref)}/master" enctype="multipart/form-data" class="form inline"><input type="file" name="file" accept="image/*" required><button>Add the master</button></form></div>` : ''}
+<form method="post" action="/account/requests/${esc(l.ref)}/master" enctype="multipart/form-data" class="form inline"><input type="file" name="file" accept="image/*" required aria-label="The full-resolution original"><button>Add the master</button></form></div>` : ''}
 ${open ? `<div class="rq-acts">
 <form method="post" action="/account/requests/${esc(l.ref)}/accept" class="form rq-accept" id="rq-accept"><div class="rq-fee"><label>Fee (USD)<input name="price" type="number" min="1" step="1" value="${fee}" id="rq-price" autocomplete="off"></label><p class="rq-sug">${suggest ? `${money(suggest.cents)}, ${esc(suggest.from)}.` : 'No price set for this use yet.'} <span id="rq-yours">${fee ? `${yours(Math.round(Number(fee) * 100))} is yours.` : ''}</span></p></div>
 <button class="jewel rq-btn" id="rq-go" ${needs ? 'disabled title="Add the master first"' : ''}>Accept${stripe ? ' and send for payment' : ''}<kbd>A</kbd></button>
-<button class="link rq-free" name="free" value="1" ${needs ? 'disabled' : ''}>Grant for credit only<kbd>G</kbd></button></form>
+<button class="link rq-free" name="free" value="1" ${needs ? 'disabled' : ''}>Grant for credit only<kbd>G</kbd></button>${needs ? '<p class="rq-sug rq-why">Add the master above first; then you can accept.</p>' : ''}</form>
 <form method="post" action="/account/requests/${esc(l.ref)}/decline" class="form rq-decline"><label>A word to the buyer <small>optional</small><input name="word" id="rq-word" placeholder="Not for this use; try the one beside it." maxlength="600"></label><button class="link">Decline<kbd>D</kbd></button></form>
 </div>
 <p class="rq-keys">Keys: <b>A</b> accept at the fee · <b>G</b> grant for credit · <b>D</b> decline · <b>N</b> next · <b>Esc</b> the desk. After an answer the next one waiting comes up.</p>` : l.status === 'offered' ? `<div class="rq-need"><p class="k">Written by you</p><p>${l.price_cents > 0 ? `When they accept, they pay ${money(l.price_cents)} here; all of it is yours.` : 'There is no fee: credit only.'} Send them this link. They read the agreement, say who they are, and accept${l.price_cents > 0 ? ' and pay' : ''}; you are told, and the license is recorded.</p>
@@ -256,7 +257,7 @@ var go=document.getElementById('rq-go');if(k==='a'&&go&&!go.disabled){e.preventD
 
 // (#184) The form for a deal made elsewhere, on the requests desk. Words are drafts for Will.
 function writeHtml({ works, uses, slug, why, places, sizes, notAdvice }) {
-  return `<h2 id="write">Write a license for a deal made elsewhere</h2>
+  return `<details class="rq-fold"${why || slug ? ' open' : ''}><summary><h2 id="write">Write a license for a deal made elsewhere</h2><span>Agreed in a message, an email or in person</span></summary>
 <p>Agreed in a message, an email or in person? Write the license here, from the same questions a brand answers, and send them the link. They accept it; the agreement goes to you both and the license is recorded. It costs you nothing. If you name a fee, they pay it here when they accept, and all of it is yours: the house takes no share.</p>
 ${why ? `<p class="err">${esc(why)}</p>` : ''}
 <form method="post" action="/account/requests/write" class="rd-f">
@@ -272,7 +273,7 @@ ${why ? `<p class="err">${esc(why)}</p>` : ''}
 <label><span>The fee, USD</span><input name="fee" inputmode="decimal" maxlength="10" placeholder="Empty for credit only"></label>
 <label class="rd-wide"><span>What you agreed <small>optional, kept between you</small></span><textarea name="intended" rows="3" maxlength="2000" placeholder="Where it will run, and when"></textarea></label>
 <button class="buy-btn">Write the license</button></form>
-<p class="note">${esc(notAdvice)}</p>`;
+<p class="note">${esc(notAdvice)}</p></details><script>(function(){function o(){if(location.hash==='#write'){var d=document.querySelector('.rq-fold');if(d)d.open=true;}}o();addEventListener('hashchange',o);})();</script>`;
 }
 // (#184) The other side's page for a license the maker wrote: what they will hold, the agreement, Accept. Drafts for Will.
 function offerPage({ l, w, maker, u, t, err, v, holds, notAdvice }) {

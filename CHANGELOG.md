@@ -5,6 +5,15 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.130.1 · The album's desk and Requests, set in order · 11 December 2026
+
+- **An album's desk opens on the work.** What was asked comes first, then the photographs, then how the album is set. Each setting (what it is, on your page, who can see it) is one line that says how it stands and opens to change. The term of personal use is asked only of an album that gives it. On a phone the cover and remove buttons are full-size.
+- **Requests opens on what waits.** The form for a deal made elsewhere is folded to a line until wanted; its channels are proper tick boxes. On a phone each line shows its sum.
+- **Your studio opens on your work.** Your jewels, or your newest photographs until you have starred any, sit under your name. When someone is waiting on you, that is said first, and it now counts choices from your albums. On a phone the long table of holdings gives way to the Library, one press from being shown.
+- **Getting paid shows what earned it.** Under the figures, the newest paid photographs, each with its picture, the use, who licensed it, your side of it, and the day it clears.
+- **Answering a request on a phone.** The page no longer scrolls sideways. Decline and Grant for credit are full buttons; the keyboard keys are shown only where there is a keyboard; a button that cannot be pressed says why; the day asked is your day.
+- An answered request from an album folds to one line. The album's date is your day, not the server's.
+
 ## 1.130.0 · The album as an event · 11 December 2026
 
 - **An album says where and when.** Under its name: the day the photographs were shot (a night belongs to the day it began), the venue and city, who hosted and who edited. The maker sets these on the album's desk; left empty, the place most of the pictures carry is shown, and nothing is shown for what is not known.

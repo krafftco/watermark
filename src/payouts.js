@@ -102,6 +102,13 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
     return out;
   }
   function statement(m) { return statements([m], { rows: true }).get(Number(m.id)); }
+  // (11 Dec, the desk walk) What earned it: the newest paid licenses, each with its photograph, the maker's side of it and
+  // whether it has cleared. The same test of "paid" as the statement above (a demonstration is never money); twelve at most.
+  function earned(m) {
+    const paid = "l.status IN ('active','expired') AND l.price_cents>0 AND COALESCE(l.money,'')<>'demo'" + REAL;
+    try { return db.prepare(`SELECT l.ref, l.price_cents, ${FEE.sqlMakerBy('mk')} AS mine, l.created_at, l.licensee_name, l.licensee_company, u.name AS use_name, u.key AS use_key, w.title, w.slug FROM licenses l JOIN works w ON w.id=l.work_id JOIN uses u ON u.id=l.use_id JOIN makers mk ON mk.id=w.maker_id WHERE w.maker_id=? AND ${paid} ORDER BY l.id DESC LIMIT 12`).all(m.id)
+      .map(r => { const t = Date.parse(String(r.created_at).replace(' ', 'T') + 'Z'); const clears = Number.isFinite(t) ? t + HOLD_DAYS * 864e5 : null; return { ...r, at: t, clears, cleared: r.use_key !== 'print' && clears != null && clears <= Date.now() }; }); } catch (e) { console.error('[payouts] earned', e.message); return []; }
+  }
   // Pay what has cleared, when the maker can be paid and the house is set to pay. From a dollar up.
   // (#123) One payment to a maker at a time across every process (a press on one copy of the website while Friday pay
   // runs on the worker): the lease 'pay:maker-<id>', and the statement read after it is taken.
@@ -142,7 +149,7 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
   app.get('/account/payouts', async (req, res) => {
     const m = makerOf(req) || (req.query.maker && isStudio(req) ? db.prepare('SELECT * FROM makers WHERE handle=?').get(String(req.query.maker)) : null); if (!m) return res.redirect('/signin?next=/account/payouts');
     let ready = false, mm = m; if (m.stripe_account && stripe) { try { const a = await stripe.accounts.retrieve(m.stripe_account); ready = !!a.payouts_enabled; ASKS.note(m, a); mm = db.prepare('SELECT * FROM makers WHERE id=?').get(m.id) || m; } catch (e) { /* not ready */ } }
-    res.send(payoutsPage({ m: mm, st: statement(mm), ready, on: ON(), ok: req.query.ok || null, viewing: !makerOf(req), why: connectState.byMaker.get(m.id) || null, asks: ASKS.block(mm) }));
+    res.send(payoutsPage({ m: mm, st: statement(mm), lines: earned(mm), ready, on: ON(), ok: req.query.ok || null, viewing: !makerOf(req), why: connectState.byMaker.get(m.id) || null, asks: ASKS.block(mm) }));
   });
   // What Stripe said the last time a bank could not be added (18 Oct: the reason was hidden behind 'could not be
   // reached'). Shown to the maker on the page and to the house on /healthz; never a key or a bank detail.
@@ -268,7 +275,9 @@ function mountPayouts(app, { db, C, stripe, makerOf, isStudio, ledger, mail }) {
   return app.locals.payouts;
 }
 
-function payoutsPage({ m, st, ready, on, ok, viewing = false, why = null, asks = '' }) {
+function payoutsPage({ m, st, lines = [], ready, on, ok, viewing = false, why = null, asks = '' }) {
+  const dayNY = t => t == null || !Number.isFinite(t) ? '' : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+  const earnedHtml = lines.length ? `<section class="gp-earn" aria-labelledby="gp-earn-h"><h2 id="gp-earn-h">What earned it</h2><ul>${lines.map(l => `<li><a href="/account/works/${esc(l.slug)}"><img src="/img/${esc(l.slug)}/thumb" alt="" loading="lazy"><span class="gp-earn-t"><b>${esc(l.title)}</b><small>${esc(l.use_name)}${l.licensee_company || l.licensee_name ? ` · ${esc(l.licensee_company || l.licensee_name)}` : ''}</small></span><span class="gp-earn-m"><b>${money(l.mine)}</b><small>${l.cleared ? `Cleared · ${esc(dayNY(l.at))}` : l.use_key === 'print' ? 'Clears when it is sent' : `Clears ${esc(dayNY(l.clears))}`}</small></span></a></li>`).join('')}</ul></section>` : '';
   setDeskPath('/account/payouts');
   const first = m.name.split(' ')[0];
   const notice = { pocket: 'Into your pocket. Spend it in the house: collect the artists you admire, take a volume from the Library, send a card.', bank: `Your bank is with Stripe. Friday pay begins: every Friday, every dollar that has cleared, from a dollar up.`, paid: 'Sent. It is on its way to your bank.', off: 'Payouts through Stripe are not switched on for the house yet; what you are owed is paid by hand each week, from this statement.', nobank: 'Add your bank first.', stripe: 'Thank you. Stripe has what you gave it; if it asks for anything more, it is shown here.', small: 'Under a dollar is carried to next Friday.', clearing: `Nothing has cleared yet: a sale clears ${st.holdDays} days after it is paid. It goes out on ${st.friday}.`, notready: 'Stripe has not finished with your bank details yet.', failed: 'The transfer could not be made; the house has been told.', busy: 'A payment to you is already on its way; this page shows it in a minute.', err: 'Stripe could not be reached. Try again in a moment.', connect: `Stripe would not open the bank form yet${why ? `. Stripe said: “${why}”` : ''}. The house has been told.` }[ok];
@@ -295,6 +304,7 @@ ${row('Earned, all time', money(st.earned))}
 ${row('Paid out', money(st.paid))}
 </dl>
 ${st.rows.length ? `<h2>Payments to you</h2><table class="tbl"><thead><tr><th>Date</th><th>Amount</th><th>How</th><th>Note</th></tr></thead><tbody>${st.rows.map(r => `<tr><td>${date(r.at)}</td><td>${money(r.amount_cents)}</td><td>${r.how === 'stripe' ? 'To your bank' : 'By hand'}</td><td>${esc(r.note || r.stripe_transfer || '')}</td></tr>`).join('')}</tbody></table>` : ''}
+${earnedHtml}
 <p class="note gp-foot">${first}, this statement is yours to keep and to show an accountant: every line on it is on the register. <a href="/account/keeping">Keeping: what the archive holds, and the tiers.</a></p>
 </div><aside class="gp-side">
 <section class="gp-door"><p class="k">Keep it in the house</p><h2>Into your pocket.</h2><p>Every maker is a collector. Put what you are owed in your pocket and spend it here: on other makers' work, on the Library, on thank-you cards. Rembrandt collected; so can you.</p><form method="post" action="/account/payouts/pocket"><button class="jewel gp-pay" ${st.owed < 100 ? 'disabled' : ''}>Put ${money(st.owed)} in my pocket</button></form></section>

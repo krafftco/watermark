@@ -46,6 +46,18 @@ const { createApp } = require('../src/app');
   let t = await (await go(`/account/deliveries/${d.id}`)).text(); assert(/id="asks">Asked for <span>3 to answer/.test(t) && /<b>Glenn Lo<\/b> of Natora · 3 photographs · For a company · \$2,250 at your listed fee/.test(t) && /The website, a year/.test(t), 'the desk keeps it');
   const first = db.prepare("SELECT id FROM delivery_asks WHERE use_key='commercial'").get().id; r = await vis(`/account/deliveries/${d.id}/asks/${first}/answered`, { method: 'POST' }); assert.strictEqual(r.status, 401, 'only the maker');
   r = await go(`/account/deliveries/${d.id}/asks/${first}/answered`, { method: 'POST' }); assert.strictEqual(r.status, 303); t = await (await go(`/account/deliveries/${d.id}`)).text(); assert(/Asked for <span>2 to answer/.test(t) && /class="dvd-ask-done"/.test(t));
+  // 5a. The desk is in the order of the work (docs/DESIGN.md, Forms and desks): what was asked, the photographs, then how the
+  // album is set, each setting folded to one line that says how it stands; a setting that does not apply is not shown.
+  { const x = await (await go(`/account/deliveries/${d.id}`)).text(); const at = k => x.indexOf(k); assert(at('id="asks"') > 0 && at('id="asks"') < at('id="photographs"') && at('id="photographs"') < at('How it is set') && at('How it is set') < at('id="terms"'), 'asked, the photographs, then the settings');
+    assert.strictEqual((x.match(/<details class="dvd-set">/g) || []).length, 3, 'three settings, folded'); assert(!/<details class="dvd-set" open/.test(x));
+    assert(/id="terms">What it is <span>For them to look and choose</.test(x), 'says how it stands'); assert(/id="door">Who can see it <span>Anyone with the link</.test(x));
+    assert(/class="grp-keep" data-keep hidden/.test(x), 'the term of personal use is not asked of an album that gives none'); }
+  // 5c. The Studio page (the desk walk): the maker's own work is under their name; what waits is said first and counts the
+  // choices from albums; on a phone the holdings table gives way to the Library, one press from being shown.
+  { const x = await (await go('/account')).text(); const at = k => x.indexOf(k); assert((x.match(/<nav class="dk2-strip"[^]*?<\/nav>/) || [''])[0].split('<img ').length - 1 === 6, 'six of her photographs on the desk');
+    assert(at('class="dk2-strip"') > 0 && at('class="dk2-strip"') < at('aria-label="The desk"'), 'the work before the figures'); assert(/<b>Answer<\/b><span>2 requests waiting<\/span>/.test(x), 'the two choices are counted as waiting');
+    if (at('aria-label="First steps"') > 0) assert(at('aria-label="The desk"') < at('aria-label="First steps"'), 'someone is waiting: the desk comes before the first steps');
+    assert(/class="hd-fold-bar"><a class="buy-btn" href="\/account\/table">Open the Library<\/a>/.test(x) && /data-hd-fold/.test(x), 'the holdings fold on a phone'); }
   // 5b. The maker's Requests: the photographs of a look-and-choose album do not wait there (nobody asked for them);
   // each choice still to answer is one row, with the sum; the count says two.
   t = await (await go('/account/requests')).text(); assert(!/Delivered · Glenn/.test(t), 'a shown photograph is not a request'); assert(/<dt>Waiting<\/dt><dd>2<\/dd>/.test(t), 'two choices wait: ' + (t.match(/<dt>Waiting<\/dt><dd>\d+/) || [''])[0]);
