@@ -13,6 +13,6 @@ Wander is the app; Watermark powers it (docs/HOUSE.md). This page is the standar
 9. **No connection is not the end.** With the signal gone the pack wanders what you brought with you and says so; found again, it says so and carries on.
 10. **No faults.** No script errors, no failed requests, and every address answers 200 (or a redirect of its own). The address follows the picture (`?at=`), so a return lands where you left.
 
-The rail that keeps these: Hat · Bravo · Save · Send · Study · More · Collect. More opens Frame · Note · Contact sheet · Watermark · Look closer (Al's reading, when there is one) · Thank · Sit. The top bar is Watermark · Find · ×.
+The rail that keeps these: Hat · Save · Send · More · Collect (Will, 11 Dec: "yes, cut"). More opens Bravo · Study · Frame · Contact sheet · Look closer (Al's reading, when there is one) · Sit. Bravo is kept, behind More: two of them bring a work into the house's Wander. Off the picture since 11 Dec: the note, the second way to the record (the plate's pill leads there), and the thank-you card with its price. The top bar is Watermark · Find · ×.
 
 What the walk cannot see (Will's eye): that the photographs chosen are the house's best; that the words on the plate are right; that it feels like a museum and not a feed.
