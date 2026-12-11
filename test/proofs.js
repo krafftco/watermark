@@ -22,7 +22,8 @@ const { createApp } = require('../src/app');
   clear(); let r = await go('/account/deliveries', form({ title: 'The office', client: 'Glenn', email: 'glenn@example.com', days: '0', size: 'large', terms: 'proofs', works: slugs.slice(0, 3) })); assert([302, 303].includes(r.status));
   await go('/account/deliveries/' + db.prepare("SELECT id FROM deliveries WHERE title='The office'").get().id); // the desk mints the shared link
   const d = db.prepare("SELECT * FROM deliveries WHERE title='The office'").get(); assert(d.share_token, 'a shared link'); const letter = mailTo('glenn@example.com')[0]; assert(letter && /look through and choose/.test(letter.text) && !/license number inside/.test(letter.text), 'the letter says what it is');
-  let ls = lic(d); assert(ls.length === 3 && ls.every(l => l.status === 'requested'), 'no license is granted: ' + JSON.stringify(ls)); assert.strictEqual(granted(ls.map(l => l.ref)), 0, 'and the register has no grant');
+  let ls = lic(d); assert(ls.length === 3 && ls.every(l => l.status === 'proof'), 'no license is granted: ' + JSON.stringify(ls)); assert.strictEqual(granted(ls.map(l => l.ref)), 0, 'and the register has no grant');
+  { const q = await (await go('/account/requests')).text(); assert(/<dt>Waiting<\/dt><dd>0<\/dd>/.test(q) && !/Delivered · Glenn/.test(q), 'nothing waits on the maker’s desk: nobody has asked'); }
   // 2. The client's page: no gift, no card, no download; look, heart, ask.
   for (const u of [`/deliver/${d.token}`, `/a/${d.share_token}`]) { const t = await (await anon(u)).text();
     assert(!/These are a gift|made for you and yours to keep|A thank-you card|class="ty /.test(t), u + ': nothing says gift, no card');
@@ -33,7 +34,7 @@ const { createApp } = require('../src/app');
   r = await anon(`/deliver/${d.token}/${slugs[0]}/keep`, form({ email: 'glenn@example.com', name: 'Glenn' })); assert(r.status === 403, 'keeping is shut: ' + r.status);
   r = await anon(`/deliver/${d.token}/${slugs[0]}/ask`); assert.strictEqual(r.status, 200, 'asking to license is open');
   // 4. Photographs added later are not licensed either; saving the door keeps it proofs.
-  await go(`/account/deliveries/${d.id}/add`, form({ works: [slugs[3]] })); ls = lic(d); assert(ls.length === 4 && ls.every(l => l.status === 'requested'), 'an addition is not licensed');
+  await go(`/account/deliveries/${d.id}/add`, form({ works: [slugs[3]] })); ls = lic(d); assert(ls.length === 4 && ls.every(l => l.status === 'proof'), 'an addition is not licensed');
   await go(`/account/deliveries/${d.id}/door`, form({ door: 'link', r_download: '1', r_keep: '1' })); r = await anon(`/deliver/${d.token}/${slugs[0]}/file`); assert(r.status === 403, 'the door form does not undo it');
   // 5. The maker gives them over: each is licensed, the files open, the words change. And takes them back.
   r = await go(`/account/deliveries/${d.id}/terms`, form({ terms: 'gift' })); assert([302, 303].includes(r.status)); ls = lic(d); assert(ls.every(l => l.status === 'active'), 'given: licensed'); assert.strictEqual(granted(ls.map(l => l.ref)), 4);

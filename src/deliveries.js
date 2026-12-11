@@ -180,7 +180,7 @@ ${speak ? `<form method="post" action="${act}" class="dv-bookf" data-dv-bookf><i
     const rows = db.prepare('SELECT dw.ref, l.status FROM delivery_works dw JOIN licenses l ON l.ref=dw.ref WHERE dw.delivery_id=? LIMIT 5000').all(d.id);
     for (const x of rows) {
       if (on) { if (x.status === 'active') db.prepare("UPDATE licenses SET ends_at=?, updated_at=datetime('now') WHERE ref=? AND status='active'").run(new Date(Date.now() - 1000).toISOString(), x.ref); }
-      else if (x.status === 'requested') { grant(x.ref, { paid: false }); db.prepare('UPDATE licenses SET ends_at=? WHERE ref=?').run(licEnd(d), x.ref); }
+      else if (x.status === 'requested' || x.status === 'proof') { if (x.status === 'proof') db.prepare("UPDATE licenses SET status='requested' WHERE ref=? AND status='proof'").run(x.ref); grant(x.ref, { paid: false }); db.prepare('UPDATE licenses SET ends_at=? WHERE ref=?').run(licEnd(d), x.ref); }
       else if (x.status === 'active') db.prepare("UPDATE licenses SET ends_at=?, updated_at=datetime('now') WHERE ref=?").run(licEnd(d), x.ref);
     }
     try { const m = db.prepare('SELECT handle FROM makers WHERE id=?').get(d.maker_id); ledger.append(db, on ? 'delivery.proofs' : 'delivery.given', m.handle, { n: rows.length }); } catch (e) { /* the register keeps what it can */ }
@@ -512,7 +512,8 @@ ${spare ? `<form method="post" action="/account/deliveries/${d.id}/add" class="d
       const w = db.prepare("SELECT * FROM works WHERE slug=? AND maker_id=? AND status IN ('held','hidden')").get(slug, m.id); if (!w || have.has(w.id)) continue;
       const ref = nextRef();
       db.prepare("INSERT INTO licenses (ref,work_id,use_id,licensee_name,licensee_email,intended_use,price_cents,status) VALUES (?,?,?,?,?,?,NULL,'requested')").run(ref, w.id, u.id, d.client_name, '', `Delivered: ${d.title}`.slice(0, 400));
-      if (!isProofs(d)) { grant(ref, { paid: false }); const e = licEnd(d); if (e) db.prepare('UPDATE licenses SET ends_at=? WHERE ref=?').run(e, ref); } // proofs: nothing is licensed until it is asked for and agreed
+      if (isProofs(d)) db.prepare("UPDATE licenses SET status='proof' WHERE ref=?").run(ref); // shown, not asked for: it does not wait on the maker's desk (Requests)
+      else { grant(ref, { paid: false }); const e = licEnd(d); if (e) db.prepare('UPDATE licenses SET ends_at=? WHERE ref=?').run(e, ref); } // proofs: nothing is licensed until it is asked for and agreed
       db.prepare('INSERT INTO delivery_works (delivery_id, work_id, pos, ref, chapter_id) VALUES (?,?,?,?,?)').run(d.id, w.id, pos++, ref, chapter); have.add(w.id); n++;
     }
     if (n) setTimeout(async () => { for (const w of worksOf(d)) { try { await images.derivativeOf(() => originalPath(w), cache, w.slug, 'large', 'jpg'); } catch (e) { /* on the first download */ } } }, 50).unref();
@@ -552,6 +553,10 @@ ${spare ? `<form method="post" action="/account/deliveries/${d.id}/add" class="d
   // The album in a chat (31 Oct, Will: "how are people going to deliver, to a friend group and chats; this needs to be
   // social"): the link unfurls as a card of the album's own pictures, the title and who made them; the album has a
   // book the group signs (a line and a name, no account); a share sends it on to the group.
+  // (11 Dec) A photograph shown in a look-and-choose album was kept as a license 'requested', so every one of them stood on
+  // the maker's Requests as waiting though nobody had asked. They are 'proof' now: shown, not asked for. Mended once here for
+  // the albums already made; only the delivered use, which no one can ask for from a wall.
+  try { db.prepare("UPDATE licenses SET status='proof' WHERE status='requested' AND price_cents IS NULL AND intended_use LIKE 'Delivered: %' AND use_id IN (SELECT id FROM uses WHERE key='delivery')").run(); } catch (e) { console.error('[deliveries] proofs', e.message); }
   // (#410) The choice: one request for every photograph a person has marked with a heart, in place of a letter a picture.
   // The maker's listed fee for each working use is shown beside it, and the sum at those fees; nothing is charged here and
   // no license is made: the maker answers first (Will, 10 Dec). The request is kept (`delivery_asks`) and shown on the
@@ -595,9 +600,12 @@ ${spare ? `<form method="post" action="/account/deliveries/${d.id}/add" class="d
     const { m, d } = mine(req, req.params.id); if (!m) return res.sendStatus(401); if (!d) return res.sendStatus(404);
     db.prepare("UPDATE delivery_asks SET answered_at=COALESCE(answered_at, datetime('now')) WHERE id=? AND delivery_id=?").run(+req.params.ask, d.id); res.redirect(303, `/account/deliveries/${d.id}#asks`);
   });
+  const whenNY = at => { const x = tsOf({ taken_at: at }); return x == null ? '' : dayWord(x, true); };
+  // What waits in the maker's Requests: each choice still to answer, one row for the set.
+  app.locals.albumAsks = { open: makerId => { try { return db.prepare('SELECT a.id, a.delivery_id, a.name, a.company, a.use_name, a.each_cents, a.n, a.slugs, a.at, d.title FROM delivery_asks a JOIN deliveries d ON d.id=a.delivery_id WHERE d.maker_id=? AND a.answered_at IS NULL ORDER BY a.id DESC LIMIT 50').all(makerId).map(r => { let s = []; try { s = JSON.parse(r.slugs || '[]'); } catch (e) { s = []; } return { ...r, slug: s[0] || null, when: whenNY(r.at), href: `/account/deliveries/${r.delivery_id}#asks` }; }); } catch (e) { console.error('[asks]', e.message); return []; } } };
   const asksDesk = d => { const rows = db.prepare('SELECT id, name, email, company, use_name, each_cents, n, slugs, note, at, answered_at FROM delivery_asks WHERE delivery_id=? ORDER BY id DESC LIMIT 40').all(d.id); if (!rows.length) return '';
     return `<h2 class="dvd-h2" id="asks">Asked for <span>${rows.filter(r => !r.answered_at).length} to answer</span></h2><ul class="dvd-asks">${rows.map(r => { let sl = []; try { sl = JSON.parse(r.slugs || '[]'); } catch (e) { sl = []; }
-      return `<li${r.answered_at ? ' class="dvd-ask-done"' : ''}><p><b>${esc(r.name)}</b>${r.company ? ` of ${esc(r.company)}` : ''} · ${r.n === 1 ? 'one photograph' : `${r.n} photographs`} · ${esc(r.use_name || '')}${r.each_cents != null ? ` · ${usd(r.each_cents * r.n)} at your listed fee` : ''} · ${esc(date(r.at))}</p>${r.note ? `<blockquote>${esc(r.note)}</blockquote>` : ''}<p class="dvd-ask-w">${sl.slice(0, 24).map(s => `<a href="/account/works/${esc(s)}"><img src="/img/${esc(s)}/thumb" alt="" loading="lazy" width="72" height="72"></a>`).join('')}${sl.length > 24 ? `<span>and ${sl.length - 24} more</span>` : ''}</p><p class="dvd-ask-a"><a class="dvd-b" href="mailto:${esc(r.email)}?subject=${encodeURIComponent(d.title)}"><span>Write to ${esc(first(r.name))}</span></a>${r.answered_at ? `<span class="note">Answered ${esc(date(r.answered_at))}</span>` : `<form method="post" action="/account/deliveries/${d.id}/asks/${r.id}/answered"><button class="dvd-b"><span>Mark answered</span></button></form>`}</p></li>`; }).join('')}</ul>`; };
+      return `<li${r.answered_at ? ' class="dvd-ask-done"' : ''}><p><b>${esc(r.name)}</b>${r.company ? ` of ${esc(r.company)}` : ''} · ${r.n === 1 ? 'one photograph' : `${r.n} photographs`} · ${esc(r.use_name || '')}${r.each_cents != null ? ` · ${usd(r.each_cents * r.n)} at your listed fee` : ''} · ${esc(whenNY(r.at))}</p>${r.note ? `<blockquote>${esc(r.note)}</blockquote>` : ''}<p class="dvd-ask-w">${sl.slice(0, 24).map(s => `<a href="/account/works/${esc(s)}"><img src="/img/${esc(s)}/thumb" alt="" loading="lazy" width="72" height="72"></a>`).join('')}${sl.length > 24 ? `<span>and ${sl.length - 24} more</span>` : ''}</p><p class="dvd-ask-a"><a class="buy-btn dvd-ask-go" href="mailto:${esc(r.email)}?subject=${encodeURIComponent(d.title)}">Write to ${esc(first(r.name))}</a>${r.answered_at ? `<span class="note">Answered ${esc(whenNY(r.answered_at))}</span>` : `<form method="post" action="/account/deliveries/${d.id}/asks/${r.id}/answered"><button class="dvd-b"><span>Mark answered</span></button></form>`}</p></li>`; }).join('')}</ul>`; };
   app.get(['/deliver/:token/card.jpg', '/a/:share/card.jpg'], async (req, res) => {
     const d = req.params.share ? byShare.get(String(req.params.share)) : byToken.get(String(req.params.token)); if (!d || !live(d)) return res.sendStatus(404);
     res.set('Cache-Control', 'private, no-store'); // (#198) an album's pictures are its people's: never kept on the way

@@ -36,7 +36,7 @@ const { createApp } = require('../src/app');
   // 4. Without end is a choice the maker makes, and says so.
   await go(`/account/deliveries/${d.id}/terms`, form({ terms: 'gift', keep: '0' })); d = byTitle('A year'); assert(d.keep_months == null && lic(d).every(l => l.ends_at == null)); t = await (await go('/account/deliveries')).text(); assert(/personal use, without end/.test(t));
   // 5. A proofs album licenses nothing, whatever the term says; given over later, the term applies.
-  await go('/account/deliveries', form({ title: 'Proofs', client: 'Glenn', days: '0', size: 'large', terms: 'proofs', keep: '12', works: [slugs[2]] })); let p = byTitle('Proofs'); assert(lic(p).every(l => l.status === 'requested'));
+  await go('/account/deliveries', form({ title: 'Proofs', client: 'Glenn', days: '0', size: 'large', terms: 'proofs', keep: '12', works: [slugs[2]] })); let p = byTitle('Proofs'); assert(lic(p).every(l => l.status === 'proof'));
   await go(`/account/deliveries/${p.id}/terms`, form({ terms: 'gift', keep: '12' })); assert(lic(p).every(l => l.status === 'active' && near(l.ends_at, 12)), 'given for a year');
   // 6. An album that closes sooner ends the license sooner.
   await go('/account/deliveries', form({ title: 'A week', client: 'Glenn', days: '7', size: 'large', terms: 'gift', keep: '120', works: [slugs[3]] })); const wk = byTitle('A week'); assert(lic(wk).every(l => Math.abs(new Date(l.ends_at) - (Date.now() + 7 * 864e5)) < 864e5), 'the album’s close comes first');

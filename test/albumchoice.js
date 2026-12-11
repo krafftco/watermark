@@ -46,6 +46,14 @@ const { createApp } = require('../src/app');
   let t = await (await go(`/account/deliveries/${d.id}`)).text(); assert(/id="asks">Asked for <span>3 to answer/.test(t) && /<b>Glenn Lo<\/b> of Natora · 3 photographs · For a company · \$2,250 at your listed fee/.test(t) && /The website, a year/.test(t), 'the desk keeps it');
   const first = db.prepare("SELECT id FROM delivery_asks WHERE use_key='commercial'").get().id; r = await vis(`/account/deliveries/${d.id}/asks/${first}/answered`, { method: 'POST' }); assert.strictEqual(r.status, 401, 'only the maker');
   r = await go(`/account/deliveries/${d.id}/asks/${first}/answered`, { method: 'POST' }); assert.strictEqual(r.status, 303); t = await (await go(`/account/deliveries/${d.id}`)).text(); assert(/Asked for <span>2 to answer/.test(t) && /class="dvd-ask-done"/.test(t));
+  // 5b. The maker's Requests: the photographs of a look-and-choose album do not wait there (nobody asked for them);
+  // each choice still to answer is one row, with the sum; the count says two.
+  t = await (await go('/account/requests')).text(); assert(!/Delivered · Glenn/.test(t), 'a shown photograph is not a request'); assert(/<dt>Waiting<\/dt><dd>2<\/dd>/.test(t), 'two choices wait: ' + (t.match(/<dt>Waiting<\/dt><dd>\d+/) || [''])[0]);
+  assert(new RegExp(`class="rq rq-set" href="/account/deliveries/${d.id}#asks"`).test(t) && /3 photographs from The office/.test(t) && /\$1,050<i>at your listed fee/.test(t) && /Answer the choice/.test(t), 'the choice, as one row');
+  assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM licenses WHERE status='requested'").get().n, 0); assert.strictEqual(db.prepare("SELECT COUNT(*) n FROM licenses WHERE status='proof'").get().n, 6);
+  // An album made before this (its photographs kept as 'requested') is mended when the house next starts; a true request is left alone.
+  db.prepare("UPDATE licenses SET status='requested' WHERE status='proof'").run(); const real = db.prepare("SELECT ref FROM licenses LIMIT 1").get().ref; db.prepare("UPDATE licenses SET intended_use='The website', price_cents=NULL WHERE ref=?").run(real);
+  { const app2 = createApp({ dataDir: dir, base: 'http://localhost', adminPassword: 'pw', secret: 'chc', noTimers: true, vaultNow: true }); const n = app2.locals.db.prepare("SELECT status, COUNT(*) n FROM licenses GROUP BY status").all(); assert.deepStrictEqual(Object.fromEntries(n.map(x => [x.status, x.n])), { proof: 5, requested: 1 }, JSON.stringify(n)); }
   // 6. An album to keep that does not take requests has no choice page... and a private album's stranger is refused.
   await go(`/account/deliveries/${d.id}/door`, form({ door: 'invited' })); r = await fetch(`${base}/a/${d.share_token}/choice`, { redirect: 'manual' }); assert.strictEqual(r.status, 403, 'a stranger at a private door: ' + r.status);
   srv.close(); console.log('the choice: ok'); process.exit(0);
