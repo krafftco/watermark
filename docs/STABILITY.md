@@ -341,3 +341,8 @@ At a million works (ten times): the pages stay a page; the grouped counts walk o
 - **The repair.** The three are counted by the database (`own()` in the `/studio` route). The line is gone from `test/listreads-allow.json`.
 - **The proof.** `test/studiocounts.js`: the page prepares no statement that reads a work whole, and its three counts match the rows.
 - **Not known.** Whether this was the whole of it on the live house: its timings cannot be read from the shell. If The house still fails to open after this is live, the next to look at are the month's most viewed (#129) and the house totals.
+
+## 11 Dec 2026: a promotion's checks ran on the commit before, and the walk was skipped (1.130.2, a hotfix)
+- **What happened.** `promote.yml` pushed main to the promoted commit and, a second later, asked for `test.yml` on main. GitHub started that run at main's old head. No run appeared at the promoted commit, the step gave up after five minutes, and the live walk was skipped. The release itself was sound; it went unverified until both were started by hand (test on main: eight of eight; the walk: green).
+- **The repair.** `scripts/ci-dispatch.sh` waits until main is the commit to be checked (up to two minutes) before it starts anything, and says so plainly if it never is.
+- **The proof.** The next promotion: its checks appear at the promoted commit without a hand.
