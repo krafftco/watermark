@@ -53,6 +53,10 @@ const { createApp } = require('../src/app');
   // The maker's desk says it was paid; statements see the money once.
   t = await (await go(`/account/deliveries/${d.id}`)).text(); assert(new RegExp(`Paid \\$${(sum / 100).toLocaleString('en-US')}`).test(t) && /Paid and licensed/.test(t), 'the desk says paid');
   assert.strictEqual(db.prepare("SELECT COALESCE(SUM(price_cents),0) c FROM licenses WHERE status='active' AND price_cents > 0").get().c, sum, 'the money, once'); t = await (await go('/account/requests')).text(); assert(!/awaiting payment/i.test(t.replace(/Accept at a fee[^<]*/, '')), 'what was left does not stand in Requests as awaiting payment');
+  // Getting paid shows what earned it: each paid photograph, the maker's side of it, and when it clears (the desk walk).
+  { const x = await (await go('/account/payouts')).text(); const sec = (x.match(/<section class="gp-earn"[^]*?<\/section>/) || [''])[0]; assert.strictEqual((sec.match(/<li>/g) || []).length, 3, 'the three that were paid');
+    assert(slugs.slice(0, 3).every(sl => sec.includes(`/account/works/${sl}`) && sec.includes(`/img/${sl}/thumb`)), 'each with its photograph'); assert(/Glenn Lo/.test(sec) && /Clears \w+ \d+/.test(sec) && !/Cleared/.test(sec), 'who, and that it has not cleared yet');
+    assert(!/awaiting|left/i.test(sec), 'nothing unpaid is listed'); }
   // Not sold twice: the same three, the same use, the same address.
   { const n0 = db.prepare('SELECT COUNT(*) n FROM licenses').get().n; r = await vis(`${b}/choice`, form({ go: 'pay', use: key, name: 'Glenn Lo', email: 'GLENN@example.com' })); assert(/why=held/.test(r.headers.get('location')), 'already licensed: ' + r.headers.get('location')); assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM licenses').get().n, n0); t = await (await vis(`${b}/choice?why=held`)).text(); assert(/already licensed to you/.test(t)); }
   // 5. A photograph that could not be bought alone cannot be bought here: the whole choice is asked for instead.

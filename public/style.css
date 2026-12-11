@@ -2152,6 +2152,7 @@ body.studio .vt-done h2{font-size:clamp(28px,3.6vw,44px)}
 .gp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:clamp(32px,5vw,80px);align-items:start;margin-top:8px}
 .gp-main .gp-big{margin:18px 0 28px}.gp-main h2{margin-top:48px}.gp-foot{margin-top:36px;max-width:60ch}
 .gp-side{display:grid;gap:24px;position:sticky;top:calc(var(--hdr) + 24px)}
+.gp-earn{margin:34px 0 8px}.gp-earn h2{margin:0 0 6px;font-size:22px}.gp-earn ul{list-style:none;margin:0;padding:0}.gp-earn a{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);color:var(--ink);text-decoration:none;min-height:44px}.gp-earn img{display:block;width:72px;height:54px;object-fit:cover;background:#e8e5de}.gp-earn-t,.gp-earn-m{display:grid;gap:2px;min-width:0}.gp-earn-t b{font-family:var(--read);font-weight:400;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gp-earn-m{text-align:right;font-variant-numeric:tabular-nums}.gp-earn-m b{font-weight:500}.gp-earn small{font-size:12.5px;color:var(--mu)}.gp-earn a:hover .gp-earn-t b{text-decoration:underline}
 .gp-door{padding:28px 28px 26px;border:1px solid var(--ln);background:var(--bg)}.gp-door .k{margin:0 0 6px}.gp-door h2{margin:0 0 10px;font-size:24px}.gp-door p{margin:0 0 18px;font-size:14px;line-height:1.55;color:var(--mu)}.gp-door form{margin:0}.gp-door .gp-pay{width:100%}
 @media(max-width:900px){.gp-cols{grid-template-columns:1fr}.gp-side{position:static}}
 /* Keeping: the ladder reads as a ladder. */
