@@ -256,7 +256,7 @@ var go=document.getElementById('rq-go');if(k==='a'&&go&&!go.disabled){e.preventD
 
 // (#184) The form for a deal made elsewhere, on the requests desk. Words are drafts for Will.
 function writeHtml({ works, uses, slug, why, places, sizes, notAdvice }) {
-  return `<h2 id="write">Write a license for a deal made elsewhere</h2>
+  return `<details class="rq-fold"${why || slug ? ' open' : ''}><summary><h2 id="write">Write a license for a deal made elsewhere</h2><span>Agreed in a message, an email or in person</span></summary>
 <p>Agreed in a message, an email or in person? Write the license here, from the same questions a brand answers, and send them the link. They accept it; the agreement goes to you both and the license is recorded. It costs you nothing. If you name a fee, they pay it here when they accept, and all of it is yours: the house takes no share.</p>
 ${why ? `<p class="err">${esc(why)}</p>` : ''}
 <form method="post" action="/account/requests/write" class="rd-f">
@@ -272,7 +272,7 @@ ${why ? `<p class="err">${esc(why)}</p>` : ''}
 <label><span>The fee, USD</span><input name="fee" inputmode="decimal" maxlength="10" placeholder="Empty for credit only"></label>
 <label class="rd-wide"><span>What you agreed <small>optional, kept between you</small></span><textarea name="intended" rows="3" maxlength="2000" placeholder="Where it will run, and when"></textarea></label>
 <button class="buy-btn">Write the license</button></form>
-<p class="note">${esc(notAdvice)}</p>`;
+<p class="note">${esc(notAdvice)}</p></details><script>(function(){function o(){if(location.hash==='#write'){var d=document.querySelector('.rq-fold');if(d)d.open=true;}}o();addEventListener('hashchange',o);})();</script>`;
 }
 // (#184) The other side's page for a license the maker wrote: what they will hold, the agreement, Accept. Drafts for Will.
 function offerPage({ l, w, maker, u, t, err, v, holds, notAdvice }) {

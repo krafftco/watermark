@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.130.1 · The album's desk and Requests, set in order · 11 December 2026
+
+- **An album's desk opens on the work.** What was asked comes first, then the photographs, then how the album is set. Each setting (what it is, on your page, who can see it) is one line that says how it stands and opens to change. The term of personal use is asked only of an album that gives it. On a phone the cover and remove buttons are full-size.
+- **Requests opens on what waits.** The form for a deal made elsewhere is folded to a line until wanted; its channels are proper tick boxes. On a phone each line shows its sum.
+- An answered request from an album folds to one line. The album's date is your day, not the server's.
+
 ## 1.130.0 · The album as an event · 11 December 2026
 
 - **An album says where and when.** Under its name: the day the photographs were shot (a night belongs to the day it began), the venue and city, who hosted and who edited. The maker sets these on the album's desk; left empty, the place most of the pictures carry is shown, and nothing is shown for what is not known.
