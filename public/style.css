@@ -4730,6 +4730,10 @@ html.rm-on{overflow:hidden}
 .sit-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:18px 0 6px;font-size:15px}.sit-dl dt{color:#8f897f}.sit-dl dd{margin:0;color:#efe9df}
 .sit-earn{font-size:15px;color:var(--mu)}.sit-earn b{font:400 26px/1 var(--read);color:var(--ink,#0e0e0e)}
 /* The album for the world (31 Oct): find yourself (That's me), name a friend, share a photograph to your story. */
+.dvc-ev{margin:0 0 6px;font-size:15px;letter-spacing:.02em;color:#e9e4da}
+.dv-ev{margin:0 0 14px;font-size:14px;letter-spacing:.02em;color:#c9c3b8}.dv-ev i{font-style:normal;color:#6f6a61;margin:0 2px}
+.dv-ppl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0 0;font-size:14px}.dv-ppl-k{color:#a39d92;margin-right:4px}.dv-ppl a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid #3a372f;border-radius:22px;color:#e9e4da;text-decoration:none}.dv-ppl a b{font-weight:400;color:#a39d92}.dv-ppl a[aria-current]{background:#e9e4da;color:#14130f;border-color:#e9e4da}.dv-ppl a[aria-current] b{color:#4a463e}.dv-ppl a.dv-ppl-all{border-color:transparent;color:#a39d92;text-decoration:underline;padding:0 6px}
+.dvd-evf form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dvd-evf label span{display:block;font-size:13px;margin-bottom:4px}.dvd-evf input{width:100%}.dvd-evn{grid-column:1/-1;margin:0;font-size:13px;opacity:.75}@media (max-width:640px){.dvd-evf form{grid-template-columns:1fr}}
 .dv-you{margin:18px 0 0;font-size:14px;color:#a39d92}.dv-you a{color:#e9e4da}.dv-you b{color:#e9e4da;font-weight:500}
 .dv-with{display:block;font:italic 13px/1.4 var(--read);color:#cfc8bb}
 .dv-me{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px}.dv-me .link{color:#d9bc7c;background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.dv-me em{font-style:normal;color:#9cc59a}

@@ -5,6 +5,11 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.129.0 · The album as an event · 11 December 2026
+
+- **An album says where and when.** Under its name: the day the photographs were shot (a night belongs to the day it began), the venue and city, who hosted and who edited. The maker sets these on the album's desk; left empty, the place most of the pictures carry is shown, and nothing is shown for what is not known.
+- **An album can be narrowed to one person.** The people credited in an album are listed with the number of pictures each is in; a tap shows only theirs, and the address can be sent. Only people who linked themselves to a picture and keep their credit on are listed. Nobody is named by the house, and never by a face.
+
 ## 1.128.1 · Ready for more people · 10 December 2026
 
 - **The open register comes a page at a time.** `/ledger.json` served every entry in one read; it now serves 1,000 and a link to the next page. A short register reads as before, and the open checker checks any page alone.

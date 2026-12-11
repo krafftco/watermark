@@ -329,9 +329,12 @@ ${a.status === 'asked' ? `<form method="post" action="/sit/ask/${esc(a.token)}" 
   }
   // Who is in each of these works (confirmed, credited), for an album's captions; and the works a buyer is in.
   const inWorks = ids => { const out = {}; if (!ids.length) return out; for (const r of db.prepare(`SELECT st.work_id, s.name FROM sittings st JOIN sitters s ON s.id=st.sitter_id WHERE st.status='on' AND st.credit=1 AND s.credit=1 AND st.work_id IN (${ids.map(() => '?').join(',')})`).all(...ids)) (out[r.work_id] = out[r.work_id] || []).push(r.name || 'a guest'); return out; };
+  try { db.exec('CREATE INDEX IF NOT EXISTS sittings_work ON sittings (work_id)'); } catch (e) { console.error('[sitters] index', e.message); }
+  // (#407) Who is credited in these works, one row a person a work: only a sitting that is on, with the credit on both sides.
+  const whoIn = ids => { if (!ids.length) return []; return db.prepare(`SELECT st.work_id, st.sitter_id, s.name FROM sittings st JOIN sitters s ON s.id=st.sitter_id WHERE st.status='on' AND st.credit=1 AND s.credit=1 AND st.work_id IN (${ids.map(() => '?').join(',')}) LIMIT 5000`).all(...ids); };
   const mineIn = (b, ids) => { if (!b || !ids.length) return new Set(); const s = sitterOf(b); if (!s) return new Set(); return new Set(db.prepare(`SELECT work_id FROM sittings WHERE sitter_id=? AND status='on' AND work_id IN (${ids.map(() => '?').join(',')})`).all(s.id, ...ids).map(r => r.work_id)); };
 
-  app.locals.sitters = { sync, gate, credit, block, sitterFor, sittingsOf, ask, waiting, pay, owedOut, owedOutBy, earnedBy, claim, inWorks, mineIn };
+  app.locals.sitters = { sync, gate, credit, block, sitterFor, sittingsOf, ask, waiting, pay, owedOut, owedOutBy, earnedBy, claim, inWorks, mineIn, whoIn };
   return app.locals.sitters;
 }
 module.exports = { mountSitters };
