@@ -335,3 +335,8 @@ At a million works (ten times): the pages stay a page; the grouped counts walk o
 - **What happened.** From 1.127.0 a photograph shown in a look-and-choose album was kept as a license in the state "requested". The maker's Requests, its count and "Clear the desk" list every license in that state, so an album of sixty showed sixty requests waiting that nobody had made. No license was granted and no file left the house; the fault was noise on the maker's desk.
 - **The repair.** Such a photograph is kept as "proof" (shown, not asked for) and does not appear in Requests. Albums already made are mended when the house starts. A client's choice from an album is listed in Requests as one line.
 - **The proof.** `test/proofs.js` (nothing waits after a look-and-choose album is made), `test/albumchoice.js` (the mending, and a true request left alone).
+
+## 11 Dec 2026: a promotion's checks ran on the commit before, and the walk was skipped (1.130.2, a hotfix)
+- **What happened.** `promote.yml` pushed main to the promoted commit and, a second later, asked for `test.yml` on main. GitHub started that run at main's old head. No run appeared at the promoted commit, the step gave up after five minutes, and the live walk was skipped. The release itself was sound; it went unverified until both were started by hand (test on main: eight of eight; the walk: green).
+- **The repair.** `scripts/ci-dispatch.sh` waits until main is the commit to be checked (up to two minutes) before it starts anything, and says so plainly if it never is.
+- **The proof.** The next promotion: its checks appear at the promoted commit without a hand.

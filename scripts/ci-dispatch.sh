@@ -11,6 +11,16 @@ R=${GITHUB_REPOSITORY:?}
 say() { echo "$*"; [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "$*" >> "$GITHUB_STEP_SUMMARY"; return 0; }
 fail() { echo "::error title=promote ($title)::$1"; say "**$title**: $1"; exit 1; }
 
+# (11 Dec) A workflow started on main runs at whatever main is when GitHub reads the call. Asked a moment after the
+# promotion's push, it read the old head: the checks ran on the commit before, none appeared at the promoted one, and the
+# walk was skipped. So main is waited for first: up to two minutes, until it is the commit to be checked.
+for i in $(seq 1 24); do
+  at=$(gh api "repos/$R/branches/main" --jq '.commit.sha' 2>/dev/null)
+  [ "$at" = "$sha" ] && break
+  sleep 5
+done
+[ "$at" = "$sha" ] || fail "main is at ${at:0:8}, not ${sha:0:8}, two minutes after the push; $wf was not started."
+
 since=$(date -u -d '-2 min' +%Y-%m-%dT%H:%M:%SZ)
 # (10 Dec, #404) An input goes as -f "inputs[name]=value"; a bare -f name=value is a key GitHub does not know and it
 # refuses the whole call (the live walk was refused this way on 8, 10 and 10 Dec, and its reason was thrown away here).
