@@ -747,7 +747,8 @@
     quiet(firstArr && TOUCH ? 5000 : undefined); firstArr = false; clearTimeout(lineT); if (installTick) installTick();
     var w = items[slug]; if (!w || !w.el) return;
     var gp = document.documentElement.getAttribute('data-guide') || 'hints';
-    if (gp !== 'off' && w.guide && !w.el.querySelector('.st-line')) lineT = setTimeout(function () { if (cur !== slug) return; var p = document.createElement('p'); p.className = 'st-line'; p.textContent = firstLine(w.guide); w.el.appendChild(p); requestAnimationFrame(function () { p.classList.add('on'); }); }, sitting ? 9000 : gp === 'full' ? 7000 : LINE);
+    // (11 Dec, Will: "the description of the image needs to come off, it doesn't work") No line of the guide is laid over the
+    // picture any more: for a photograph it said what the eye already sees, and it sat on the plate. The guide is in its sheet (G).
     if (sitting) { clearTimeout(sitT); sitT = setTimeout(next, SIT); return; }
     var now = Date.now(); arrivals.push(now); arrivals = arrivals.filter(function (t) { return now - t < 60000; });
     var told = false; try { told = sessionStorage.getItem('wm_stay') === '1'; } catch (e) {}
