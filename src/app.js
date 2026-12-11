@@ -819,7 +819,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
       const e = can ? edition(w) : null;
       base = { at: Date.now(), v: { slug: w.slug, title: V.tidy(w.title), place: w.place || null, year: (w.taken_at || '').slice(0, 4) || null, maker: art ? art.name : m.name, makerSlug: V.makerSlug(m), artist: art ? { name: art.name, href: `/art/${art.slug}` } : null, life: art ? (app.locals.lifeline.dateWords(art) ? { years: app.locals.lifeline.dateWords(art) } : null) : app.locals.lifeline.text(m), width: w.width, height: w.height,
         img: `/img/${w.slug}/large`, thumb: `/img/${w.slug}/thumb`, guide: c ? c.text : (ag ? ag.transcript : null), study: !!(c && c.study && !c.studyHidden), audio: c ? `/closer/${w.slug}/audio` : (ag ? ag.src : null), spoken: ag ? ag.by : null, approved: !!(c && c.state === 'approved'),
-        price: can ? pr.price_cents : null, collect: can ? { url: `/buy/${w.slug}`, price: V.money(pr.price_cents), pocket: false, edition: e ? { size: e.size, sold: e.sold } : null } : null, printOpen: COL.on() && !can && app.locals.openPrints /* (#208) no price and no buy button over a picture; the print is on the record */ && app.locals.openPrints.can(w) ? { url: `/w/${w.slug}?from=wander#print`, from: V.money(app.locals.openPrints.sizes(w)[0].cents) } : null,
+        lic: !w.open && m.kind !== 'institution' && w.status === 'held' && q.uses.all(m.id).some(x => listed(R.parse(w.rules), x.key, w)), /* (11 Dec) the plate's second half reads License and opens the sheet */ price: can ? pr.price_cents : null, collect: can ? { url: `/buy/${w.slug}`, price: V.money(pr.price_cents), pocket: false, edition: e ? { size: e.size, sold: e.sold } : null } : null, printOpen: COL.on() && !can && app.locals.openPrints /* (#208) no price and no buy button over a picture; the print is on the record */ && app.locals.openPrints.can(w) ? { url: `/w/${w.slug}?from=wander#print`, from: V.money(app.locals.openPrints.sizes(w)[0].cents) } : null,
         hat: ap ? { n: ap.n, mine: false } : null, bravo: ap && ap.bravo ? { mine: false } : null, sheet: app.locals.sheets ? (() => { try { return app.locals.sheets.of(w); } catch (e) { return null; } })() : null } };
       wanderBase.set(key, base); if (wanderBase.size > 2000) wanderBase.delete(wanderBase.keys().next().value);
     }
@@ -1277,6 +1277,15 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const rules = R.parse(w.rules);
     if (!q.uses.all(maker.id).some(u => listed(rules, u.key, w))) return res.redirect(`/w/${w.slug}`); // nothing to license (open, or every use closed)
     res.send(V.buy({ w, maker, rules, ask: app.locals.askAbout ? app.locals.askAbout(w) : '', simply: app.locals.saidSimply ? app.locals.saidSimply(maker, q.uses.all(maker.id).filter(u => listed(rules, u.key, w)).map(u => priced(u, w))) : '', mine: heldBy(req, w), uses: q.uses.all(maker.id).filter(u => listed(rules, u.key, w)).map(u => priced(u, w)), chosen: req.query.use, renews: /^WM-\d{4}-\d{6}$/.test(String(req.query.renews || '')) ? req.query.renews : null, instant: !!stripe }));
+  });
+
+  // The License sheet (usesheet.js): the uses of one work and their fees, as a fragment laid over the picture by
+  // public/license.js. The same list, by the same rules, as the license page above; one work is read, by its slug.
+  app.get('/use/:slug', (req, res) => {
+    const w = q.work.get(req.params.slug); const maker = w && mk(w);
+    if (!w || !maker || w.status !== 'held') return res.status(404).send('<section class="lcs"><p class="lcs-l">This work is not offered for license here.</p></section>');
+    const rules = R.parse(w.rules); const uses = w.open ? [] : q.uses.all(maker.id).filter(u => listed(rules, u.key, w)).map(u => priced(u, w));
+    res.set('Cache-Control', 'private, no-store').send(require('./usesheet').sheet({ w, maker, uses, rules, mine: heldBy(req, w), instant: !!stripe, record: `/m/${V.makerSlug(maker)}/${w.slug}`, money: V.money, tidy: V.tidy }));
   });
 
   // One tap: a priced use goes straight to Stripe Checkout (Apple Pay, Google Pay, Link, cards).

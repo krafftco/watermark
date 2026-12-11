@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.131.0 · The License button · 11 December 2026
+
+- **License, on the picture.** In Wander, where a work can be licensed, the pill under its title now reads Wander | License. Pressing License opens a sheet over the picture: each way the work may be used, in plain words, with the maker's fee, and one press on to license it with that use chosen. The work's record is one press further, in the sheet. No price is shown on the picture itself. A work with nothing to license keeps "Watermark" as before.
+
 ## 1.130.2 · No description over the picture · 11 December 2026
 
 - In Wander, the line of text that appeared over a picture after a while is gone. For a photograph it described what was already in view, and it sat on top of the title. The guide is still there when asked for.
