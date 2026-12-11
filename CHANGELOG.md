@@ -5,6 +5,15 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.130.0 · The album as an event · 11 December 2026
+
+- **An album says where and when.** Under its name: the day the photographs were shot (a night belongs to the day it began), the venue and city, who hosted and who edited. The maker sets these on the album's desk; left empty, the place most of the pictures carry is shown, and nothing is shown for what is not known.
+- **An album can be shown on your page, as an event.** Off unless you turn it on, and only with the host's yes: you give their name and say they agreed, and the house keeps both. Your page then lists it under Events, newest first, with its cover, the day, the place and the count. An album behind a private door, or with a photograph that may show a child, has not been read, or is kept back, cannot be shown; taking it off is one press.
+- **One request for many photographs.** In an album for looking and choosing, a person marks what they want with a heart and asks for all of it at once. Each working use shows the maker's listed fee, and the sum at that fee; nothing is charged and no license is made until the maker answers. The request is kept on the album's desk with who asked, how many, the use and the sum.
+- **A choice can be paid at once.** Where every photograph chosen can be licensed for a use at its listed fee, the client may pay for all of them in one checkout. Each photograph is its own license with its own agreement, granted when the payment is confirmed. A photograph that needs the maker's word first (a release, the full file, the maker's approval, no listed fee) keeps the whole choice to asking. Leaving the checkout charges nothing and leaves nothing on the maker's desk.
+- **Requests shows only what was asked.** Every photograph in a look-and-choose album had been listed in the maker's Requests as waiting, though nobody had asked for it. They no longer are; a client's choice from an album appears there as one line, with the sum.
+- **An album can be narrowed to one person.** The people credited in an album are listed with the number of pictures each is in; a tap shows only theirs, and the address can be sent. Only people who linked themselves to a picture and keep their credit on are listed. Nobody is named by the house, and never by a face.
+
 ## 1.128.1 · Ready for more people · 10 December 2026
 
 - **The open register comes a page at a time.** `/ledger.json` served every entry in one read; it now serves 1,000 and a link to the next page. A short register reads as before, and the open checker checks any page alone.

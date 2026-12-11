@@ -78,7 +78,7 @@ function mountRequests(app, { db, C, q, mail, ledger, V, stripe, checkoutUrl, gr
   app.get('/account/requests', (req, res) => {
     const m = makerOf(req) || (req.query.maker && isStudio(req) ? db.prepare('SELECT * FROM makers WHERE handle=?').get(String(req.query.maker)) : null);
     if (!m) return res.redirect('/signin?next=/account/requests');
-    res.send(requestsPage({ m, list: listFor(m.id), needsMaster, first: queue(m.id)[0] || null, month: earnedThisMonth(m.id), ok: req.query.ok || null, base: C.base, write: writeForm(m, req.query.write ? String(req.query.write) : null, req.query.why ? String(req.query.why).slice(0, 200) : null) }));
+    res.send(requestsPage({ m, choices: app.locals.albumAsks ? app.locals.albumAsks.open(m.id) : [], list: listFor(m.id), needsMaster, first: queue(m.id)[0] || null, month: earnedThisMonth(m.id), ok: req.query.ok || null, base: C.base, write: writeForm(m, req.query.write ? String(req.query.write) : null, req.query.why ? String(req.query.why).slice(0, 200) : null) }));
   });
   app.get('/account/requests/:ref', (req, res) => {
     const l = full(req.params.ref); if (!l) return res.sendStatus(404);
@@ -201,16 +201,16 @@ function mountRequests(app, { db, C, q, mail, ledger, V, stripe, checkoutUrl, gr
 // ---- The desk ----
 const short = d => { try { return new Date(d.replace(' ', 'T') + (/[Z+]/.test(d) ? '' : 'Z')).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
 const STATUS = { requested: 'Waiting for you', awaiting_payment: 'Accepted · awaiting payment', offered: 'Written · waiting for them', active: 'Licensed', declined: 'Declined', expired: 'Ended' };
-function requestsPage({ m, list, needsMaster, first, month, ok, base = '', write = '' }) {
+function requestsPage({ m, choices = [], list, needsMaster, first, month, ok, base = '', write = '' }) {
   setDeskPath('/account/requests');
   const open = list.filter(l => l.status === 'requested'), rest = list.filter(l => l.status !== 'requested');
   const row = l => `<a class="rq" href="/account/requests/${esc(l.ref)}"><img src="/img/${esc(l.slug)}/thumb" alt="" loading="lazy"><span class="rq-t"><b>${esc(l.title)}</b><small>${esc(l.use_name)} · ${esc(l.licensee_name)}${l.licensee_company ? `, ${esc(l.licensee_company)}` : ''}</small></span><span class="rq-m">${l.price_cents ? money(l.price_cents) : 'No fee set'}${l.status === 'requested' && needsMaster(l) ? '<i>Needs the master</i>' : ''}</span><span class="rq-s s-${esc(l.status)}">${esc(STATUS[l.status] || l.status)}</span><span class="rq-d">${short(l.created_at)}</span></a>`;
   return layout({ title: 'Requests · Watermark', studio: true, body: `<section class="studio-wrap hd rq-pg"><p class="k">Your studio</p><h1>Requests.</h1>
 ${ok ? `<p class="ok rq-ok">${esc(ok)}</p>` : ''}
 <div class="rq-top"><div class="rq-sum"><p class="lede">What people have asked of your work. Accept at a fee and a payment link goes out; the file and certificate follow payment. Or decline, with a word.</p>
-<dl class="rq-nums"><div><dt>Waiting</dt><dd>${open.length}</dd></div><div><dt>Earned this month</dt><dd>${money(month.cents)}<small>${month.n} paid</small></dd></div></dl></div>
-${first ? `<a class="jewel rq-go" href="/account/requests/${esc(first)}">Clear the desk<small>${open.length} waiting · one after another</small></a>` : `<div class="rq-clear"><p class="k">All clear</p><p>Nothing waits for you. New requests arrive here and by mail.</p></div>`}</div>
-${open.length ? `<h2>Waiting for you</h2><div class="rq-list">${open.map(row).join('')}</div>` : ''}
+<dl class="rq-nums"><div><dt>Waiting</dt><dd>${open.length + choices.length}</dd></div><div><dt>Earned this month</dt><dd>${money(month.cents)}<small>${month.n} paid</small></dd></div></dl></div>
+${!first && choices.length ? `<a class="jewel rq-go" href="${esc(choices[0].href)}">Answer the choice<small>${choices.length} waiting from your albums</small></a>` : first ? `<a class="jewel rq-go" href="/account/requests/${esc(first)}">Clear the desk<small>${open.length} waiting · one after another</small></a>` : `<div class="rq-clear"><p class="k">All clear</p><p>Nothing waits for you. New requests arrive here and by mail.</p></div>`}</div>
+${open.length || choices.length ? `<h2>Waiting for you</h2><div class="rq-list">${choices.map(c => `<a class="rq rq-set" href="${esc(c.href)}">${c.slug ? `<img src="/img/${esc(c.slug)}/thumb" alt="" loading="lazy">` : '<span></span>'}<span class="rq-t"><b>${c.n === 1 ? 'One photograph' : `${c.n} photographs`} from ${esc(c.title)}</b><small>${esc(c.use_name || '')} · ${esc(c.name)}${c.company ? `, ${esc(c.company)}` : ''}</small></span><span class="rq-m">${c.each_cents != null ? `${money(c.each_cents * c.n)}<i>at your listed fee</i>` : 'No fee set'}</span><span class="rq-s s-requested">Waiting for you</span><span class="rq-d">${esc(String(c.when).replace(/^\w+, /, '').replace(/, \d{4}$/, ''))}</span></a>`).join('')}${open.map(row).join('')}</div>` : ''}
 ${rest.length ? `<h2>Licensed, and answered</h2><div class="rq-list rq-done">${rest.map(row).join('')}</div>` : ''}
 ${m.kind === 'maker' || m.kind === 'institution' || !m.kind ? `<h2 id="reply">Your reply link</h2>
 <p>When someone asks in a comment or a message to use your photograph, answer with this address. They choose the photograph and say what it is for. A use you have priced is paid at once; a use priced at nothing is licensed for credit; anything else comes here as one request. You both receive the agreement, and it is recorded.</p>

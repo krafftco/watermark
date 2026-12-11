@@ -52,6 +52,22 @@ never used as a tool's button where a plain verb exists.
 - Explanations are a single short line in the muted colour, or behind a ⓘ; never a paragraph above a form.
 - Long forms are split: the few things that must be given now, the rest editable afterwards.
 
+## Forms and desks
+
+Will, 10 Dec: "companies do a shit job with forms, we should make them beautiful. Easy to use and delightful… Our back end should look as good as the front end. Because we want makers living in there… I want makers to fall in love with their craft again."
+
+A desk is held to the standard of the public rooms: the same type, the same space, the maker's own pictures in view. Each of these can be checked on a page:
+
+- **The work is on the desk.** A row about a photograph shows the photograph. A desk with no picture on it is a spreadsheet.
+- **One thing waits, said once.** A desk opens on what needs the maker, with one button to begin, and says "all clear" when nothing does. Nothing is listed as waiting that nobody asked for.
+- **A form asks only what it cannot know.** What the house holds is filled in (the client's name, the day from the photographs, the listed fee). Three fields before the button, or it is split.
+- **Every field has a name a person can read aloud**, a visible label or an `aria-label`; a choice of few is shown as the choices, with what each costs or means beside it, never as a bare menu.
+- **The answer is one press away from the question**, and the page says what will happen before it is pressed ("nothing is charged here").
+- **Sums are worked out for the person**, in the house's hand, and change as they choose.
+- **After the press, the page says what happened and what comes next**, in a sentence; never a bare "Saved."
+- **Dates are the maker's day** (New York until a maker sets their own), never the server's.
+- **On a phone every control is 44 px and nothing scrolls sideways.**
+
 ## The look
 
 - The picture is shown whole, never cropped to fill a tile on a page about that picture; tiles in a grid may crop.
