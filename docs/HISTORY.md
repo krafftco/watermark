@@ -732,6 +732,10 @@ Found on a phone: the page 24 px wider than the window (`.rq-head` fell to `1fr`
 
 Will, with a picture of Wander: "the description of the image needs to come off, it doesn't work." It was the line of 18 Oct ("One line of the guide, for those who stay", `.st-line`): the first sentence of the work's guide, faded in over the foot of the picture after twenty seconds (seven with the guide set to full, nine when sitting). For a photograph the guide's first sentence says what is in the frame, and when the plate was showing the line sat on the title, the place and the two buttons. `arrive()` no longer makes it; its rule is gone from the stylesheet. The guide itself is untouched: its sheet (G, Look closer) and the reading aloud when sitting. `docs/WANDER.md`'s ten sentences do not name the line. `test/noline.js`.
 
+## 11 Dec 2026 · The house opens without reading its works (app.js `/studio`, #94)
+
+See `docs/STABILITY.md`, 11 Dec. `const all = SELECT * FROM works WHERE maker_id=? LIMIT 5000` is gone from the `/studio` route; `own(sql)` counts. "To register" follows `copyright.js`'s `notOurs` for the house's own maker in SQL (`open IS NULL AND artist_id IS NULL`); "to number" and "below full resolution" as before, the last by `width * height` against `MIN_MP.campaign`. The old count stopped at five thousand rows; these do not.
+
 ## 11 Dec 2026 · The License button and its sheet (usesheet.js, public/license.js, stroll.js, app.js)
 
 Will: "we need to make licensing or buying easy on Watermark. Seamless… should we consider the Watermark license button? I think so, where you can tap a button and be able to see the different usage. Because most people don't know to hit Watermark to toggle." And, the same hour, on what the house must not become: no pool sold by subscription, the maker's own fee, the price following the use.

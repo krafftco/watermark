@@ -2416,7 +2416,11 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
   app.get('/studio', studioOnly, (req, res) => {
     // (13 Nov) Counts for the whole house; rows only for the house's own works (the lines below ask about those alone).
     const HT = houseTotals();
-    const all = db.prepare('SELECT * FROM works WHERE maker_id=? ORDER BY id DESC LIMIT 5000').all(maker.id);
+    // (11 Dec; Will: "it loads and then shows Watermark caught a cold… something on it is running and is requiring too much")
+    // This page read up to five thousand whole rows of the house's own works (every column of each, their readings and
+    // papers with them) to count three things, and the website did not answer while it did. The three are counted by the
+    // database now; no row of a work is read to open the house. (#94)
+    const own = sql => db.prepare(`SELECT COUNT(*) n FROM works WHERE maker_id=? AND ${sql}`).get(maker.id).n;
     const sum = sql => db.prepare(sql).get().s || 0;
     const paid = "l.status IN ('active','expired')";
     const collected = sum(`SELECT SUM(l.price_cents) s FROM licenses l JOIN uses u ON u.id=l.use_id WHERE ${paid} AND u.key='social'`);
@@ -2441,9 +2445,9 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
       { n: db.prepare("SELECT COUNT(*) n FROM licenses WHERE status='active' AND ends_at IS NOT NULL AND ends_at <= ?").get(new Date(Date.now() + 60 * 864e5).toISOString()).n, label: ' licenses ending within 60 days', href: '/studio/activity' },
       { n: n("SELECT COUNT(*) n FROM sightings WHERE status='new'"), label: ' sightings of your work to look at', href: '/studio/sightings' },
       { n: HT.missing, label: ' works missing part of their record', href: '/studio/trove?sort=unfinished' },
-      { n: all.filter(w => w.maker_id === maker.id && ['held', 'hidden'].includes(w.status) && !w.copyright_reg && !w.copyright_group && (!app.locals.copyrightRegistrable || app.locals.copyrightRegistrable(w))).length, label: ' photographs of the house not yet registered with the U.S. Copyright Office', href: '/studio/copyright' },
-      { n: all.filter(w => w.maker_id === maker.id && !w.open && !w.edition_size && w.status === 'held').length, label: ' public photographs of the house not yet numbered as editions', href: '/studio/editions' },
-      { n: all.filter(w => w.maker_id === maker.id && !w.open && w.status === 'held' && !meets(w, 'campaign')).length, label: ' public photographs of the house held below full resolution: upload their masters', href: '/studio/masters#need' },
+      { n: own("status IN ('held','hidden') AND COALESCE(copyright_reg,'')='' AND COALESCE(copyright_group,0)=0 AND open IS NULL AND artist_id IS NULL"), /* the house's own to register: not open, not another artist's (copyright.js notOurs) */ label: ' photographs of the house not yet registered with the U.S. Copyright Office', href: '/studio/copyright' },
+      { n: own("status='held' AND open IS NULL AND COALESCE(edition_size,0)=0"), label: ' public photographs of the house not yet numbered as editions', href: '/studio/editions' },
+      { n: own(`status='held' AND open IS NULL AND COALESCE(width,0) * COALESCE(height,0) < ${MIN_MP.campaign * 1e6}`), label: ' public photographs of the house held below full resolution: upload their masters', href: '/studio/masters#need' },
     ];
     // The twelve that have earned or been seen most: found by their counts, then read whole (24 rows at most).
     const topIds = [...new Set([
