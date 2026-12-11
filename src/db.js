@@ -77,7 +77,7 @@ function open(file) {
     intended_use TEXT,
     price_cents INTEGER,
     currency TEXT NOT NULL DEFAULT 'usd',
-    status TEXT NOT NULL DEFAULT 'requested', -- requested | awaiting_payment | active | declined | expired
+    status TEXT NOT NULL DEFAULT 'requested', -- requested | awaiting_payment | active | declined | expired | proof (shown in a look-and-choose album, not asked for) | left (a checkout begun and left)
     stripe_session TEXT,
     download_token TEXT,
     starts_at TEXT, ends_at TEXT,

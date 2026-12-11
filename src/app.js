@@ -1769,6 +1769,58 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const all = db.prepare("SELECT ref FROM licenses WHERE set_ref=?").all(setRef);
     for (const x of all) { fillBuyer(x.ref, s); grant(x.ref, { paid: true, session: s }); } // the session carries the address a print needs (5 Nov, pieces together)
   }
+  // (#410, Will 10 Dec: "both") A choice from an album, paid at once: several photographs, one working use, one checkout.
+  // Each photograph is its own license, priced and bound exactly as POST /buy/:slug binds one (the same use, the same
+  // rules, the same contract assembled and fingerprinted, the same share to the house), held together by `set_ref`
+  // ('album:<ref>') and granted together when Stripe says it is paid (grantSet: the webhook, the way back, or settle).
+  // A photograph that could not be bought alone cannot be bought here: no listed fee, a use its rules or a missing
+  // release close, the maker's own approval asked, or the full file needed. Then the choice is asked for instead.
+  const albumSet = {
+    on: () => !!stripe,
+    quote(ws, key) {
+      const items = ws.map(w => { const maker = mk(w); const u0 = maker ? q.use.get(maker.id, String(key || '')) : null; if (!u0 || u0.kind !== 'license') return { w, ok: false };
+        const u = priced(u0, w), rules = R.parse(w.rules); let t = null; try { t = K.terms({ use: u, add: [], extras: [], never: rules.never, base: u.price_cents, transfer: rules.transfer || null }); } catch (e) { t = null; }
+        const ok = !!t && !t.ask && u.price_cents != null && t.price > 0 && !w.open && !rules.approve && !u.needsMaster && ['held', 'hidden'].includes(w.status) && listed(rules, u.key, w);
+        return { w, maker, u, rules, t, ok, price: ok ? t.price : null }; });
+      const all = items.length > 0 && items.every(x => x.ok);
+      return { items, all, total: all ? items.reduce((a, x) => a + x.price, 0) : null };
+    },
+    async open({ ws, key, name, email, company, note, label, success, cancel }) {
+      if (!stripe) return null; const Q = albumSet.quote(ws, key); if (!Q.all || Q.items.length > 100) return null;
+      const setRef = `album:${nextRef()}`; const said = [label, note].filter(Boolean).join('\n').slice(0, 2000) || null;
+      const refs = Q.items.map(x => { const ref = nextRef(); const u = { ...x.u, price_cents: x.t.price }; const t = { ...x.t, house: u.house_cents || 0 }; t.maker = t.price - t.house;
+        t.version = 'standard-2021-counsel/v0'; t.hash = require('crypto').createHash('sha256').update(JSON.stringify(K.assemble({ t, work: x.w.title, maker: x.maker.name, ref }))).digest('hex');
+        db.prepare("INSERT INTO licenses (ref,work_id,use_id,licensee_name,licensee_email,licensee_company,intended_use,price_cents,status,conditions,rights,set_ref) VALUES (?,?,?,?,?,?,?,?,'awaiting_payment',?,?,?)")
+          .run(ref, x.w.id, u.id, name || 'Buyer', email || '', company || null, said, u.price_cents, R.conditions(x.rules) || null, JSON.stringify(t), setRef);
+        stampHouse(ref, u); return ref; });
+      ledger.append(db, 'license.checkout', refs[0], { set: setRef, works: Q.items.map(x => x.w.slug), use: String(key) });
+      try {
+        const ss = await stripe.checkout.sessions.create({ mode: 'payment', ...(email ? { customer_email: email } : {}),
+          line_items: Q.items.map(x => ({ quantity: 1, price_data: { currency: 'usd', unit_amount: x.t.price, product_data: { name: `${V.tidy(x.w.title)}: ${x.u.name}`, description: `Photograph by ${x.maker.name}. ${x.u.description}`.slice(0, 480), images: [`${C.base}/img/${x.w.slug}/thumb`] } } })),
+          custom_fields: company ? [] : [{ key: 'company', label: { type: 'custom', custom: 'Company or publication' }, type: 'text', optional: true }],
+          metadata: { ref: refs[0], set: setRef },
+          custom_text: { submit: { message: `By paying you accept the Standard Content License Agreement for each photograph in this order (${refs.length}, from ${refs[0]}), with the rights shown on Watermark: ${C.base}/contract/${Q.items[0].w.slug}?use=${Q.items[0].u.key} and the terms of the house: ${C.base}/terms`.slice(0, 1150) } },
+          success_url: `${success}${success.includes('?') ? '&' : '?'}paid=${encodeURIComponent(setRef)}&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${cancel}${cancel.includes('?') ? '&' : '?'}left=${encodeURIComponent(setRef)}` });
+        db.prepare('UPDATE licenses SET stripe_session=? WHERE set_ref=?').run(ss.id, setRef);
+        return { url: ss.url, set: setRef, refs, total: Q.total };
+      } catch (e) { console.error('[album set]', e.message); db.prepare("DELETE FROM licenses WHERE set_ref=? AND status='awaiting_payment'").run(setRef); return null; }
+    },
+    rows: setRef => /^album:WM-/.test(String(setRef || '')) ? db.prepare('SELECT l.ref, l.status, l.price_cents, l.download_token, l.stripe_session, w.slug, w.title FROM licenses l JOIN works w ON w.id=l.work_id WHERE l.set_ref=? ORDER BY l.id LIMIT 200').all(String(setRef)) : [],
+    // The way back from Stripe: granted only when Stripe itself says this very session is paid and names this set.
+    async settle(setRef, sessionId) { const rows = albumSet.rows(setRef); if (!rows.length || !stripe) return rows; if (rows.every(r => r.status === 'active')) return rows;
+      try { const s = await stripe.checkout.sessions.retrieve(String(sessionId || rows[0].stripe_session || '')); if (s && s.id === rows[0].stripe_session && s.metadata && s.metadata.set === setRef && s.payment_status === 'paid') grantSet(setRef, s); } catch (e) { console.error('[album set] settle', e.message); }
+      return albumSet.rows(setRef); },
+    // Left without paying: the unpaid licenses are set aside ('left', a state no desk lists), so nothing stands on the maker's desk as awaiting payment.
+    // Never when Stripe says it was paid, or cannot be asked.
+    async drop(setRef) { const rows = albumSet.rows(setRef); if (!rows.length || !stripe || !rows.every(r => r.status === 'awaiting_payment') || !rows[0].stripe_session) return false;
+      try { const s = await stripe.checkout.sessions.retrieve(rows[0].stripe_session); if (!s || s.payment_status === 'paid') { if (s) grantSet(setRef, s); return false; }
+        await stripe.checkout.sessions.expire(rows[0].stripe_session); // the checkout is shut at Stripe first, so it can never be paid after its licenses are gone
+      } catch (e) { return false; }
+      db.prepare("UPDATE licenses SET status='left', updated_at=datetime('now') WHERE set_ref=? AND status='awaiting_payment'").run(String(setRef)); // kept, not deleted: a number once given is not given again
+      try { ledger.append(db, 'license.checkout.left', rows[0].ref, { set: setRef }); } catch (e) { /* */ } return true; },
+  };
+  app.locals.albumSet = albumSet;
   // Paid but not yet granted (18 Oct: a $5 Collect paid in place went through at Stripe, but the page's call and the
   // webhook both missed it, during a restart). The house asks Stripe itself: every few minutes, every license still
   // awaiting payment from the last three days is checked, and what Stripe says is paid is granted, with the buyer's
