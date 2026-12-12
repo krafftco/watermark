@@ -5,6 +5,20 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.134.1 · The forms a company fills, and the head of its desk · 12 December 2026
+
+- The forms for brands and agencies are set anew: no boxes, a soft field that lifts to white under the hand, each choice a tile that says what it means, where and how long as one control, channels as chips, and the fee as a figure.
+- As the form is filled, the page reads back in one sentence what is being asked for, in the same words the agreement will use.
+- The rights desk opens on four figures: in force, ending within 30 days, placements, and placements outside a license.
+
+## 1.134.0 · A photograph that exists, on your own terms · 12 December 2026
+
+- A company that finds a photograph can now ask for it on its own terms: how it would use it, where, for how long, and what it would pay. The artist answers; they agree the fee and the terms between them, on the company's own agreement if it has one.
+- The company pays once. The file is on its desk and the license runs that day; there is nothing to deliver by hand or approve. The artist is paid on the Friday after it clears, and the license is on the company's rights desk.
+- The way in is on every photograph's License sheet.
+- A photograph the artist has kept back, one that waits on a person's release for a company's use, or one asked for exclusively while another company holds a license, is not paid for until that is settled, and the page says which.
+- The words and the agreement are drafts for counsel (question 62).
+
 ## 1.133.2 · Turning the phone keeps the picture · 12 December 2026
 
 - In Wander, turning the phone on its side or back could leave you on the next picture. It now stays on the one you were looking at.

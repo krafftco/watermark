@@ -33,7 +33,7 @@ const { createApp } = require('../src/app');
   // 2
   const dana = cookieOf('dana@lumen.example');
   r = await get('/yours/licenses', dana); assert.strictEqual(r.status, 200); assert(/no-store/.test(r.cc), 'never kept by a cache');
-  assert(/2 licenses in force, 1 ending within 30 days, 1 ended, 1 waiting\./.test(r.body), 'the count: ' + (r.body.match(/<p class="rgd-n">[^<]*/) || [])[0]);
+  assert(/<b>2<\/b><span>in force<\/span>/.test(r.body) && /<b>1<\/b><span>ending within 30 days<\/span>/.test(r.body) && /1 ended\. 1 waiting\./.test(r.body), 'the count: ' + (r.body.match(/<div class="rgd-figs">[\s\S]*?<\/p>/) || [])[0]);
   assert(r.body.includes('Harbor at Dusk') && r.body.includes('The Long Table') && r.body.includes('Winter Field') && !r.body.includes('WM-2026-000201') && !r.body.includes('Elsewhere'), 'its own licenses, whatever the case of the address, and no one else’s');
   assert(!r.body.includes('WM-2026-000105'), 'a print is the person’s own, not a license of a use');
   assert(/France only; online only on Instagram and TikTok; not as paid advertising/.test(r.body) && /Worldwide/.test(r.body) && /For a company/.test(r.body) && /Before an audience/.test(r.body), 'the use and where');
@@ -74,7 +74,7 @@ const { createApp } = require('../src/app');
   const pb = db.prepare("SELECT * FROM briefs WHERE title='Plain brief'").get(); r = await get(`/b/${pb.token}`); assert(/For a company, in the United States, for a year, not exclusively</.test(r.body.replace(/\s*<\/p>/, '<')) || /not exclusively<\/p>/.test(r.body), 'a brief that names none reads as before');
   db.prepare("UPDATE briefs SET status='done', approved_at=? WHERE id=?").run(new Date(Date.now() - 350 * 864e5).toISOString(), br.id);
   r = await get('/yours/licenses', dana); assert(r.body.includes(br.ref) && r.body.includes('Spring portraits') && /Worldwide; online only on Instagram and TikTok; not as paid advertising/.test(r.body) && r.body.includes(`href="/b/${br.token}"`), 'a license that came by a brief is on the desk, with its own desk as the record');
-  assert(/3 licenses in force, 2 ending within 30 days/.test(r.body), 'and counted: ' + (r.body.match(/<p class="rgd-n">[^<]*/) || [])[0]);
+  assert(/<b>3<\/b><span>in force<\/span>/.test(r.body) && /<b>2<\/b><span>ending within 30 days<\/span>/.test(r.body), 'and counted: ' + (r.body.match(/<p class="rgd-n">[^<]*/) || [])[0]);
   await post('/yours/licenses/share', { email: 'sam@lumen.example' }, dana); r = await get('/yours/licenses', sam); assert(r.body.includes(br.ref) && !r.body.includes(br.token), 'a colleague sees it and is not handed the brief’s desk');
   srv.close(); console.log('rightsdesk: holds');
 })().catch(e => { console.error(e); process.exit(1); });
