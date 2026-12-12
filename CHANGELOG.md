@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.134.2 · An exclusive license, kept by the house · 12 December 2026
+
+- When a company holds a photograph exclusively, the house now keeps that promise itself: while the license runs, the uses another company would take (editorial, a company's own, a campaign) are not offered on that photograph, a request already waiting cannot be accepted, and another company's ask for it is turned away at the door with the date it ends.
+- Collecting, prints and personal uses stay open, as the agreement says.
+- The License sheet says when a photograph is held, and until when.
+
 ## 1.134.1 · The forms a company fills, and the head of its desk · 12 December 2026
 
 - The forms for brands and agencies are set anew: no boxes, a soft field that lifts to white under the hand, each choice a tile that says what it means, where and how long as one control, channels as chips, and the fee as a figure.

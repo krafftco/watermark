@@ -70,6 +70,31 @@ const { createApp } = require('../src/app');
   await artist.form(`/account/briefs/${b2.ref}/accept/${o3.id}`, {}); await client.form(`/b/${b2.token}/pay`, {});
   assert.strictEqual(db.prepare('SELECT status FROM briefs WHERE id=?').get(b2.id).status, 'done', 'agreed again without it, and licensed');
 
+  // Exclusively, and kept by the house: a second photograph licensed exclusively is closed to every other company
+  // while that runs, and stays open to collectors.
+  { const house = db.prepare('SELECT id FROM makers ORDER BY id LIMIT 1').get().id; const cols = db.prepare("SELECT name FROM pragma_table_info('uses')").all().map(c => c.name).filter(c => c !== 'id' && c !== 'maker_id');
+    if (!db.prepare('SELECT 1 AS x FROM uses WHERE maker_id=?').get(ari.id)) db.prepare(`INSERT INTO uses (maker_id, ${cols.join(', ')}) SELECT ?, ${cols.join(', ')} FROM uses WHERE maker_id=?`).run(ari.id, house); }
+  const big = path.join(dir, 'big.jpg'); await sharp({ create: { width: 6100, height: 4070, channels: 3, background: { r: 90, g: 120, b: 140 } } }).jpeg().toFile(big);
+  const w4 = await (async () => { const x = await app.locals.registerWork({ file: big, title: 'Held Alone', makerId: ari.id, originalName: 'big.jpg' }); db.prepare("UPDATE works SET status='held' WHERE id=?").run(x.id); return db.prepare('SELECT * FROM works WHERE id=?').get(x.id); })();
+  t = await (await client.go(`/use/${w4.slug}`)).text(); const openBefore = /use=commercial/.test(t);
+  await ask(w4, { exclusive: '1', term: '12' }); const b4 = db.prepare('SELECT * FROM briefs WHERE work_id=?').get(w4.id);
+  await artist.form(`/account/briefs/${b4.ref}/say`, { fee: '7000', uses: 'commercial', territory: 'us', term: '12', exclusive: '1' }); const o5 = db.prepare("SELECT * FROM commission_msgs WHERE brief_id=? AND kind='offer'").get(b4.id);
+  // a request from another company is already waiting when the exclusive begins
+  db.prepare("INSERT INTO licenses (ref, work_id, use_id, licensee_name, licensee_email, licensee_company, status) VALUES ('WM-2026-000950',?,?,?,?,?,'requested')").run(w4.id, use, 'Sam', 'sam@other.example', 'Other Co');
+  await client.form(`/b/${b4.token}/t/${ari.id}/accept/${o5.id}`, {}); await client.form(`/b/${b4.token}/pay`, {});
+  assert.strictEqual(db.prepare('SELECT status FROM briefs WHERE id=?').get(b4.id).status, 'done', 'licensed exclusively');
+  const full4 = db.prepare('SELECT * FROM works WHERE id=?').get(w4.id);
+  assert(app.locals.briefHolds(full4, 'commercial') && app.locals.briefHolds(full4, 'campaign') && app.locals.briefHolds(full4, 'editorial') && !app.locals.briefHolds(full4, 'personal') && !app.locals.briefHolds(full4, 'print'), 'closed to companies, open to collectors and prints');
+  assert(!app.locals.briefHolds(db.prepare('SELECT * FROM works WHERE id=?').get(w.id), 'commercial'), 'a license that is not exclusive closes nothing');
+  t = await (await client.go(`/use/${w4.slug}`)).text(); assert(!/use=commercial/.test(t) && !/use=campaign/.test(t) && /holds this photograph exclusively until/.test(t), 'the License sheet no longer offers a company’s uses, and says why' + (openBefore ? '' : ' (it did not offer them before either)'));
+  assert(openBefore, 'the sheet offered a company’s use before the exclusive');
+  r = await client.go(`/license/${w4.slug}?use=commercial`); assert(r.status !== 200 || !/name="licensee_email"|Pay /.test(await r.text()), 'the license page does not sell it');
+  t = await (await client.go(`/brands?to=ari&work=${w4.slug}`)).text(); assert(/This photograph is held\./.test(t) && !/id="brief"/.test(t), 'and another company is told at the door');
+  r = await artist.form('/account/requests/WM-2026-000950/accept', { fee: '900' }); assert.strictEqual(db.prepare("SELECT status FROM licenses WHERE ref='WM-2026-000950'").get().status, 'requested', 'a request that was waiting cannot be accepted while it runs');
+  // when the term has run, it opens again
+  db.prepare("UPDATE briefs SET approved_at=datetime('now','-13 months') WHERE id=?").run(b4.id); await new Promise(z => setTimeout(z, 20)); db.prepare('UPDATE briefs SET status=status WHERE id=?').run(b4.id);
+  app.locals.briefs.stops({ ...b4, id: -1, exclusive: 0 }); assert(!app.locals.briefHolds(full4, 'commercial'), 'and it opens again when the term has run');
+
   // Kept back after the asking: not paid for. And never offered at the door.
   await ask(w3); const b3 = db.prepare('SELECT * FROM briefs WHERE work_id=?').get(w3.id);
   await artist.form(`/account/briefs/${b3.ref}/say`, { fee: '800', uses: 'commercial', territory: 'us', term: '12' }); const o4 = db.prepare("SELECT * FROM commission_msgs WHERE brief_id=? AND kind='offer'").get(b3.id);
