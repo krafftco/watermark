@@ -45,16 +45,16 @@ const { createApp } = require('../src/app');
   // 4
   r = await get('/yours/licenses.csv', dana); assert(r.status === 200 && /text\/csv/.test(r.type)); const lines = r.body.replace(/^﻿/, '').trim().split('\r\n');
   assert.strictEqual(lines.length, 5); assert(lines[0].startsWith('"Reference","Work","Maker","Use","Where","Held by","From","Until","State","Days left","Record"'));
-  assert(lines[1].startsWith('"WM-2026-000102","The Long Table"') && lines[1].includes('"France only; online only on Instagram and TikTok; not as paid advertising","Lumen Goods"') && lines[1].endsWith('"http://localhost/c/WM-2026-000102"'), lines[1]);
+  assert(lines[1].startsWith('"WM-2026-000102","The Long Table"') && lines[1].includes('"France only; online only on Instagram and TikTok; not as paid advertising","Lumen Goods"') && lines[1].includes('"http://localhost/c/WM-2026-000102"'), lines[1]);
   assert(lines.some(l => l.includes('"\'=Formula Title"')), 'a title that looks like a formula is text');
   // 5. the team: the holder names a colleague, who sees the desk and can change nothing
   const post = async (u, o, cookie) => { const r = await fetch(B + u, { method: 'POST', redirect: 'manual', headers: { cookie: cookie || '', 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() }); return { status: r.status, loc: r.headers.get('location') }; };
   const sam = cookieOf('sam@lumen.example');
   r = await get('/yours/licenses', sam); assert(/No license is held at this address yet/.test(r.body), 'a colleague sees nothing until named');
-  r = await post('/yours/licenses/share', { email: 'not an address' }, dana); assert.strictEqual(r.loc, '/yours/licenses?said=bad'); r = await post('/yours/licenses/share', { email: 'dana@lumen.example' }, dana); assert.strictEqual(r.loc, '/yours/licenses?said=bad', 'not oneself');
-  r = await post('/yours/licenses/share', { email: ' Sam@Lumen.example ' }, dana); assert.strictEqual(r.loc, '/yours/licenses'); await post('/yours/licenses/share', { email: 'sam@lumen.example' }, dana);
+  r = await post('/yours/licenses/share', { email: 'not an address' }, dana); assert.strictEqual(r.loc, '/yours/licenses?view=people&said=bad'); r = await post('/yours/licenses/share', { email: 'dana@lumen.example' }, dana); assert.strictEqual(r.loc, '/yours/licenses?view=people&said=bad', 'not oneself');
+  r = await post('/yours/licenses/share', { email: ' Sam@Lumen.example ' }, dana); assert.strictEqual(r.loc, '/yours/licenses?view=people'); await post('/yours/licenses/share', { email: 'sam@lumen.example' }, dana);
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM rights_shares').get().n, 1, 'named once, whatever the case');
-  r = await get('/yours/licenses', dana); assert(/Who else sees this desk/.test(r.body) && r.body.includes('<span>sam@lumen.example</span>'), 'the holder sees who is named');
+  r = await get('/yours/licenses?view=people', dana); assert(/Who works at this desk/.test(r.body) && r.body.includes('<span>sam@lumen.example<small'), 'the holder sees who is named');
   r = await get('/yours/licenses', sam); assert(r.body.includes('WM-2026-000102') && /Held at dana@lumen\.example/.test(r.body) && /You also see the desk of dana@lumen\.example/.test(r.body) && !r.body.includes('renews=WM-2026-000102') && !r.body.includes('WM-2026-000201'), 'the colleague sees the holder’s licenses, cannot renew, and sees no one else’s');
   r = await get('/yours/licenses.csv', sam); assert(r.body.includes('WM-2026-000101'), 'and may take the list');
   r = await post('/yours/licenses/share', { email: 'x@y.example' }); assert(r.status === 302 && /^\/signin/.test(r.loc), 'signed out, the door');

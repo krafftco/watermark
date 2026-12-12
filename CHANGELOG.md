@@ -5,6 +5,15 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.133.0 · The rights desk, for an agency · 12 December 2026
+
+- The rights desk now has five views: Licenses, Clients, Placements, Creators and People.
+- Each license can be filed under a client, a campaign and a job number. The list filters by client, and Clients counts what each has in force, what is ending and what is running.
+- Placements: say where a licensed work is running, in which market, from when to when. The desk reads each against its license's dates and says when one begins before the license or runs past it. It reads dates only.
+- Creators: every artist the desk holds work from, what is in force, a note of the desk's own, and the way to work with them again.
+- People now have levels: may look; may file and record placements; may also name people. Only the holder of the licenses renews, pays, or names someone who may name people.
+- The downloaded list carries the client, campaign, job and placements. None of this changes a license, and the artist does not see it.
+
 ## 1.132.0 · Your own paper, and terms agreed in the room · 12 December 2026
 
 - A company and an artist can now agree the terms where they talk, not only the fee: an offer from either side may state the uses, where the work may run, for how long, and whether exclusively. Accepting it sets those terms in the agreement.
