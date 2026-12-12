@@ -5705,6 +5705,8 @@ p.pbk-v{font-size:15px;padding:8px 10px}
 .cnv-at input{display:block;max-width:100%}
 .cnv-od summary{cursor:pointer;font-weight:500}
 .cnv-od[open]{padding:10px 0}
+.cnv-pp code{font-size:12px}.cnv-ag,.cnv-pf{display:grid;gap:8px;margin-top:8px}.cnv-ag input,.cnv-pf input:not([type=file]){width:100%;min-height:44px}.cnv-dl{font-weight:500}.cnv-tm{border:0;padding:0;margin:8px 0;display:grid;gap:8px}.cnv-tm legend{font-size:13px;opacity:.75;padding:0}.cnv-tm select{min-height:44px}.cnv-pd{margin-top:10px}
+.cnv-od label:not(.cnv-ck),.cnv-pf label{display:grid;gap:4px;font-size:14px;flex:1 1 140px;min-width:0}.cnv-od input:not([type=checkbox]):not([type=file]),.cnv-od select{font:inherit;padding:9px 10px;border:1px solid var(--rule,#ccc);border-radius:6px;background:transparent;color:inherit;min-height:44px;width:100%;box-sizing:border-box}.cnv-od>div,.cnv-od>label,.cnv-od>p{margin-top:10px}.cnv-ck{display:inline-flex;align-items:center;gap:6px;min-height:44px}.cnv-pp .cnv-d{font-weight:500;overflow-wrap:anywhere}
 /* About the work (6 Nov): the left swipe opens the work first, then who made it. */
 .wka-h{margin:0 0 16px}
 .wka-h .k,.wka-s .k,.wka-who{margin:0 0 6px;font:500 10px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:rgba(239,234,224,.5)}
