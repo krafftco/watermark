@@ -198,6 +198,7 @@ jobs:
       - run: NODE_ENV=test node test/albumchoice.js
       - run: NODE_ENV=test node test/albumpay.js
       - run: NODE_ENV=test node test/ownpaper.js
+      - run: NODE_ENV=test node test/ownterms.js
       - run: NODE_ENV=test node test/agencydesk.js
       - run: NODE_ENV=test node test/wanderturn.js
       # (10 Dec) An album to keep gives personal use for a term the maker chose; never without end by default.

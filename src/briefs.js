@@ -54,6 +54,18 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   // (12 Dec) A company's own paper and the terms agreed in conversation (commission.js). The paper is the two sides':
   // the house keeps the file and its fingerprint, and says in its own agreement which paper they agreed and when.
   for (const c of ['paper_name', 'paper_hash', 'paper_by', 'paper_ok', 'paper_at']) if (!col('briefs', c)) db.exec(`ALTER TABLE briefs ADD COLUMN ${c} TEXT`);
+  // (12 Dec) A brief about a photograph that already exists: a company found the picture and wants it for its own use,
+  // on terms agreed with the artist and on its own paper if it has one. `work_id` names it. Nothing is made, so nothing
+  // is delivered by hand or approved: on payment the house lays the file as held on the desk and the license runs
+  // from that day. Everything between (the room, the offers, the paper, the agreement) is the commission's own.
+  if (!col('briefs', 'work_id')) db.exec('ALTER TABLE briefs ADD COLUMN work_id INTEGER');
+  const workOf = b => b && b.work_id ? db.prepare('SELECT id, slug, title, maker_id, status, original_file, bytes, sha256, keep_back FROM works WHERE id=?').get(b.work_id) : null;
+  // What stands between a named photograph and its license, in words; null when nothing does.
+  const stops = b => { const w = workOf(b); if (!b.work_id) return null; if (!w || w.status !== 'held' || w.keep_back) return 'The artist no longer offers this photograph.';
+    const full = db.prepare('SELECT * FROM works WHERE id=?').get(w.id); const CL = app.locals.clearance;
+    if (CL && usesOf(b).some(k => CL.blocks(full, k))) return 'A person in this photograph has not yet signed a release for a company’s use. The artist can ask them; the license waits until then.';
+    if (b.exclusive && db.prepare("SELECT 1 AS x FROM licenses l JOIN uses u ON u.id=l.use_id WHERE l.work_id=? AND l.status='active' AND u.key IN ('commercial','campaign') AND (l.ends_at IS NULL OR l.ends_at > datetime('now')) LIMIT 1").get(w.id)) return 'Another company holds a license to this photograph today, so it cannot be yours exclusively. Agree it without exclusivity.';
+    return null; };
   const KC = require('./contract');
   const chanOf = b => KC.channelsOf({ on: String(b.channels || '').split(',').filter(Boolean), paid: b.organic ? 'no' : '' });
   const chanSays = b => { const c = b.kind === 'personal' ? null : chanOf(b); return c ? `${c.on.length ? `, online only on ${KC.channelNames(c)}` : ''}${c.paid ? '' : ', never as paid advertising'}` : ''; };
@@ -80,6 +92,20 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   function agreement(b, a, m) {
     const P = b.kind === 'personal' ? 'Collector' : 'Brand';
     const fee = money(a.fee_cents); const tot = money(FEE.on() ? FEE.total(a.fee_cents) : a.fee_cents);
+    const w = workOf(b);
+    if (w) return [`LICENCE · ${b.ref}`, '',
+      `Between ${m.name} (the Artist), ${b.company} (the Brand), and Watermark, a Krafft company (the House), which takes the payment and keeps the record.`, '',
+      `1. The work. The photograph "${w.title}" by the Artist, as held on Watermark${w.sha256 ? ` (SHA-256 ${w.sha256})` : ''}. Nothing is made to order.`,
+      `2. The fee. ${fee} to the Artist${FEE.on() ? `, and the House's share on top: the Brand pays ${tot}` : ''}, once.`,
+      `3. Delivery. On payment the House puts the file, as held, on the Brand's desk. There is nothing to approve.`,
+      `4. The license. From the day of payment the Brand may use the photograph ${said(b)}. Every other right stays with the Artist. The Artist keeps the copyright and may show, sell and license the photograph${b.exclusive ? ', but grants no other company a license to it while this license runs' : ' to others'}.`,
+      `5. Credit. Where the Brand can, it credits the work "${m.name} / Watermark".`,
+      `6. People and property. The Artist warrants that anyone recognisable in the photograph has signed a release for this use, and that prominent private property or marks are released or cleared.`,
+      `7. Ending early. Before payment either side may walk away and nothing is owed. After payment the license runs for its term.`,
+      `8. The money. The Artist is paid by the House on the first Friday after the payment clears.`,
+      `9. The record. The House keeps this agreement, its fingerprint, the file's fingerprint and the dates.`,
+      ...(b.paper_hash ? [`10. The parties' own paper. The Artist and the Brand have also agreed a paper of their own: "${b.paper_name}" (SHA-256 ${b.paper_hash}), proposed by ${b.paper_by} and agreed by ${b.paper_ok} on ${String(b.paper_at || '').slice(0, 10)}. Between the Artist and the Brand, that paper governs the work, the license, the credit and the warranties where it differs from clauses 1, 4, 5 and 6. Clauses 2, 3, 7, 8 and 9 (the fee, the payment and delivery, ending early, and the record) stand as written here. The House is not a party to that paper and has not reviewed it.`] : []), '',
+      'Draft terms, for counsel’s review. Governing law: New York.'].join('\n');
     return [`COMMISSION AND LICENCE · ${b.ref}`, '',
       `Between ${m.name} (the Artist), ${b.company} (the ${P}), and Watermark, a Krafft company (the House), which holds the money and keeps the record.`, '',
       `1. The work. The Artist makes and delivers: ${b.title}. ${b.body || ''} (${b.n || 1} ${String(b.kinds || 'photographs').split(',').map(k => lbl(KINDS, k).toLowerCase()).join(', ')}${b.due ? `, by ${b.due}` : ''}).`,
@@ -100,6 +126,20 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   const opts = (list, name, type, checked = []) => list.map(([k, l, d]) => `<label class="brf-o"><input type="${type}" name="${name}" value="${k}"${checked.includes(k) ? ' checked' : ''}><span><b>${esc(l)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`).join('');
   app.get('/brands', (req, res) => {
     const to = req.query.to ? db.prepare("SELECT * FROM makers WHERE handle=?").get(String(req.query.to)) : null;
+    const w = to && req.query.work ? db.prepare("SELECT id, slug, title FROM works WHERE slug=? AND maker_id=? AND status='held' AND COALESCE(keep_back,0)=0").get(String(req.query.work), to.id) : null;
+    if (w) return res.send(page(`License ${w.title}`, `<p class="k">For brands and agencies</p><h1>This photograph, on your terms.</h1>
+<a class="brf-wk" href="/w/${esc(w.slug)}"><img src="/img/${encodeURIComponent(w.slug)}/thumb" alt=""><span><b>${esc(V.tidy ? V.tidy(w.title) : w.title)}</b>${esc(to.name)}</span></a>
+<p class="lede">Say how you would use it and what you would pay. ${esc(first(to.name))} answers; you agree the fee and the terms between you, on your own agreement if your company works on its own paper. Pay once, and the file and the license are yours that day.</p>
+<p class="brf-held">One of the listed uses is enough? <a href="/w/${esc(w.slug)}">Each has its fee on the photograph’s page</a>, with no conversation needed.</p>
+<form method="post" action="/brands/brief" class="brf-f" id="brief"><input type="hidden" name="to" value="${esc(to.handle)}"><input type="hidden" name="work" value="${esc(w.slug)}">
+<label>Your company<input name="company" required maxlength="120" autocomplete="organization"></label><label>Your name<input name="contact" maxlength="80" autocomplete="name"></label><label>Your email<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
+<label>What it is for<textarea name="body" rows="4" maxlength="4000" placeholder="The campaign or the client, where it will appear, anything the artist should know."></textarea></label>
+<fieldset><legend>How you will use it</legend>${opts(USES, 'uses', 'checkbox', ['commercial'])}<label class="brf-o"><input type="checkbox" name="exclusive" value="1"><span><b>Exclusively</b><small>no other company may license it, while your license runs</small></span></label></fieldset>
+<fieldset><legend>Which channels</legend><p class="brf-h">Leave all unticked for any channel.</p><div class="brf-row brf-ch">${KC.CHANNELS.map(([k, n]) => `<label class="brf-o"><input type="checkbox" name="ch" value="${k}"><span><b>${esc(n[0].toUpperCase() + n.slice(1))}</b></span></label>`).join('')}</div><label class="brf-o"><input type="checkbox" name="organic" value="1"><span><b>Posted only</b><small>never paid for as advertising</small></span></label></fieldset>
+<fieldset><legend>Where, and for how long</legend><div class="brf-row">${opts(WHERE, 'territory', 'radio', ['us'])}</div><div class="brf-row">${opts(TERMS, 'term', 'radio', ['12'])}</div></fieldset>
+<label>What you would pay, in dollars<input name="budget" type="number" min="0" step="50" placeholder="2500"></label>
+<button class="buy-btn">Send it to ${esc(first(to.name))}</button>
+<p class="muted">Nothing is charged until you both agree. You get a desk for it by letter: no account, no password.</p></form>`));
     res.send(page('Work with an artist', `<p class="k">For brands and agencies</p><h1>${to ? `Commission ${esc(to.name)}.` : 'Work with an artist.'}</h1>
 <p class="lede">Say once what you need. ${to ? esc(first(to.name)) + ' answers' : 'Artists answer'} with a fee and work of theirs to judge by. Choose, pay once, and the house carries the rest: the agreement, the money held until you approve, the delivery of photographs and films, the license in writing, and the artist paid.</p>
 ${to ? '<p class="brf-held">Already hold licenses here? <a href="/yours/licenses">See what you may use, and until when</a>.</p>' : `<ul class="brf-who"><li><b>License a work.</b><span>Every photograph in the collection has a License button: each use, its fee and its terms in plain words. The fee is the artist’s own.</span><a href="/look">Find a work</a></li>
@@ -121,15 +161,20 @@ ${to ? '<p class="brf-held">Already hold licenses here? <a href="/yours/licenses
   app.post('/brands/brief', (req, res) => {
     const x = req.body || {}; const t = (v, n) => String(v || '').replace(/<[^>]*>/g, '').trim().slice(0, n);
     const personal = x.kind === 'personal'; if (personal && !t(x.company, 120)) x.company = x.contact;
-    const email = t(x.email, 160).toLowerCase(); if (!t(x.company, 120) || !t(x.title, 140) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.redirect((personal ? '/commission' : '/brands') + '?ok=check' + (x.to ? '&to=' + encodeURIComponent(x.to) : ''));
+    const email = t(x.email, 160).toLowerCase(); if (x.work && x.to && !x.title) x.title = 'License';
+    if (!t(x.company, 120) || !t(x.title, 140) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.redirect((personal ? '/commission' : '/brands') + '?ok=check' + (x.to ? '&to=' + encodeURIComponent(x.to) : ''));
     const list = v => (Array.isArray(v) ? v : [v]).filter(Boolean).map(String);
     const to = x.to ? db.prepare('SELECT * FROM makers WHERE handle=?').get(String(x.to)) : null;
+    const work = !personal && to && x.work ? db.prepare("SELECT id, slug, title FROM works WHERE slug=? AND maker_id=? AND status='held' AND COALESCE(keep_back,0)=0").get(String(x.work), to.id) : null;
+    if (work) { x.title = `License: ${work.title}`; x.kinds = 'photographs'; x.n = 1; x.due = ''; }
     const token = crypto.randomBytes(18).toString('base64url'); const ref = nextRef();
     const uses = list(x.uses).filter(k => USES.some(u => u[0] === k)); const kinds = list(x.kinds).filter(k => KINDS.some(u => u[0] === k));
     const buyer = app.locals.buyerOf ? app.locals.buyerOf(req) : null;
     db.prepare(`INSERT INTO briefs (ref, token, company, contact, email, title, body, kinds, n, uses, territory, term, exclusive, budget_cents, due, to_maker, kind, buyer_id, channels, organic) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
       .run(ref, token, t(x.company, 120), t(x.contact, 80), email, t(x.title, 140), t(x.body, 4000), (kinds.length ? kinds : ['photographs']).join(','), Math.max(1, Math.min(200, +x.n || 1)), personal ? 'personal' : (uses.length ? uses : ['commercial']).join(','),
         personal ? 'us' : x.territory === 'world' ? 'world' : 'us', personal ? 0 : [0, 12, 24].includes(+x.term) ? +x.term : 12, !personal && x.exclusive === '1' ? 1 : 0, +x.budget > 0 ? Math.round(+x.budget * 100) : null, t(x.due, 10) || null, to ? to.id : null, personal ? 'personal' : 'brand', buyer ? buyer.id : null, personal ? null : (list(x.ch).filter(k => KC.CHANNELS.some(c => c[0] === k)).join(',') || null), !personal && x.organic === '1' ? 1 : 0);
+    if (work) db.prepare('UPDATE briefs SET work_id=? WHERE ref=?').run(work.id, ref);
+    if (work) { send(email, `${work.title}: your request, ${ref}`, `Your request to license "${work.title}" is with ${to.name}. Their answer, the conversation and the agreement are at your desk:\n\n${base}/b/${token}\n\nKeep this letter: the link is your desk.`); send(to.email, `${t(x.company, 120)} asks to license "${work.title}"`, `${first(to.name)},\n\n${t(x.company, 120)} would like to license your photograph "${work.title}" on terms agreed with you.\n\nRead what they ask, and answer with your fee:\n${base}/account/briefs/${ref}`); tell(to, `${t(x.company, 120)} asks to license "${work.title}"`, `/account/briefs/${ref}`); return res.redirect(`/b/${token}?ok=sent`); }
     send(email, `Your brief, ${ref}`, `Your brief "${t(x.title, 140)}" is with ${to ? to.name : 'the house’s artists'}. Answers come to your desk:\n\n${base}/b/${token}\n\nKeep this letter: the link is your desk.`);
     if (to) { send(to.email, `A brief for you: ${t(x.title, 140)}`, `${first(to.name)},\n\n${t(x.company, 120)} would like to commission you: ${t(x.title, 140)}.\n\nRead it, talk it through with them, and answer: ${base}/account/briefs/${ref}`); tell(to, `A brief from ${t(x.company, 120)}`, `/account/briefs/${ref}`); }
     res.redirect(`/b/${token}?ok=sent`);
@@ -142,13 +187,15 @@ ${to ? '<p class="brf-held">Already hold licenses here? <a href="/yours/licenses
     const answers = db.prepare("SELECT a.*, m.name, m.handle FROM brief_answers a JOIN makers m ON m.id=a.maker_id WHERE a.brief_id=? AND a.status<>'withdrawn' ORDER BY a.id").all(b.id);
     const files = db.prepare('SELECT * FROM brief_files WHERE brief_id=? ORDER BY id').all(b.id);
     const chosen = b.proposal_id ? answers.find(a => a.id === b.proposal_id) : null;
-    const state = { open: 'Waiting for answers', chosen: 'Chosen: waiting for payment', commissioned: 'Commissioned: the artist is at work', delivered: 'Delivered: yours to approve', done: 'Approved: the license runs', ended: 'Ended' }[b.status] || b.status;
+    const wk = workOf(b); const stop = wk || b.work_id ? stops(b) : null;
+    const state = (b.work_id ? { open: 'Waiting for the artist’s answer', chosen: 'Agreed: waiting for payment', done: 'Licensed: the license runs' }[b.status] : null) || { open: 'Waiting for answers', chosen: 'Chosen: waiting for payment', commissioned: 'Commissioned: the artist is at work', delivered: 'Delivered: yours to approve', done: 'Approved: the license runs', ended: 'Ended' }[b.status] || b.status;
     return page(b.title, `<p class="k">Your brief · ${esc(b.ref)}</p><h1>${esc(b.title)}</h1><p class="lede">${esc(b.company)} · ${esc(said(b))}</p><p class="brf-state">${esc(state)}</p>
-${ok ? `<p class="ok">${esc({ sent: 'Your brief is sent. Keep this page’s address: it is your desk.', paid: 'Paid and held. The artist is told.', approved: 'Approved. The license runs from today; your files are below.', change: 'Your note is with the artist.' }[ok] || ok)}</p>` : ''}
-${b.status === 'open' || b.status === 'chosen' ? `<h2>Answers · ${answers.length}</h2>${answers.length ? `<ul class="brf-ans">${answers.map(a => { const refs = JSON.parse(a.refs || '[]').map(s => db.prepare('SELECT slug FROM works WHERE slug=?').get(s)).filter(Boolean); return `<li><div class="brf-refs">${refs.map(tile).join('')}</div><p><b><a href="/m/${esc(a.handle)}" target="_blank">${esc(a.name)}</a></b> · ${money(a.fee_cents)}${FEE.on() ? ` <small>(${money(FEE.total(a.fee_cents))} with the house’s share)</small>` : ''}</p><p>${esc(a.line || '')}</p><form method="post" action="/b/${esc(b.token)}/choose"><input type="hidden" name="answer" value="${a.id}"><button class="buy-btn">Choose ${esc(first(a.name))}</button></form></li>`; }).join('')}</ul>` : '<p class="muted">None yet. You will be written to as each arrives.</p>'}` : ''}
+${wk ? `<a class="brf-wk" href="/w/${esc(wk.slug)}"><img src="/img/${encodeURIComponent(wk.slug)}/thumb" alt=""><span><b>${esc(V.tidy ? V.tidy(wk.title) : wk.title)}</b>The photograph asked for</span></a>` : ''}${stop && b.status !== 'done' ? `<p class="err" role="alert">${esc(stop)}</p>` : ''}
+${ok ? `<p class="ok">${esc({ sent: b.work_id ? 'Sent to the artist. Keep this page’s address: it is your desk.' : 'Your brief is sent. Keep this page’s address: it is your desk.', paid: b.work_id ? 'Paid. The license runs from today; your file is below.' : 'Paid and held. The artist is told.', approved: 'Approved. The license runs from today; your files are below.', change: 'Your note is with the artist.' }[ok] || ok)}</p>` : ''}
+${b.status === 'open' || (b.status === 'chosen' && !b.work_id) ? `<h2>${b.work_id ? 'Their answer' : `Answers · ${answers.length}`}</h2>${answers.length ? `<ul class="brf-ans">${answers.map(a => { const refs = JSON.parse(a.refs || '[]').map(s => db.prepare('SELECT slug FROM works WHERE slug=?').get(s)).filter(Boolean); return `<li><div class="brf-refs">${refs.map(tile).join('')}</div><p><b><a href="/m/${esc(a.handle)}" target="_blank">${esc(a.name)}</a></b> · ${money(a.fee_cents)}${FEE.on() ? ` <small>(${money(FEE.total(a.fee_cents))} with the house’s share)</small>` : ''}</p><p>${esc(a.line || '')}</p><form method="post" action="/b/${esc(b.token)}/choose"><input type="hidden" name="answer" value="${a.id}"><button class="buy-btn">${b.work_id ? `Agree to ${money(a.fee_cents)}` : `Choose ${esc(first(a.name))}`}</button></form></li>`; }).join('')}</ul>` : (b.work_id ? '<p class="muted">Not yet. You will be written to when it arrives.</p>' : '<p class="muted">None yet. You will be written to as each arrives.</p>')}` : ''}
 ${chosen && b.status !== 'open' ? `<h2>The agreement</h2><pre class="brf-ag">${esc(agreement(b, chosen, { name: chosen.name }))}</pre>${b.agreement_hash ? `<p class="muted">Fingerprint ${esc(b.agreement_hash.slice(0, 16))}…</p>` : ''}` : ''}
-${b.status === 'chosen' ? `<form method="post" action="/b/${esc(b.token)}/pay"><button class="buy-btn">Pay ${money(FEE.on() ? FEE.total(chosen.fee_cents) : chosen.fee_cents)} and begin</button> <span class="muted">Held by the house until you approve.</span></form>` : ''}
-${files.length ? `<h2>Delivered · ${files.length}</h2><ul class="brf-files">${files.map(f => fileRow(b, f)).join('')}</ul>` : ''}
+${b.status === 'chosen' ? `<form method="post" action="/b/${esc(b.token)}/pay"><button class="buy-btn">Pay ${money(FEE.on() ? FEE.total(chosen.fee_cents) : chosen.fee_cents)}${b.work_id ? '' : ' and begin'}</button> <span class="muted">${b.work_id ? 'The license starts, and the file is yours, on payment.' : 'Held by the house until you approve.'}</span></form>` : ''}
+${files.length ? `<h2>${b.work_id ? 'Your file' : `Delivered · ${files.length}`}</h2><ul class="brf-files">${files.map(f => fileRow(b, f)).join('')}</ul>` : ''}
 ${b.status === 'delivered' ? `<form method="post" action="/b/${esc(b.token)}/approve" class="brf-ap"><button class="buy-btn">Approve: the license starts today</button></form><form method="post" action="/b/${esc(b.token)}/change" class="brf-ap"><label>Or ask for a change<input name="note" maxlength="600" required></label><button class="btn ghost">Ask</button></form><p class="muted">Approved by itself ${APPROVE_DAYS} days after delivery.</p>` : ''}
 ${app.locals.commission ? app.locals.commission.client(b, answers) : ''}
 ${b.status === 'done' ? `<p>The license: ${esc(said(b))}, from ${esc(String(b.approved_at).slice(0, 10))}. Credit: “${esc(chosen ? chosen.name : '')} / Watermark”.</p>` : ''}`);
@@ -166,15 +213,25 @@ ${b.status === 'done' ? `<p>The license: ${esc(said(b))}, from ${esc(String(b.ap
     if (!db.prepare("UPDATE briefs SET paid=1, status='commissioned', funded_at=datetime('now'), stripe_session=COALESCE(stripe_session, ?) WHERE id=? AND COALESCE(paid,0)=0").run(sessId || null, b.id).changes) return; // (#123) the claim: once, whichever copy of the website comes first
     db.prepare("UPDATE brief_answers SET status=CASE WHEN id=? THEN 'accepted' ELSE 'declined' END WHERE brief_id=?").run(b.proposal_id, b.id);
     const a = db.prepare('SELECT * FROM brief_answers WHERE id=?').get(b.proposal_id); const m = a && maker(a.maker_id);
+    const w = workOf(b);
+    if (w) { // a photograph that exists: delivered as held, and the license runs from today
+      db.prepare("INSERT INTO brief_files (brief_id, work_id, name, mime, bytes, sha256, kind) VALUES (?,?,?,?,?,?,'image')").run(b.id, w.id, `${w.title}${path.extname(w.original_file || '.jpg')}`, /\.png$/i.test(w.original_file) ? 'image/png' : /\.tiff?$/i.test(w.original_file) ? 'image/tiff' : 'image/jpeg', w.bytes, w.sha256);
+      db.prepare("UPDATE briefs SET status='done', delivered_at=datetime('now'), approved_at=datetime('now') WHERE id=?").run(b.id);
+      if (m) { send(m.email, `Licensed: ${w.title}`, `${first(m.name)},\n\n${b.company} has paid for the license you agreed: "${w.title}", ${said(b)}. ${money(a.fee_cents)} is yours, paid on the first Friday after it clears.\n\n${base}/account/briefs/${b.ref}`); tell(m, `Licensed by ${b.company}`, `/account/briefs/${b.ref}`); }
+      send(b.email, `Licensed: ${w.title} (${b.ref})`, `The license runs from today: ${said(b)}. Your file and the agreement stay at your desk:\n\n${base}/b/${b.token}`);
+      ledger.append(db, 'commission.approved', b.ref, { maker: m ? m.handle : null, how: 'work', files: [w.sha256] });
+      return;
+    }
     if (m) { send(m.email, `Commissioned: ${b.title}`, `${first(m.name)},\n\n${b.company} chose you, and has paid. The fee, ${money(a.fee_cents)}, is held by the house until they approve.\n\nThe brief and the place to deliver:\n${base}/account/briefs/${b.ref}`); tell(m, `Commissioned by ${b.company}`, `/account/briefs/${b.ref}`); }
     ledger.append(db, 'commission.made', b.ref, { maker: m ? m.handle : null });
   }
   app.post('/b/:token/pay', async (req, res) => {
     const b = byToken(req.params.token); if (!b || b.status !== 'chosen') return res.redirect(`/b/${req.params.token}`);
+    if (b.work_id && stops(b)) return res.redirect(`/b/${b.token}`);
     const total = FEE.on() ? FEE.total(b.fee_cents) : b.fee_cents;
     if (!stripe) { if (process.env.NODE_ENV === 'test') { funded(byToken(b.token), 'test'); return res.redirect(`/b/${b.token}?ok=paid`); } return res.redirect(`/b/${b.token}?ok=` + encodeURIComponent('Payment is not open yet; the house will write to you.')); }
     try {
-      const s = await stripe.checkout.sessions.create({ mode: 'payment', customer_email: b.email, line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: total, product_data: { name: `Commission ${b.ref}: ${b.title}`.slice(0, 120) } } }], metadata: { brief: String(b.id) }, success_url: `${base}/b/${b.token}/paid?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${base}/b/${b.token}` });
+      const s = await stripe.checkout.sessions.create({ mode: 'payment', customer_email: b.email, line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: total, product_data: { name: `${b.work_id ? 'License' : 'Commission'} ${b.ref}: ${b.title}`.slice(0, 120) } } }], metadata: { brief: String(b.id) }, success_url: `${base}/b/${b.token}/paid?session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${base}/b/${b.token}` });
       db.prepare('UPDATE briefs SET stripe_session=? WHERE id=?').run(s.id, b.id); res.redirect(303, s.url);
     } catch (e) { console.error('[briefs] checkout', e.message); res.redirect(`/b/${b.token}?ok=` + encodeURIComponent('Stripe did not answer; try again.')); }
   });
@@ -242,18 +299,18 @@ ${b.status === 'done' ? `<p>The license: ${esc(said(b))}, from ${esc(String(b.ap
     res.send(V.layout({ title: `${b.title} · Briefs`, studio: true, body: `<section class="studio-wrap brf"><p class="k"><a href="/account/briefs">Commissions</a> · ${esc(b.ref)}${b.kind === 'personal' ? ' · for a collector' : ''}</p><h1>${esc(b.title)}</h1>
 <p class="lede">${esc(b.company)} · ${esc(said(b))}${b.budget_cents ? ` · about ${money(b.budget_cents)}` : ''}${b.due ? ` · by ${esc(b.due)}` : ''}</p>
 ${req.query.ok ? `<p class="ok">${esc(req.query.ok)}</p>` : ''}
-<div class="brf-body">${esc(b.body || '').replace(/\n/g, '<br>')}</div><p class="muted">${b.n || 1} · ${esc(String(b.kinds).split(',').map(k => lbl(KINDS, k)).join(', '))}</p>
+${workOf(b) ? `<a class="brf-wk" href="/w/${esc(workOf(b).slug)}"><img src="/img/${encodeURIComponent(workOf(b).slug)}/thumb" alt=""><span><b>${esc(workOf(b).title)}</b>They ask to license this photograph of yours, as it is. Nothing is to be made.</span></a>${stops(b) && b.status !== 'done' ? `<p class="err" role="alert">${esc(stops(b))}${/release/.test(stops(b)) ? ' <a href="/account/release/sign">Sign one on the spot</a>.' : ''}</p>` : ''}` : ''}<div class="brf-body">${esc(b.body || '').replace(/\n/g, '<br>')}</div>${b.work_id ? '' : `<p class="muted">${b.n || 1} · ${esc(String(b.kinds).split(',').map(k => lbl(KINDS, k)).join(', '))}</p>`}
 ${b.change_note && ours && b.status === 'commissioned' ? `<p class="err">They ask for a change: “${esc(b.change_note)}”</p>` : ''}
 ${!a && b.status === 'open' ? `<h2>Answer</h2><form method="post" action="/account/briefs/${esc(b.ref)}/answer" class="brf-f"><label>Your fee, in dollars<input name="fee" type="number" min="50" step="50" required value="${b.budget_cents ? Math.round(b.budget_cents / 100) : ''}"></label>
-<label>A line to them<textarea name="line" rows="3" maxlength="800" placeholder="How you would make it."></textarea></label><p class="muted">Up to six of your works for them to judge by.</p>${pick('refs')}<button class="buy-btn">Send my answer</button>
-<p class="muted">${FEE.on() ? 'Your fee is yours, whole; the house’s share is paid by the brand on top.' : ''} If you are chosen you are paid before you begin, held by the house.</p></form>` : ''}
+<label>A line to them<textarea name="line" rows="3" maxlength="800" placeholder="${b.work_id ? 'Anything they should know about the photograph or the terms.' : 'How you would make it.'}"></textarea></label>${b.work_id ? '' : `<p class="muted">Up to six of your works for them to judge by.</p>${pick('refs')}`}<button class="buy-btn">Send my answer</button>
+<p class="muted">${FEE.on() ? 'Your fee is yours, whole; the house’s share is paid by the brand on top.' : ''} ${b.work_id ? 'They pay once you both agree; the license starts that day.' : 'If you are chosen you are paid before you begin, held by the house.'}</p></form>` : ''}
 ${a && !ours ? `<p class="muted">You answered: ${money(a.fee_cents)}. ${a.status === 'declined' ? 'They chose another artist this time.' : 'Waiting for the brand.'}</p>` : ''}
 ${ours ? `<h2>The agreement</h2><pre class="brf-ag">${esc(agreement(b, a, m))}</pre>
 ${['commissioned'].includes(b.status) ? `<h2>Deliver</h2><form method="post" action="/account/briefs/${esc(b.ref)}/deliver" enctype="multipart/form-data" class="brf-f">
 <p>From your vault (a company’s or a campaign’s use needs the release of anyone recognisable; a work marked <i>Needs a release</i> can go once it is in: <a href="/account/release/sign">sign one on the spot</a>)</p>${pick('works', 200)}
 <label>Reels, films and other files<input type="file" name="files" multiple accept="video/mp4,video/quicktime,video/webm,image/*,application/pdf"></label><button class="buy-btn">Deliver</button></form>` : ''}
 ${files.length ? `<h2>Delivered</h2><ul class="brf-files">${files.map(f => `<li class="brf-file"><b>${esc(f.name || '')}</b><small>${f.bytes ? Math.round(f.bytes / 1e5) / 10 + ' MB' : ''} · ${esc(String(f.sha256 || '').slice(0, 12))}</small></li>`).join('')}</ul>` : ''}
-<p class="brf-state">${esc({ commissioned: 'At work: deliver when ready', delivered: 'With the brand to approve', done: 'Approved: your fee clears for Friday' }[b.status] || b.status)}</p>` : ''}
+<p class="brf-state">${esc({ commissioned: 'At work: deliver when ready', delivered: 'With the brand to approve', done: b.work_id ? 'Licensed: your fee clears for Friday' : 'Approved: your fee clears for Friday' }[b.status] || b.status)}</p>` : ''}
 ${app.locals.commission ? app.locals.commission.artist(b, m) : ''}</section>` }));
   });
   app.post('/account/briefs/:ref/answer', (req, res) => {
@@ -310,7 +367,7 @@ ${app.locals.commission ? app.locals.commission.artist(b, m) : ''}</section>` })
     const rows = db.prepare('SELECT b.*, (SELECT COUNT(*) FROM brief_answers a WHERE a.brief_id=b.id) answers FROM briefs b ORDER BY b.id DESC LIMIT 200').all();
     res.send(V.layout({ title: 'Briefs · The house', studio: true, body: `<section class="studio-wrap brf"><p class="k"><a href="/studio">The house</a></p><h1>Briefs.</h1><table class="tbl"><thead><tr><th>Ref</th><th>Brand</th><th>What</th><th>Answers</th><th>State</th><th>Fee</th></tr></thead><tbody>${rows.map(b => `<tr><td><a href="/b/${esc(b.token)}">${esc(b.ref)}</a></td><td>${esc(b.company)}</td><td>${esc(b.title)}</td><td>${b.answers}</td><td>${esc(b.status)}</td><td>${b.fee_cents ? money(b.fee_cents) : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">None yet.</td></tr>'}</tbody></table></section>` }));
   });
-  app.locals.briefs = { earned, clearing, earnedBy, clearingBy, approve, quiet, agreement, funded, said, USES, TERMS, WHERE };
+  app.locals.briefs = { earned, clearing, earnedBy, clearingBy, approve, quiet, agreement, funded, said, USES, TERMS, WHERE, stops };
   return app.locals.briefs;
 }
 module.exports = { mountBriefs, USES, KINDS };
