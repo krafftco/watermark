@@ -59,11 +59,28 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   // is delivered by hand or approved: on payment the house lays the file as held on the desk and the license runs
   // from that day. Everything between (the room, the offers, the paper, the agreement) is the commission's own.
   if (!col('briefs', 'work_id')) db.exec('ALTER TABLE briefs ADD COLUMN work_id INTEGER');
+  // (12 Dec) An exclusive license is kept by the house, not only promised by the artist. While a brief's exclusive
+  // license runs (approved, `exclusive`, inside its term; "for good" never ends), every photograph it delivered or
+  // named is closed to another company: the listed uses a company takes (editorial, a company's own, a campaign) are
+  // not offered (app.js `held_`), a request already waiting cannot be accepted (requests.js), and another brief for it
+  // is not paid for. Collecting, prints and personal uses stay open: the agreement keeps them the artist's. One read
+  // for the whole house, kept for fifteen seconds; the copy of the website that takes a payment reads afresh.
+  const COMPANY = new Set(['editorial', 'commercial', 'campaign']);
+  let held = null, heldAt = 0;
+  const exclusives = () => { if (held && Date.now() - heldAt < 15000) return held; const m = new Map();
+    for (const r of db.prepare("SELECT f.work_id AS id, b.id AS brief, b.approved_at, b.term FROM briefs b JOIN brief_files f ON f.brief_id=b.id WHERE b.exclusive=1 AND b.status='done' AND f.work_id IS NOT NULL ORDER BY b.id LIMIT 4000").all()) {
+      const from = new Date(String(r.approved_at || '').replace(' ', 'T') + 'Z'); const until = +r.term ? new Date(from) : null; if (until) until.setUTCMonth(until.getUTCMonth() + +r.term);
+      if (until && until.getTime() <= Date.now()) continue; const was = m.get(r.id); if (!was || (was.until && (!until || until > was.until))) m.set(r.id, { brief: r.brief, until }); }
+    held = m; heldAt = Date.now(); return m; };
+  const holds = (w, key, but) => { if (!w || (key && !COMPANY.has(key))) return null; const h = exclusives().get(w.id); return h && h.brief !== but ? h : null; };
+  const until = h => h.until ? `until ${h.until.toLocaleDateString('en-US', { timeZone: 'America/New_York', day: 'numeric', month: 'long', year: 'numeric' })}` : 'for good';
+  app.locals.briefHolds = (w, key) => holds(w, key);
   const workOf = b => b && b.work_id ? db.prepare('SELECT id, slug, title, maker_id, status, original_file, bytes, sha256, keep_back FROM works WHERE id=?').get(b.work_id) : null;
   // What stands between a named photograph and its license, in words; null when nothing does.
   const stops = b => { const w = workOf(b); if (!b.work_id) return null; if (!w || w.status !== 'held' || w.keep_back) return 'The artist no longer offers this photograph.';
     const full = db.prepare('SELECT * FROM works WHERE id=?').get(w.id); const CL = app.locals.clearance;
     if (CL && usesOf(b).some(k => CL.blocks(full, k))) return 'A person in this photograph has not yet signed a release for a company’s use. The artist can ask them; the license waits until then.';
+    { held = null; const h = holds(w, null, b.id); if (h) return `Another company holds this photograph exclusively ${until(h)}. It cannot be licensed to a company while that runs.`; }
     if (b.exclusive && db.prepare("SELECT 1 AS x FROM licenses l JOIN uses u ON u.id=l.use_id WHERE l.work_id=? AND l.status='active' AND u.key IN ('commercial','campaign') AND (l.ends_at IS NULL OR l.ends_at > datetime('now')) LIMIT 1").get(w.id)) return 'Another company holds a license to this photograph today, so it cannot be yours exclusively. Agree it without exclusivity.';
     return null; };
   const KC = require('./contract');
@@ -127,6 +144,7 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   app.get('/brands', (req, res) => {
     const to = req.query.to ? db.prepare("SELECT * FROM makers WHERE handle=?").get(String(req.query.to)) : null;
     const w = to && req.query.work ? db.prepare("SELECT id, slug, title FROM works WHERE slug=? AND maker_id=? AND status='held' AND COALESCE(keep_back,0)=0").get(String(req.query.work), to.id) : null;
+    if (w && holds(w)) return res.send(page(`License ${w.title}`, `<p class="k">For brands and agencies</p><h1>This photograph is held.</h1><a class="brf-wk" href="/w/${esc(w.slug)}"><img src="/img/${encodeURIComponent(w.slug)}/thumb" alt=""><span><b>${esc(V.tidy ? V.tidy(w.title) : w.title)}</b>${esc(to.name)}</span></a><p class="lede">A company holds it exclusively ${esc(until(holds(w)))}, so it cannot be licensed to another company while that runs. It can still be collected and printed.</p><p><a href="/m/${esc(to.handle)}">See ${esc(first(to.name))}’s other work</a>, or <a href="/brands?to=${encodeURIComponent(to.handle)}">commission something made for you</a>.</p>`));
     if (w) return res.send(page(`License ${w.title}`, `<p class="k">For brands and agencies</p><h1>This photograph, on your terms.</h1>
 <a class="brf-wk" href="/w/${esc(w.slug)}"><img src="/img/${encodeURIComponent(w.slug)}/thumb" alt=""><span><b>${esc(V.tidy ? V.tidy(w.title) : w.title)}</b>${esc(to.name)}</span></a>
 <p class="lede">Say how you would use it and what you would pay. ${esc(first(to.name))} answers; you agree the fee and the terms between you, on your own agreement if your company works on its own paper. Pay once, and the file and the license are yours that day.</p>
@@ -203,7 +221,7 @@ ${wk ? `<a class="brf-wk" href="/w/${esc(wk.slug)}"><img src="/img/${encodeURICo
 ${ok ? `<p class="ok">${esc({ sent: b.work_id ? 'Sent to the artist. Keep this page’s address: it is your desk.' : 'Your brief is sent. Keep this page’s address: it is your desk.', paid: b.work_id ? 'Paid. The license runs from today; your file is below.' : 'Paid and held. The artist is told.', approved: 'Approved. The license runs from today; your files are below.', change: 'Your note is with the artist.' }[ok] || ok)}</p>` : ''}
 ${b.status === 'open' || (b.status === 'chosen' && !b.work_id) ? `<h2>${b.work_id ? 'Their answer' : `Answers · ${answers.length}`}</h2>${answers.length ? `<ul class="brf-ans">${answers.map(a => { const refs = JSON.parse(a.refs || '[]').map(s => db.prepare('SELECT slug FROM works WHERE slug=?').get(s)).filter(Boolean); return `<li><div class="brf-refs">${refs.map(tile).join('')}</div><p><b><a href="/m/${esc(a.handle)}" target="_blank">${esc(a.name)}</a></b> · ${money(a.fee_cents)}${FEE.on() ? ` <small>(${money(FEE.total(a.fee_cents))} with the house’s share)</small>` : ''}</p><p>${esc(a.line || '')}</p><form method="post" action="/b/${esc(b.token)}/choose"><input type="hidden" name="answer" value="${a.id}"><button class="buy-btn">${b.work_id ? `Agree to ${money(a.fee_cents)}` : `Choose ${esc(first(a.name))}`}</button></form></li>`; }).join('')}</ul>` : (b.work_id ? '<p class="muted">Not yet. You will be written to when it arrives.</p>' : '<p class="muted">None yet. You will be written to as each arrives.</p>')}` : ''}
 ${chosen && b.status !== 'open' ? `<h2>The agreement</h2><pre class="brf-ag">${esc(agreement(b, chosen, { name: chosen.name }))}</pre>${b.agreement_hash ? `<p class="muted">Fingerprint ${esc(b.agreement_hash.slice(0, 16))}…</p>` : ''}` : ''}
-${b.status === 'chosen' ? `<form method="post" action="/b/${esc(b.token)}/pay"><button class="buy-btn">Pay ${money(FEE.on() ? FEE.total(chosen.fee_cents) : chosen.fee_cents)}${b.work_id ? '' : ' and begin'}</button> <span class="muted">${b.work_id ? 'The license starts, and the file is yours, on payment.' : 'Held by the house until you approve.'}</span></form>` : ''}
+${b.status === 'chosen' ? `<form method="post" action="/b/${esc(b.token)}/pay"><button class="buy-btn buy-pay">Pay ${money(FEE.on() ? FEE.total(chosen.fee_cents) : chosen.fee_cents)}${b.work_id ? '' : ' and begin'}</button> <span class="muted">${b.work_id ? 'The license starts, and the file is yours, on payment.' : 'Held by the house until you approve.'}</span></form>` : ''}
 ${files.length ? `<h2>${b.work_id ? 'Your file' : `Delivered · ${files.length}`}</h2><ul class="brf-files">${files.map(f => fileRow(b, f)).join('')}</ul>` : ''}
 ${b.status === 'delivered' ? `<form method="post" action="/b/${esc(b.token)}/approve" class="brf-ap"><button class="buy-btn">Approve: the license starts today</button></form><form method="post" action="/b/${esc(b.token)}/change" class="brf-ap"><label>Or ask for a change<input name="note" maxlength="600" required></label><button class="btn ghost">Ask</button></form><p class="muted">Approved by itself ${APPROVE_DAYS} days after delivery.</p>` : ''}
 ${app.locals.commission ? app.locals.commission.client(b, answers) : ''}
@@ -228,7 +246,7 @@ ${b.status === 'done' ? `<p>The license: ${esc(said(b))}, from ${esc(String(b.ap
       db.prepare("UPDATE briefs SET status='done', delivered_at=datetime('now'), approved_at=datetime('now') WHERE id=?").run(b.id);
       if (m) { send(m.email, `Licensed: ${w.title}`, `${first(m.name)},\n\n${b.company} has paid for the license you agreed: "${w.title}", ${said(b)}. ${money(a.fee_cents)} is yours, paid on the first Friday after it clears.\n\n${base}/account/briefs/${b.ref}`); tell(m, `Licensed by ${b.company}`, `/account/briefs/${b.ref}`); }
       send(b.email, `Licensed: ${w.title} (${b.ref})`, `The license runs from today: ${said(b)}. Your file and the agreement stay at your desk:\n\n${base}/b/${b.token}`);
-      ledger.append(db, 'commission.approved', b.ref, { maker: m ? m.handle : null, how: 'work', files: [w.sha256] });
+      ledger.append(db, 'commission.approved', b.ref, { maker: m ? m.handle : null, how: 'work', files: [w.sha256] }); held = null;
       return;
     }
     if (m) { send(m.email, `Commissioned: ${b.title}`, `${first(m.name)},\n\n${b.company} chose you, and has paid. The fee, ${money(a.fee_cents)}, is held by the house until they approve.\n\nThe brief and the place to deliver:\n${base}/account/briefs/${b.ref}`); tell(m, `Commissioned by ${b.company}`, `/account/briefs/${b.ref}`); }
@@ -257,7 +275,7 @@ ${b.status === 'done' ? `<p>The license: ${esc(said(b))}, from ${esc(String(b.ap
     const a = db.prepare('SELECT * FROM brief_answers WHERE id=?').get(b.proposal_id); const m = a && maker(a.maker_id);
     if (m) { send(m.email, `Approved: ${b.title}`, `${first(m.name)},\n\n${b.company} approved what you delivered. ${money(a.fee_cents)} is yours, paid on the first Friday after it clears.\n\n${base}/account/payouts`); tell(m, `Approved by ${b.company}`, `/account/briefs/${b.ref}`); }
     send(b.email, `Approved: ${b.title} (${b.ref})`, `The license runs from today: ${said(b)}. Your files and the agreement stay at your desk:\n\n${base}/b/${b.token}`);
-    ledger.append(db, 'commission.approved', b.ref, { maker: m ? m.handle : null, how, files: db.prepare('SELECT sha256 FROM brief_files WHERE brief_id=?').all(b.id).map(f => f.sha256) });
+    held = null; ledger.append(db, 'commission.approved', b.ref, { maker: m ? m.handle : null, how, files: db.prepare('SELECT sha256 FROM brief_files WHERE brief_id=?').all(b.id).map(f => f.sha256) });
     return true;
   }
   app.post('/b/:token/approve', (req, res) => { const b = byToken(req.params.token); if (!b) return res.sendStatus(404); approve(b, 'brand'); res.redirect(`/b/${b.token}?ok=approved`); });
@@ -376,7 +394,7 @@ ${app.locals.commission ? app.locals.commission.artist(b, m) : ''}</section>` })
     const rows = db.prepare('SELECT b.*, (SELECT COUNT(*) FROM brief_answers a WHERE a.brief_id=b.id) answers FROM briefs b ORDER BY b.id DESC LIMIT 200').all();
     res.send(V.layout({ title: 'Briefs · The house', studio: true, body: `<section class="studio-wrap brf"><p class="k"><a href="/studio">The house</a></p><h1>Briefs.</h1><table class="tbl"><thead><tr><th>Ref</th><th>Brand</th><th>What</th><th>Answers</th><th>State</th><th>Fee</th></tr></thead><tbody>${rows.map(b => `<tr><td><a href="/b/${esc(b.token)}">${esc(b.ref)}</a></td><td>${esc(b.company)}</td><td>${esc(b.title)}</td><td>${b.answers}</td><td>${esc(b.status)}</td><td>${b.fee_cents ? money(b.fee_cents) : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">None yet.</td></tr>'}</tbody></table></section>` }));
   });
-  app.locals.briefs = { earned, clearing, earnedBy, clearingBy, approve, quiet, agreement, funded, said, USES, TERMS, WHERE, stops };
+  app.locals.briefs = { earned, clearing, earnedBy, clearingBy, approve, quiet, agreement, funded, said, USES, TERMS, WHERE, stops, holds, heldSays: w => { const h = holds(w); return h ? `A company holds this photograph exclusively ${until(h)}. It can still be collected and printed; a company’s use opens again when that ends.` : null; } };
   return app.locals.briefs;
 }
 module.exports = { mountBriefs, USES, KINDS };

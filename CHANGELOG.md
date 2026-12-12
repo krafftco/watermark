@@ -5,6 +5,18 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.135.0 · The design language, first pass · 12 December 2026
+
+- The house's colors and type are now named once, by role: a blue-black ink, a cool muted and line, one deep blue for a chosen mark and the act that costs money. Newsreader is the display face throughout; page titles are set to one size; numbers are lining figures.
+- The forms for brands and agencies, and the rights desk, are set in the ruled style: a label and a line for a field, a ruled row with a mark for a choice, plain words underlined for two or three of a kind, money as a figure, the asking read back under a rule. No boxes, tint, shadow or rounded corners.
+- From the design chat's Handoff 01. The dark wall, a work's page, the maker's desk and the rooms with a look of their own are not changed yet.
+
+## 1.134.2 · An exclusive license, kept by the house · 12 December 2026
+
+- When a company holds a photograph exclusively, the house now keeps that promise itself: while the license runs, the uses another company would take (editorial, a company's own, a campaign) are not offered on that photograph, a request already waiting cannot be accepted, and another company's ask for it is turned away at the door with the date it ends.
+- Collecting, prints and personal uses stay open, as the agreement says.
+- The License sheet says when a photograph is held, and until when.
+
 ## 1.134.1 · The forms a company fills, and the head of its desk · 12 December 2026
 
 - The forms for brands and agencies are set anew: no boxes, a soft field that lifts to white under the hand, each choice a tile that says what it means, where and how long as one control, channels as chips, and the fee as a figure.

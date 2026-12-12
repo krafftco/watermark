@@ -68,23 +68,35 @@ A desk is held to the standard of the public rooms: the same type, the same spac
 - **Dates are the maker's day** (New York until a maker sets their own), never the server's.
 - **On a phone every control is 44 px and nothing scrolls sideways.**
 
-Will, 12 Dec, of the forms a company fills: "super boring and basic… We want these things to look like Apple designed them." The set, as built for `.brf-f` and the head of the rights desk (public/style.css, "The forms a company fills"), and the pattern for the next form:
+Will, 12 Dec, of the forms a company fills: "super boring and basic… We want these things to look like Apple designed them." A first set was built that morning (soft fields, tiles, segments, chips). The same day the design chat's Handoff 01 replaced it with the ruled style, and Will's word was to build what moves the house forward. The pattern for every form from here (public/style.css, "Design Handoff 01"):
 
-- **No boxes.** A section is a line of the reading serif and air above it; a hairline parts sections. A fieldset's border is never drawn.
-- **A field is a soft plate** (`--soft`, no border, 56 px, 17 px type) that turns white with an ink ring under the hand. The label sits above it, small and quiet.
-- **A choice is a tile, not a tick.** It says what it means in a second line, and shows it is taken with an ink edge and a filled mark. Two or three of a kind (where, how long) are one control of segments. Many of a kind (channels) are chips.
-- **Money is a figure**, in the reading serif, large, with its sign set beside it.
-- **The page reads the asking back** in one sentence as it changes, in the words the agreement will use (`/brands/said`), so the form and the paper cannot disagree.
-- **A desk opens on its figures**: a few numbers a person came to know, large, each a way in.
+- **White ground. No boxes, no tint, no shadow, no radius.**
+- **A field is a label and a line.** The label above in the small sans; the value in the reading serif; a 1 px rule beneath, 2 px ink under the hand.
+- **A choice is a ruled row** with its meaning in a second line and a round mark at the right: outlined, or solid in the accent with a white check.
+- **Two or three of a kind, and short lists, are plain words**: the chosen one in ink with a 2 px underline, the rest muted.
+- **Money is a figure**, in the reading serif at 56 px, lining and tabular, its sign beside it.
+- **The page reads the asking back** as a document block: a 2 px ink rule, then the sentence in italic, in the words the agreement will use (`/brands/said`).
+- **A desk opens on its figures**, each a way in.
+- **The act that costs money is the accent**; every other button is ink.
 - The native control stays in the page for the keyboard and the reader; only its look is replaced, and only where the browser can show the state (`:has`).
+
+## The design language (Handoff 01, first pass, 12 Dec 2026)
+
+The tokens live once, at the foot of public/style.css, named by role. A later face or color changes there and nowhere else.
+
+- **Color.** `--ink #0c1a2b` (text, weight-bearing rules, solid buttons), `--mu #56606e`, `--ln #dfe3e8`, `--rule #8b94a0` (field underlines, unchosen marks), `--accent #1f4e8c` (a chosen mark, the paid act), `--wave #1c75bc` (the wave only, never text), `--plate #eceef1`. Gold is retired from the system.
+- **Type.** Newsreader and Archivo. Roles: `--t-display`, `--t-display-lg`, `--t-title`, `--t-read`, `--t-body`, `--t-figure`, `--t-control`, `--t-label`, `--t-small`. Numbers are lining; in tables and figures, tabular. Labels are sentence case.
+- **Space and line.** 8 px unit; 1 px `--ln` between rows; 2 px ink over a document block and under the active field; radius 0; no shadows; motion 150 to 200 ms.
+- **Moved so far:** the tokens house-wide (ink, muted, line, the display face, the page title's size, the kicker, lining figures); every `.brf-f` form; the rights desk.
+- **Not moved yet** (each in the handoff's issue): the dark wall to graphite; a work's page, the rights desk's opening flow and the maker's desk for one work as drawn; capitals in labels beyond the kicker; tinted panels and shadows outside the forms; the rooms with a look of their own (the Keys, the placard); the wave as the register's mark; the room's own forms and the listed-use license page.
 
 ## The look
 
 - The picture is shown whole, never cropped to fill a tile on a page about that picture; tiles in a grid may crop.
 - Rooms: the dark wall `#0b0a09`, the serif for titles, small capitals for kickers.
 - Tools: the paper ground, the house's sans for controls, the serif only for the page's title.
-- No pill buttons in blue, no generic SaaS chrome: the house's own buttons, the gold kept for the one act that
-  costs money.
+- No pill buttons, no generic SaaS chrome: the house's own square buttons in ink, the accent kept for the one act
+  that costs money (gold was retired on 12 Dec, Handoff 01).
 - Every new class prefix is checked against style.css (test/classes.js).
 
 ## The word that elevates the maker (Will, 4 Dec 2026)

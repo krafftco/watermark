@@ -100,7 +100,7 @@ function createApp(cfg = {}) {
   // A use is offered only when the maker allows it and the file held is good enough for it (see MIN_MP).
   // A work under a claim is shown but not sold until the house decides (see disputes.js).
   // A partner's accepted exclusive on a work holds back the uses it covers while it runs (src/bridge.js).
-  const held_ = (w, key) => !!(w && app && app.locals && app.locals.blockedBy && app.locals.blockedBy(w, key));
+  const held_ = (w, key) => !!(w && app && app.locals && ((app.locals.blockedBy && app.locals.blockedBy(w, key)) || (app.locals.briefHolds && app.locals.briefHolds(w, key)))); // and a company's exclusive license from a brief (briefs.js)
   const artClosed = (w, key) => !!(w && app && app.locals && ((app.locals.art && app.locals.art.blocks(w, key)) || (app.locals.companies && app.locals.companies.closed(w))));
   const clearClosed = (w, key) => !!(w && app && app.locals && app.locals.clearance && app.locals.clearance.blocks(w, key));
   const viewClosed = (w, key) => !!(w && app && app.locals && app.locals.onview && app.locals.onview.blocks(w, key)); // (#166) a work a gallery represents: its way to buy is the gallery's
@@ -1285,7 +1285,7 @@ ${rows.length ? `<table class="tbl au"><tr><th>When</th><th>What</th><th>Detail<
     const w = q.work.get(req.params.slug); const maker = w && mk(w);
     if (!w || !maker || w.status !== 'held') return res.status(404).send('<section class="lcs"><p class="lcs-l">This work is not offered for license here.</p></section>');
     const rules = R.parse(w.rules); const uses = w.open ? [] : q.uses.all(maker.id).filter(u => listed(rules, u.key, w)).map(u => priced(u, w));
-    res.set('Cache-Control', 'private, no-store').send(require('./usesheet').sheet({ w, maker, uses, rules, mine: heldBy(req, w), instant: !!stripe, record: `/m/${V.makerSlug(maker)}/${w.slug}`, money: V.money, tidy: V.tidy }));
+    res.set('Cache-Control', 'private, no-store').send(require('./usesheet').sheet({ excl: app.locals.briefs && app.locals.briefs.heldSays ? app.locals.briefs.heldSays(w) : null, w, maker, uses, rules, mine: heldBy(req, w), instant: !!stripe, record: `/m/${V.makerSlug(maker)}/${w.slug}`, money: V.money, tidy: V.tidy }));
   });
 
   // One tap: a priced use goes straight to Stripe Checkout (Apple Pay, Google Pay, Link, cards).

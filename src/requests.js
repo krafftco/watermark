@@ -36,6 +36,7 @@ function mountRequests(app, { db, C, q, mail, ledger, V, stripe, checkoutUrl, gr
   async function accept(ref, cents, by) {
     const l = full(ref); if (!l || !open(l)) return { ok: false, why: 'This request is no longer open.' };
     if (!(cents > 0)) return { ok: false, why: 'Set a fee.' };
+    if (app.locals.briefHolds && app.locals.briefHolds({ id: l.work_id }, l.use_key)) return { ok: false, why: 'A company holds this photograph exclusively, so this use cannot be licensed while that runs. Decline with a word, or wait until it ends.' };
     { const wt = app.locals.sitters ? app.locals.sitters.waiting(l.ref) : null; if (wt) return { ok: false, why: wt.no ? `${wt.who} has not agreed to this use.` : `Waiting on ${wt.who}: the person in the photograph says yes or no first.` }; }
     db.prepare("UPDATE licenses SET price_cents=?, status='awaiting_payment', updated_at=datetime('now') WHERE ref=?").run(cents, l.ref);
     ledger.append(db, 'license.quoted', l.ref, { currency: l.currency, by });
