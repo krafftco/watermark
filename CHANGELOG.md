@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.134.1 · The forms a company fills, and the head of its desk · 12 December 2026
+
+- The forms for brands and agencies are set anew: no boxes, a soft field that lifts to white under the hand, each choice a tile that says what it means, where and how long as one control, channels as chips, and the fee as a figure.
+- As the form is filled, the page reads back in one sentence what is being asked for, in the same words the agreement will use.
+- The rights desk opens on four figures: in force, ending within 30 days, placements, and placements outside a license.
+
 ## 1.134.0 · A photograph that exists, on your own terms · 12 December 2026
 
 - A company that finds a photograph can now ask for it on its own terms: how it would use it, where, for how long, and what it would pay. The artist answers; they agree the fee and the terms between them, on the company's own agreement if it has one.

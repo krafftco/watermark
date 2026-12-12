@@ -68,6 +68,16 @@ A desk is held to the standard of the public rooms: the same type, the same spac
 - **Dates are the maker's day** (New York until a maker sets their own), never the server's.
 - **On a phone every control is 44 px and nothing scrolls sideways.**
 
+Will, 12 Dec, of the forms a company fills: "super boring and basic… We want these things to look like Apple designed them." The set, as built for `.brf-f` and the head of the rights desk (public/style.css, "The forms a company fills"), and the pattern for the next form:
+
+- **No boxes.** A section is a line of the reading serif and air above it; a hairline parts sections. A fieldset's border is never drawn.
+- **A field is a soft plate** (`--soft`, no border, 56 px, 17 px type) that turns white with an ink ring under the hand. The label sits above it, small and quiet.
+- **A choice is a tile, not a tick.** It says what it means in a second line, and shows it is taken with an ink edge and a filled mark. Two or three of a kind (where, how long) are one control of segments. Many of a kind (channels) are chips.
+- **Money is a figure**, in the reading serif, large, with its sign set beside it.
+- **The page reads the asking back** in one sentence as it changes, in the words the agreement will use (`/brands/said`), so the form and the paper cannot disagree.
+- **A desk opens on its figures**: a few numbers a person came to know, large, each a way in.
+- The native control stays in the page for the keyboard and the reader; only its look is replaced, and only where the browser can show the state (`:has`).
+
 ## The look
 
 - The picture is shown whole, never cropped to fill a tile on a page about that picture; tiles in a grid may crop.

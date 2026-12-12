@@ -132,7 +132,7 @@ function mountRightsDesk(app, { db, V, C = {}, buyerOf }) {
   const one = l => `/yours/licenses/r/${encodeURIComponent(l.ref)}${l.shared ? `?desk=${encodeURIComponent(l.at)}` : ''}`;
   const head = (b, view, inner, n) => `<section class="rgd">
 <header class="rgd-h"><p class="k">Rights · private to you</p><h1>What you may use</h1>
-<p class="rgd-n">${n} Held at ${esc(b.email)}.</p>
+${n}
 <nav class="rgd-tabs" aria-label="The desk">${VIEWS.map(([k, l]) => `<a href="/yours/licenses${k === 'all' ? '' : `?view=${k}`}"${k === view ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav></header>
 ${inner}
 <p class="rgd-f">Each record is the license itself: what it allows, for whom, and its line on the register. A letter is sent ${SOON_DAYS} days before a license ends. Clients, campaigns, placements and notes are your desk’s own; they change no license and the artist does not see them. A placement is read against its license’s dates only.</p>
@@ -152,7 +152,9 @@ ${can ? `<form method="post" action="/yours/licenses/share" class="rgd-tf"><inpu
     const view = VIEWS.some(v => v[0] === req.query.view) ? req.query.view : 'all';
     const client = typeof req.query.client === 'string' ? req.query.client.slice(0, 80) : null;
     const rows = client == null ? every : every.filter(l => (l.client || '') === client);
-    const count = every.length ? `${t.force} license${t.force === 1 ? '' : 's'} in force${t.ending ? `, ${t.ending} ending within ${SOON_DAYS} days` : ''}${t.lapsed ? `, ${t.lapsed} ended` : ''}${t.waiting ? `, ${t.waiting} waiting` : ''}.` : 'Every license held at your address, in one place.';
+    const allP = every.flatMap(l => l.placements), outP = allP.filter(p => !p.fit.ok).length;
+    const fig = (n, l, href, warn) => `<a class="rgd-fig${warn && n ? ' rgd-figw' : ''}" href="${href}"><b>${n}</b><span>${l}</span></a>`;
+    const count = every.length ? `<div class="rgd-figs">${fig(t.force, 'in force', '/yours/licenses')}${fig(t.ending, `ending within ${SOON_DAYS} days`, '/yours/licenses', true)}${fig(allP.length, allP.length === 1 ? 'placement' : 'placements', '/yours/licenses?view=placements')}${fig(outP, 'outside a license', '/yours/licenses?view=placements', true)}</div><p class="rgd-n">Held at ${esc(b.email)}.${t.lapsed ? ` ${t.lapsed} ended.` : ''}${t.waiting ? ` ${t.waiting} waiting.` : ''}</p>` : `<p class="rgd-n">Every license held at your address, in one place. Held at ${esc(b.email)}.</p>`;
     const none = `<p class="rgd-none">No license is held at this address yet. A license bought or granted under another address is listed when you sign in with that one. <a href="/brands">Work with an artist</a>.</p>`;
     const filed = l => [l.client, l.campaign, l.job].filter(Boolean).map(esc).join(' · ');
     const off = l => l.placements.filter(p => !p.fit.ok).length;

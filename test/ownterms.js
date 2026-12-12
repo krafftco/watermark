@@ -25,6 +25,10 @@ const { createApp } = require('../src/app');
   t = await (await client.go(`/brands?to=ari&work=${w.slug}`)).text(); assert(/This photograph, on your terms\./.test(t) && t.includes(`/img/${w.slug}/thumb`) && !/How many/.test(t) && !/Needed by/.test(t), 'the page is about the photograph, and asks nothing about making');
   t = await (await client.go(`/brands?to=ari&work=nope`)).text(); assert(/Commission Ari Lens\./.test(t), 'a photograph that is not theirs falls back to a commission');
 
+  // The sentence asked for is read back in the brief's own words, as the form changes.
+  t = await (await client.go(`/brands?to=ari&work=${w.slug}`)).text(); assert(/class="brf-say"[^>]*aria-live="polite"/.test(t) && /class="brf-usd"/.test(t), 'the form reads the asking back, and the fee is a figure');
+  t = await (await client.go('/brands/said?uses=commercial&uses=campaign&territory=world&term=24&exclusive=1&ch=instagram')).text(); assert.strictEqual(t, 'For a company and Before an audience, worldwide, for 2 years, exclusively, online only on Instagram.', t);
+  t = await (await client.go('/brands/said?uses=%3Cb%3E&term=99')).text(); assert.strictEqual(t, 'For a company, in the United States, for a year, not exclusively.', 'nothing but the house’s own words comes back: ' + t);
   // Asked, answered, agreed.
   let r = await ask(w); assert.strictEqual(r.status, 302);
   let b = db.prepare('SELECT * FROM briefs').get(); assert(b.work_id === w.id && b.title === 'License: Harbor at Dusk' && b.to_maker === ari.id && b.territory === 'world' && +b.term === 24, JSON.stringify(b));

@@ -137,7 +137,9 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
 <fieldset><legend>How you will use it</legend>${opts(USES, 'uses', 'checkbox', ['commercial'])}<label class="brf-o"><input type="checkbox" name="exclusive" value="1"><span><b>Exclusively</b><small>no other company may license it, while your license runs</small></span></label></fieldset>
 <fieldset><legend>Which channels</legend><p class="brf-h">Leave all unticked for any channel.</p><div class="brf-row brf-ch">${KC.CHANNELS.map(([k, n]) => `<label class="brf-o"><input type="checkbox" name="ch" value="${k}"><span><b>${esc(n[0].toUpperCase() + n.slice(1))}</b></span></label>`).join('')}</div><label class="brf-o"><input type="checkbox" name="organic" value="1"><span><b>Posted only</b><small>never paid for as advertising</small></span></label></fieldset>
 <fieldset><legend>Where, and for how long</legend><div class="brf-row">${opts(WHERE, 'territory', 'radio', ['us'])}</div><div class="brf-row">${opts(TERMS, 'term', 'radio', ['12'])}</div></fieldset>
-<label>What you would pay, in dollars<input name="budget" type="number" min="0" step="50" placeholder="2500"></label>
+<label class="brf-amt">What you would pay<span class="brf-usd"><input name="budget" type="number" inputmode="numeric" min="0" step="50" placeholder="2,500"></span></label>
+<p class="brf-say" data-say aria-live="polite"><small>What you are asking for</small><span data-say-t>For a company, in the United States, for a year, not exclusively.</span></p>
+<script>(function(){var f=document.getElementById('brief'),o=f&&f.querySelector('[data-say-t]');if(!o||!window.fetch)return;var t;function go(){var q=new URLSearchParams();new FormData(f).forEach(function(v,k){if(/^(uses|territory|term|exclusive|ch|organic)$/.test(k))q.append(k,v)});fetch('/brands/said?'+q).then(function(r){return r.ok?r.text():''}).then(function(s){if(s)o.textContent=s}).catch(function(){})}f.addEventListener('change',function(){clearTimeout(t);t=setTimeout(go,120)});go()})();</script>
 <button class="buy-btn">Send it to ${esc(first(to.name))}</button>
 <p class="muted">Nothing is charged until you both agree. You get a desk for it by letter: no account, no password.</p></form>`));
     res.send(page('Work with an artist', `<p class="k">For brands and agencies</p><h1>${to ? `Commission ${esc(to.name)}.` : 'Work with an artist.'}</h1>
@@ -154,10 +156,17 @@ ${to ? '<p class="brf-held">Already hold licenses here? <a href="/yours/licenses
 <fieldset><legend>How you will use it</legend>${opts(USES, 'uses', 'checkbox', ['commercial'])}<label class="brf-o"><input type="checkbox" name="exclusive" value="1"><span><b>Exclusively</b><small>no other company may license what is made, while your license runs</small></span></label></fieldset>
 <fieldset><legend>Which channels</legend><p class="brf-h">Leave all unticked for any channel.</p><div class="brf-row brf-ch">${KC.CHANNELS.map(([k, n]) => `<label class="brf-o"><input type="checkbox" name="ch" value="${k}"><span><b>${esc(n[0].toUpperCase() + n.slice(1))}</b></span></label>`).join('')}</div><label class="brf-o"><input type="checkbox" name="organic" value="1"><span><b>Posted only</b><small>never paid for as advertising</small></span></label></fieldset>
 <fieldset><legend>Where, and for how long</legend><div class="brf-row">${opts(WHERE, 'territory', 'radio', ['us'])}</div><div class="brf-row">${opts(TERMS, 'term', 'radio', ['12'])}</div></fieldset>
-<label>Your budget, in dollars<input name="budget" type="number" min="0" step="50" placeholder="2500"></label><label>Needed by<input name="due" type="date"></label>
+<label class="brf-amt">Your budget<span class="brf-usd"><input name="budget" type="number" inputmode="numeric" min="0" step="50" placeholder="2,500"></span></label><label>Needed by<input name="due" type="date"></label>
+<p class="brf-say" data-say aria-live="polite"><small>What you are asking for</small><span data-say-t>For a company, in the United States, for a year, not exclusively.</span></p>
+<script>(function(){var f=document.getElementById('brief'),o=f&&f.querySelector('[data-say-t]');if(!o||!window.fetch)return;var t;function go(){var q=new URLSearchParams();new FormData(f).forEach(function(v,k){if(/^(uses|territory|term|exclusive|ch|organic)$/.test(k))q.append(k,v)});fetch('/brands/said?'+q).then(function(r){return r.ok?r.text():''}).then(function(s){if(s)o.textContent=s}).catch(function(){})}f.addEventListener('change',function(){clearTimeout(t);t=setTimeout(go,120)});go()})();</script>
 <button class="buy-btn">Send the brief</button>
 <p class="muted">Your brief goes ${to ? 'to ' + esc(to.name) : 'to the house’s artists'}; nothing is charged until you choose. You get a desk for it by letter: no account, no password.</p></form>`));
   });
+  // The sentence a company reads back as it fills the form: the brief's own words (`said`), so the page and the
+  // agreement cannot come to say different things.
+  app.get('/brands/said', (req, res) => { const q = req.query, list = v => (Array.isArray(v) ? v : [v]).filter(Boolean).map(String);
+    const uses = list(q.uses).filter(k => USES.some(u => u[0] === k)); const s = said({ kind: 'brand', uses: (uses.length ? uses : ['commercial']).join(','), territory: q.territory === 'world' ? 'world' : 'us', term: [0, 12, 24].includes(+q.term) ? +q.term : 12, exclusive: q.exclusive === '1' ? 1 : 0, channels: list(q.ch).filter(k => KC.CHANNELS.some(c => c[0] === k)).join(',') || null, organic: q.organic === '1' ? 1 : 0 });
+    res.set('Cache-Control', 'public, max-age=3600').type('text/plain').send(s.charAt(0).toUpperCase() + s.slice(1) + '.'); });
   app.post('/brands/brief', (req, res) => {
     const x = req.body || {}; const t = (v, n) => String(v || '').replace(/<[^>]*>/g, '').trim().slice(0, n);
     const personal = x.kind === 'personal'; if (personal && !t(x.company, 120)) x.company = x.contact;

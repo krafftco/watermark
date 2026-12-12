@@ -48,6 +48,7 @@ const { createApp } = require('../src/app');
   r = await get(R1, dana); assert(/Home page[\s\S]*?Begins before the license/.test(r.body), 'and from its beginning');
   r = await get('/yours/licenses?view=placements', dana); const first = r.body.indexOf('Runs past'), fine = r.body.indexOf('Inside the license'); assert(first > 0 && fine > first && /Lumen b Goods/.test(r.body), 'what is outside a license comes first');
   r = await get('/yours/licenses', dana); assert(/2 placements, 1 outside the license/.test(r.body), 'and is said on the list');
+  assert(/<a class="rgd-fig" href="\/yours\/licenses"><b>2<\/b><span>in force<\/span><\/a>/.test(r.body) && /<a class="rgd-fig rgd-figw" href="\/yours\/licenses\?view=placements"><b>2<\/b><span>outside a license<\/span><\/a>/.test(r.body), 'the desk opens on its figures');
   const pid = db.prepare("SELECT id FROM rights_placements WHERE place='Home page'").get().id;
 
   // 3. creators
