@@ -5,6 +5,10 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.133.2 · Turning the phone keeps the picture · 12 December 2026
+
+- In Wander, turning the phone on its side or back could leave you on the next picture. It now stays on the one you were looking at.
+
 ## 1.133.1 · A door for brands · 12 December 2026
 
 - The menu at the top now says For brands beside For artists, and the foot of every page has a License column: For brands, Your rights desk, Commission a work.

@@ -246,14 +246,17 @@
   // turn the current work is held in place, and landscape is its own presentation (the picture alone, edge to edge).
   // The work held through a turn is taken the instant the screen starts to change (the resize steps run before the
   // observer's), never after a debounce, by when the observer had already moved to a neighbor (31 Oct).
-  var turning = false, turnT = null, keep = null;
+  // (12 Dec) A turn of the phone is known by the window's shape, not by the order its events arrive in: on a phone
+  // the pictures are laid out again, and seen to move, before 'resize' is heard, and the neighbour sliding into view
+  // was taken for a picture the person had walked to. `vw` is the width the reader last stood still at.
+  var turning = false, turnT = null, keep = null, vw = innerWidth;
   function hold() { if (!turning) keep = cur; turning = true; clearTimeout(turnT); }
   function resnap() {
     var w = items[keep || cur]; if (!w || !w.el) { turning = false; return; }
     if (keep && keep !== cur) cur = keep;
     turning = true; clearTimeout(turnT);
     scroller.style.scrollSnapType = 'none'; scroller.scrollTop = w.el.offsetTop;
-    requestAnimationFrame(function () { scroller.scrollTop = w.el.offsetTop; scroller.style.scrollSnapType = ''; turnT = setTimeout(function () { scroller.scrollTop = w.el.offsetTop; turning = false; keep = null; }, 320); });
+    requestAnimationFrame(function () { scroller.scrollTop = w.el.offsetTop; scroller.style.scrollSnapType = ''; turnT = setTimeout(function () { scroller.scrollTop = w.el.offsetTop; turning = false; keep = null; vw = innerWidth; }, 320); });
     var land = innerWidth > innerHeight; root.classList.toggle('st-land', land);
     if (land && TOUCH) { root.classList.add('st-arr'); clearTimeout(stillT); }
   }
@@ -263,6 +266,7 @@
   var io = new IntersectionObserver(function (es) {
     es.forEach(function (e) {
       if (turning) return;
+      if (innerWidth !== vw) { hold(); clearTimeout(rsT); rsT = setTimeout(resnap, 60); return; }
       if (!e.isIntersecting || e.intersectionRatio < 0.6) return;
       var slug = e.target.getAttribute('data-slug'); if (slug === cur) return;
       if (cur) stood(cur, Math.round((Date.now() - since) / 1000));
