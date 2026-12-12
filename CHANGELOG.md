@@ -5,6 +5,29 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.133.1 · A door for brands · 12 December 2026
+
+- The menu at the top now says For brands beside For artists, and the foot of every page has a License column: For brands, Your rights desk, Commission a work.
+- The house's own page of what this is has a fourth door, License, for a brand or an agency.
+- The page for brands and agencies opens with the three things a company does here: license a work, commission an artist, keep every license on one desk. Each has its way in; the desk needs no password, only a work address.
+
+## 1.133.0 · The rights desk, for an agency · 12 December 2026
+
+- The rights desk now has five views: Licenses, Clients, Placements, Creators and People.
+- Each license can be filed under a client, a campaign and a job number. The list filters by client, and Clients counts what each has in force, what is ending and what is running.
+- Placements: say where a licensed work is running, in which market, from when to when. The desk reads each against its license's dates and says when one begins before the license or runs past it. It reads dates only.
+- Creators: every artist the desk holds work from, what is in force, a note of the desk's own, and the way to work with them again.
+- People now have levels: may look; may file and record placements; may also name people. Only the holder of the licenses renews, pays, or names someone who may name people.
+- The downloaded list carries the client, campaign, job and placements. None of this changes a license, and the artist does not see it.
+
+## 1.132.0 · Your own paper, and terms agreed in the room · 12 December 2026
+
+- A company and an artist can now agree the terms where they talk, not only the fee: an offer from either side may state the uses, where the work may run, for how long, and whether exclusively. Accepting it sets those terms in the agreement.
+- Either side may bring its own agreement as a PDF, under their name. The other side agrees under theirs, or answers with their own version. The agreed paper is kept with its fingerprint and named in the house's agreement. The fee, the money held and paid, and the record stay as the house writes them. Before payment only.
+- The License sheet on a picture has a line for a company with its own terms or its own paper.
+- The offer form in the room is set as the house's other forms are.
+- Every word of it is a draft for counsel (question 61). The house does not review a paper or advise on it.
+
 ## 1.131.1 · Fewer icons on the picture · 11 December 2026
 
 - In Wander the picture now carries four: Hat, Save, Send and More. Bravo and Study moved behind More. The note, the second link to the record, and the thank-you card with its price are off the picture.

@@ -51,6 +51,9 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   // (keys from contract.js CHANNELS, comma-separated; empty for any) and whether it may be paid for as advertising.
   if (!col('briefs', 'channels')) db.exec('ALTER TABLE briefs ADD COLUMN channels TEXT');
   if (!col('briefs', 'organic')) db.exec('ALTER TABLE briefs ADD COLUMN organic INTEGER NOT NULL DEFAULT 0');
+  // (12 Dec) A company's own paper and the terms agreed in conversation (commission.js). The paper is the two sides':
+  // the house keeps the file and its fingerprint, and says in its own agreement which paper they agreed and when.
+  for (const c of ['paper_name', 'paper_hash', 'paper_by', 'paper_ok', 'paper_at']) if (!col('briefs', c)) db.exec(`ALTER TABLE briefs ADD COLUMN ${c} TEXT`);
   const KC = require('./contract');
   const chanOf = b => KC.channelsOf({ on: String(b.channels || '').split(',').filter(Boolean), paid: b.organic ? 'no' : '' });
   const chanSays = b => { const c = b.kind === 'personal' ? null : chanOf(b); return c ? `${c.on.length ? `, online only on ${KC.channelNames(c)}` : ''}${c.paid ? '' : ', never as paid advertising'}` : ''; };
@@ -87,7 +90,8 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
       b.kind === 'personal' ? '6. People. The Artist makes no use of anyone recognisable beyond what this commission needs, and asks before showing a likeness of the Collector or their home in public.' : `6. People and property. The Artist warrants that anyone recognisable in what is delivered has signed a release, and that prominent private property or marks are released or cleared.`,
       `7. Ending early. If the ${P} ends the commission after choosing the Artist and before delivery, ${KILL}% of the fee is the Artist's; the rest is returned.`,
       `8. The money. The Artist is paid by the House on the first Friday after approval clears.`,
-      `9. The record. The House keeps this agreement, its fingerprint, every file's fingerprint and the dates.`, '',
+      `9. The record. The House keeps this agreement, its fingerprint, every file's fingerprint and the dates.`,
+      ...(b.paper_hash ? [`10. The parties' own paper. The Artist and the ${P} have also agreed a paper of their own: "${b.paper_name}" (SHA-256 ${b.paper_hash}), proposed by ${b.paper_by} and agreed by ${b.paper_ok} on ${String(b.paper_at || '').slice(0, 10)}. Between the Artist and the ${P}, that paper governs the work, the license, the credit and the warranties where it differs from clauses 1, 4, 5 and 6. Clauses 2, 3, 7, 8 and 9 (the fee, how the money is held, approved and paid, ending early, and the record) stand as written here. The House is not a party to that paper and has not reviewed it.`] : []), '',
       'A draft for counsel. Not yet reviewed.'].join('\n');
   }
   const fp = t => crypto.createHash('sha256').update(t).digest('hex');
@@ -96,11 +100,13 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   const opts = (list, name, type, checked = []) => list.map(([k, l, d]) => `<label class="brf-o"><input type="${type}" name="${name}" value="${k}"${checked.includes(k) ? ' checked' : ''}><span><b>${esc(l)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`).join('');
   app.get('/brands', (req, res) => {
     const to = req.query.to ? db.prepare("SELECT * FROM makers WHERE handle=?").get(String(req.query.to)) : null;
-    res.send(page('Work with an artist', `<p class="k">For brands</p><h1>${to ? `Commission ${esc(to.name)}.` : 'Work with an artist.'}</h1>
+    res.send(page('Work with an artist', `<p class="k">For brands and agencies</p><h1>${to ? `Commission ${esc(to.name)}.` : 'Work with an artist.'}</h1>
 <p class="lede">Say once what you need. ${to ? esc(first(to.name)) + ' answers' : 'Artists answer'} with a fee and work of theirs to judge by. Choose, pay once, and the house carries the rest: the agreement, the money held until you approve, the delivery of photographs and films, the license in writing, and the artist paid.</p>
-<p class="brf-held">Already hold licenses here? <a href="/yours/licenses">See what you may use, and until when</a>.</p>
+${to ? '<p class="brf-held">Already hold licenses here? <a href="/yours/licenses">See what you may use, and until when</a>.</p>' : `<ul class="brf-who"><li><b>License a work.</b><span>Every photograph in the collection has a License button: each use, its fee and its terms in plain words. The fee is the artist’s own.</span><a href="/look">Find a work</a></li>
+<li><b>Commission an artist.</b><span>The brief below. Agree the fee and the terms with them directly, and bring your own agreement if your side works on its own paper.</span><a href="#brief">Write the brief</a></li>
+<li><b>Keep it all on one desk.</b><span>Every license your company holds: where it may run and until when, by client and campaign, with your placements, your artists and your team. No password: sign in with your work address.</span><a href="/yours/licenses">Open your rights desk</a></li></ul>`}
 <ol class="brf-how"><li><b>The brief.</b> Two minutes, below.</li><li><b>Answers.</b> A fee, a line, and their work.</li><li><b>Choose and pay.</b> The agreement is written from your brief; the money is held.</li><li><b>Delivery.</b> Photographs, reels, films, straight to your desk.</li><li><b>Approve.</b> The license starts; the artist is paid on Friday.</li></ol>
-<form method="post" action="/brands/brief" class="brf-f">${to ? `<input type="hidden" name="to" value="${esc(to.handle)}">` : ''}
+<form method="post" action="/brands/brief" class="brf-f" id="brief">${to ? `<input type="hidden" name="to" value="${esc(to.handle)}">` : ''}
 <label>Your company<input name="company" required maxlength="120"></label><label>Your name<input name="contact" maxlength="80"></label><label>Your email<input name="email" type="email" required maxlength="160"></label>
 <label>What it is<input name="title" required maxlength="140" placeholder="Portraits of our founders for the spring launch"></label>
 <label>The brief<textarea name="body" rows="6" maxlength="4000" placeholder="What you want made, the mood, where it will appear, anything the artist should know."></textarea></label>
@@ -304,7 +310,7 @@ ${app.locals.commission ? app.locals.commission.artist(b, m) : ''}</section>` })
     const rows = db.prepare('SELECT b.*, (SELECT COUNT(*) FROM brief_answers a WHERE a.brief_id=b.id) answers FROM briefs b ORDER BY b.id DESC LIMIT 200').all();
     res.send(V.layout({ title: 'Briefs · The house', studio: true, body: `<section class="studio-wrap brf"><p class="k"><a href="/studio">The house</a></p><h1>Briefs.</h1><table class="tbl"><thead><tr><th>Ref</th><th>Brand</th><th>What</th><th>Answers</th><th>State</th><th>Fee</th></tr></thead><tbody>${rows.map(b => `<tr><td><a href="/b/${esc(b.token)}">${esc(b.ref)}</a></td><td>${esc(b.company)}</td><td>${esc(b.title)}</td><td>${b.answers}</td><td>${esc(b.status)}</td><td>${b.fee_cents ? money(b.fee_cents) : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">None yet.</td></tr>'}</tbody></table></section>` }));
   });
-  app.locals.briefs = { earned, clearing, earnedBy, clearingBy, approve, quiet, agreement, funded };
+  app.locals.briefs = { earned, clearing, earnedBy, clearingBy, approve, quiet, agreement, funded, said, USES, TERMS, WHERE };
   return app.locals.briefs;
 }
 module.exports = { mountBriefs, USES, KINDS };
