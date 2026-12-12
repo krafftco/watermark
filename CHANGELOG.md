@@ -5,6 +5,12 @@ The version is the house's own: the first number changes when the house itself c
 added or a promise made, the third for repairs. Nothing is announced that is not already running.
 
 
+## 1.133.1 · A door for brands · 12 December 2026
+
+- The menu at the top now says For brands beside For artists, and the foot of every page has a License column: For brands, Your rights desk, Commission a work.
+- The house's own page of what this is has a fourth door, License, for a brand or an agency.
+- The page for brands and agencies opens with the three things a company does here: license a work, commission an artist, keep every license on one desk. Each has its way in; the desk needs no password, only a work address.
+
 ## 1.133.0 · The rights desk, for an agency · 12 December 2026
 
 - The rights desk now has five views: Licenses, Clients, Placements, Creators and People.

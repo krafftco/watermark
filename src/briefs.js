@@ -100,11 +100,13 @@ function mountBriefs(app, { db, V, C, ledger, stripe, mail, makerOf, studioOnly,
   const opts = (list, name, type, checked = []) => list.map(([k, l, d]) => `<label class="brf-o"><input type="${type}" name="${name}" value="${k}"${checked.includes(k) ? ' checked' : ''}><span><b>${esc(l)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label>`).join('');
   app.get('/brands', (req, res) => {
     const to = req.query.to ? db.prepare("SELECT * FROM makers WHERE handle=?").get(String(req.query.to)) : null;
-    res.send(page('Work with an artist', `<p class="k">For brands</p><h1>${to ? `Commission ${esc(to.name)}.` : 'Work with an artist.'}</h1>
+    res.send(page('Work with an artist', `<p class="k">For brands and agencies</p><h1>${to ? `Commission ${esc(to.name)}.` : 'Work with an artist.'}</h1>
 <p class="lede">Say once what you need. ${to ? esc(first(to.name)) + ' answers' : 'Artists answer'} with a fee and work of theirs to judge by. Choose, pay once, and the house carries the rest: the agreement, the money held until you approve, the delivery of photographs and films, the license in writing, and the artist paid.</p>
-<p class="brf-held">Already hold licenses here? <a href="/yours/licenses">See what you may use, and until when</a>.</p>
+${to ? '<p class="brf-held">Already hold licenses here? <a href="/yours/licenses">See what you may use, and until when</a>.</p>' : `<ul class="brf-who"><li><b>License a work.</b><span>Every photograph in the collection has a License button: each use, its fee and its terms in plain words. The fee is the artist’s own.</span><a href="/look">Find a work</a></li>
+<li><b>Commission an artist.</b><span>The brief below. Agree the fee and the terms with them directly, and bring your own agreement if your side works on its own paper.</span><a href="#brief">Write the brief</a></li>
+<li><b>Keep it all on one desk.</b><span>Every license your company holds: where it may run and until when, by client and campaign, with your placements, your artists and your team. No password: sign in with your work address.</span><a href="/yours/licenses">Open your rights desk</a></li></ul>`}
 <ol class="brf-how"><li><b>The brief.</b> Two minutes, below.</li><li><b>Answers.</b> A fee, a line, and their work.</li><li><b>Choose and pay.</b> The agreement is written from your brief; the money is held.</li><li><b>Delivery.</b> Photographs, reels, films, straight to your desk.</li><li><b>Approve.</b> The license starts; the artist is paid on Friday.</li></ol>
-<form method="post" action="/brands/brief" class="brf-f">${to ? `<input type="hidden" name="to" value="${esc(to.handle)}">` : ''}
+<form method="post" action="/brands/brief" class="brf-f" id="brief">${to ? `<input type="hidden" name="to" value="${esc(to.handle)}">` : ''}
 <label>Your company<input name="company" required maxlength="120"></label><label>Your name<input name="contact" maxlength="80"></label><label>Your email<input name="email" type="email" required maxlength="160"></label>
 <label>What it is<input name="title" required maxlength="140" placeholder="Portraits of our founders for the spring launch"></label>
 <label>The brief<textarea name="body" rows="6" maxlength="4000" placeholder="What you want made, the mood, where it will appear, anything the artist should know."></textarea></label>

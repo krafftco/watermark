@@ -5324,7 +5324,10 @@ body:has(.yu) .rm-bar{display:none}
 @media (max-width:760px){.yu-hi img{max-height:34vh}.yu-ht h1{font-size:40px;margin:4px 0 8px}.yu-st{font-size:16px}
 .yu-mn[open]{z-index:80}.yu-mn>div{position:fixed;left:12px;right:12px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));min-width:0;border-radius:14px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}.yu-mn>div a{padding:13px 14px;font-size:16px}}
 /* The quiet house (4 Nov): three fields in front, Wander · Find · You at the foot, every room on /everything */
-.wh-5.wh-q{grid-template-columns:repeat(3,1fr);gap:40px}
+.wh-5.wh-q{grid-template-columns:repeat(4,1fr);gap:36px}
+@media (max-width:1100px){.wh-5.wh-q{grid-template-columns:repeat(2,1fr)}}
+.brf-who{list-style:none;margin:0 0 28px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;border-top:1px solid var(--rule,#ccc);border-bottom:1px solid var(--rule,#ccc)}.brf-who li{padding:20px 0;display:grid;gap:6px;align-content:start;font-size:14px;line-height:1.5}.brf-who b{font-size:17px;font-weight:500}.brf-who a{color:inherit;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+@media (max-width:760px){.brf-who{grid-template-columns:1fr;gap:0}.brf-who li+li{border-top:1px solid var(--rule,#ccc)}}
 @media (max-width:760px){.wh-5.wh-q{grid-template-columns:1fr;gap:26px}}
 @media (max-width:760px) and (pointer:coarse){.tb.tb-4{grid-template-columns:repeat(4,1fr)}}
 /* (8 Dec) The quiet bar is as wide as what is on it: three, or four with Albums. */
